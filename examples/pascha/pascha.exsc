@@ -1,0 +1,124 @@
+// examples/pascha/pascha.exsc -- the date of Pascha by the Gregorian
+// computus of Meeus, Jones and Butcher. A small example: ecclesiastical
+// Latin throughout, one public library function (Pascha_computa), and
+// a table of the movable feast for seven years.
+//
+// The computus is the algorithm the Western Church has used since 1582
+// to find the Sunday of the Resurrection: the first Sunday after the
+// first full moon (the paschal full moon) on or after the vernal equinox
+// (21 Martii). It is pure arithmetic: no clock, no locale, no table.
+// The same year gives the same date, on every host.
+//
+// Public names follow spec section 3: Pascha_computa and Pascha_tabulam
+// share the base Pascha (a loan, like saluta for the greeting);
+// initium is reserved (section 4.7).
+
+// ---- the computus -----------------------------------------------------------
+
+// The Gregorian computus. Takes the year (Anno Domini) and returns the
+// date of Pascha packed as mensis sursum 5 + dies: 3 (Martius) or 4
+// (Aprilis) in the high bits, the day of the month (1..31) below.
+// Pure: no poscit, no allocation, no I/O.
+publica functio Pascha_computa(annus: u64) -> u64 {
+    firma a = annus residuum 19;
+    firma b = annus / 100;
+    firma c = annus residuum 100;
+    firma d = b / 4;
+    firma e = b residuum 4;
+    firma f = (b + 8) / 25;
+    firma g = (b - f + 1) / 3;
+    firma h = (19 * a + b - d - g + 15) residuum 30;
+    firma i = c / 4;
+    firma k = c residuum 4;
+    firma l = (32 + 2 * e + 2 * i - h - k) residuum 7;
+    firma m = (a + 11 * h + 22 * l) / 451;
+    firma n = h + l - 7 * m + 114;
+    firma mensis = n / 31;
+    firma dies = (n residuum 31) + 1;
+    redde (mensis sursum 5) + dies;
+}
+
+// ---- writing ----------------------------------------------------------------
+
+// One decimal number, most significant digit first. Returns bytes written.
+functio scribe_decimale(s: Scriptor, n: u64) -> mensura {
+    mutabilis scripta: mensura = 0;
+    si n ge 10 {
+        scripta = scribe_decimale(s, n / 10);
+    }
+    firma d = n residuum 10;
+    scripta = scripta + s.scribe_octeto((d + 48) sicut u8);
+    redde scripta;
+}
+
+// The genitive name of a month: 3 -> Martii, 4 -> Aprilis.
+functio nomen_mensis(m: u64) -> textus {
+    si m eq 3 {
+        redde "Martii";
+    }
+    redde "Aprilis";
+}
+
+// One row of the table: the year, two spaces, the date, a newline.
+functio scribe_rangum(s: Scriptor, annus: u64) -> mensura {
+    mutabilis n: mensura = scribe_decimale(s, annus);
+    n = n + s.scribe("  ");
+    firma p = Pascha_computa(annus);
+    firma mensis = p deorsum 5;
+    firma dies = p - (mensis sursum 5);
+    n = n + s.scribe(nomen_mensis(mensis));
+    n = n + s.scribe(" ");
+    n = n + scribe_decimale(s, dies);
+    s.scribe_octeto(10);
+    redde n;
+}
+
+// ---- the table and the self-test --------------------------------------------
+
+// The first year shown, and how many years the table spans.
+firma annus_primus: u64 = 2024;
+firma numerus_annorum: u64 = 7;
+
+// Print the table: the Exsultet's opening, one row per year, then the
+// paschal greeting.
+publica functio Pascha_tabulam(s: Scriptor) -> u8 poscit sicut s {
+    s.scribe("Exsultet iam angelica turba caelorum.");
+    s.scribe_octeto(10);
+    s.scribe("Pascha Domini. Computus Gregorianus.");
+    s.scribe_octeto(10);
+    s.scribe_octeto(10);
+    s.scribe("Anno Domini  Pascha");
+    s.scribe_octeto(10);
+    per i in 0..numerus_annorum {
+        scribe_rangum(s, annus_primus + i);
+    }
+    s.scribe_octeto(10);
+    s.scribe("Haec dies quam fecit Dominus.");
+    s.scribe_octeto(10);
+    s.scribe("Christus resurrexit. Alleluia.");
+    s.scribe_octeto(10);
+    redde 0;
+}
+
+// The self-test: seven known dates from 2024 to 2030, checked in-program.
+// Returns 0 when all are right, else the number of the first that is wrong.
+functio probatio() -> u8 {
+    si Pascha_computa(2024) ne ((3 sursum 5) + 31) { redde 1; }
+    si Pascha_computa(2025) ne ((4 sursum 5) + 20) { redde 2; }
+    si Pascha_computa(2026) ne ((4 sursum 5) + 5)  { redde 3; }
+    si Pascha_computa(2027) ne ((3 sursum 5) + 28) { redde 4; }
+    si Pascha_computa(2028) ne ((4 sursum 5) + 16) { redde 5; }
+    si Pascha_computa(2029) ne ((4 sursum 5) + 1)  { redde 6; }
+    si Pascha_computa(2030) ne ((4 sursum 5) + 21) { redde 7; }
+    redde 0;
+}
+
+// ---- the entry point --------------------------------------------------------
+
+publica functio initium(m: Mundus) -> u8 {
+    si probatio() ne 0 { redde 1; }
+    firma a = m.ambitus();
+    sub ambitus = a;
+    firma s = Scriptor.ad_exitum(a);
+    redde Pascha_tabulam(s);
+}
