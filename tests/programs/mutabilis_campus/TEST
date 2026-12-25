@@ -1,0 +1,2 @@
+# Issue #23: reading a scalar field/element of a root passed as &mutabilis.
+TEST: expect-exit=42
