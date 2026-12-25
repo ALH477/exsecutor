@@ -25,9 +25,11 @@
 # `compiler/x86_64/exsc.asm` exists and builds (Stage 1 closed 2026-09-10);
 # the `compilerExists` guards below were written when it did not and stay
 # because they cost nothing and keep the placeholder branch honest if the
-# file is ever absent. `lib.buildExsecutorPackage` is still scaffolded: no
-# .exsc compiles to an artifact yet (Stage 3). Nothing here fakes a successful compiler
-# build.
+# file is ever absent. `lib.buildExsecutorProgram` (native freestanding x86_64-linux) and
+# `lib.buildExsecutorCProgram` / `lib.emitExsecutorC` / `lib.checkGeneratedC`
+# (portable C11 across x86_64-linux, aarch64-linux, and riscv64-linux) are the
+# supported downstream Nix builders. `lib.buildExsecutorPackage` remains the
+# future `ego`-manifest scaffold.
 
 {
   description = "Exsecutor -- a freestanding, Nix-native systems language. fasmg-based x86-64 bootstrap toolchain.";
@@ -818,21 +820,148 @@
       # Same digest discipline as the four above: PROVENANCE.md excluded,
       # LC_ALL=C pinned.
       streamdbVendorDigest = "1a07a7a4dba9ff71e9f71b66bf3e5e2125ee21e7a6fd5a25250fbb6d20ff8934"; # LC_ALL=C
+
+      # ----------------------------------------------------------------------
+      # Multi-system downstream support (issue #28, docs/design/nix-downstream.md).
+      #
+      # exsc itself is freestanding x86_64-linux assembly (spec §18.2, ADR 0002).
+      # On aarch64-linux and riscv64-linux, packages.<system>.exsc wraps the
+      # audited x86_64-linux binary under qemu-user (qemu-x86_64), so downstream
+      # flakes can emit portable C11 from .exsc at Nix build time instead of
+      # committing generated C. Hand-enumerated (no flake-utils input).
+      defaultHospesFor = targetSystem:
+        if targetSystem == "riscv64-linux" then "riscv64-linux" else "x86_64-linux";
+
+      mkEmulatedExsc = targetSystem:
+        let
+          targetPkgs = import nixpkgs { system = targetSystem; };
+        in
+        targetPkgs.writeShellScriptBin "exsc" ''
+          exec ${targetPkgs.qemu-user}/bin/qemu-x86_64 ${exscPkg}/bin/exsc "$@"
+        '';
+
+      exscFor = targetSystem:
+        if targetSystem == system then exscPkg else mkEmulatedExsc targetSystem;
+
+      mkLibFor = targetSystem:
+        let
+          targetPkgs = import nixpkgs { system = targetSystem; };
+          targetExsc = exscFor targetSystem;
+          defaultHospes = defaultHospesFor targetSystem;
+
+          emitExsecutorC =
+            { pname
+            , version ? "0.0.0"
+            , src
+            , sources
+            , hospes ? defaultHospes
+            , meta ? { }
+            }:
+            targetPkgs.stdenvNoCC.mkDerivation {
+              inherit pname version src meta;
+              nativeBuildInputs = [ targetExsc ];
+              dontConfigure = true;
+              buildPhase = ''
+                runHook preBuild
+                exsc aedifica --hospes ${nixpkgsLib.escapeShellArg hospes} --emitte c                   ${nixpkgsLib.escapeShellArgs sources}                   -o ${nixpkgsLib.escapeShellArg pname}.c
+                runHook postBuild
+              '';
+              installPhase = ''
+                runHook preInstall
+                install -Dm0644 ${nixpkgsLib.escapeShellArg pname}.c "$out/${pname}.c"
+                if [ -f ${nixpkgsLib.escapeShellArg pname}.h ]; then
+                  install -Dm0644 ${nixpkgsLib.escapeShellArg pname}.h "$out/${pname}.h"
+                fi
+                runHook postInstall
+              '';
+            };
+
+          buildExsecutorCProgramFor =
+            { pname
+            , version
+            , src
+            , sources
+            , host
+            , hospes ? defaultHospes
+            , cflags ? [ ]
+            , postInstall ? ""
+            , meta ? { }
+            }:
+            targetPkgs.stdenv.mkDerivation {
+              inherit pname version src meta postInstall;
+              nativeBuildInputs = [ targetExsc ];
+              dontConfigure = true;
+              buildPhase = ''
+                runHook preBuild
+                exsc aedifica --hospes ${nixpkgsLib.escapeShellArg hospes} --emitte c                   ${nixpkgsLib.escapeShellArgs sources}                   -o ${nixpkgsLib.escapeShellArg pname}.c
+                $CC -std=c11 -O2 -ffp-contract=off -fno-fast-math                   ${nixpkgsLib.escapeShellArgs cflags}                   ${nixpkgsLib.escapeShellArg pname}.c ${nixpkgsLib.escapeShellArg host}                   -o ${nixpkgsLib.escapeShellArg pname}
+                runHook postBuild
+              '';
+              installPhase = ''
+                runHook preInstall
+                install -Dm0755 ${nixpkgsLib.escapeShellArg pname} "$out/bin/${pname}"
+                install -Dm0644 ${nixpkgsLib.escapeShellArg pname}.c "$out/share/${pname}/${pname}.c"
+                runHook postInstall
+              '';
+            };
+
+          checkGeneratedC =
+            { name ? "check-generated-c"
+            , src
+            , sources
+            , committed
+            , hospes ? defaultHospes
+            }:
+            targetPkgs.runCommand name {
+              inherit src;
+              nativeBuildInputs = [ targetExsc targetPkgs.diffutils ];
+            } ''
+              cp -r "$src"/. .
+              chmod -R u+w .
+              exsc aedifica --hospes ${nixpkgsLib.escapeShellArg hospes} --emitte c                 ${nixpkgsLib.escapeShellArgs sources}                 -o reemitted.c
+              diff -u ${nixpkgsLib.escapeShellArg committed} reemitted.c
+              mkdir -p "$out"
+              echo ok > "$out/receipt"
+            '';
+        in
+        {
+          inherit emitExsecutorC checkGeneratedC;
+          buildExsecutorCProgram = buildExsecutorCProgramFor;
+        } // nixpkgsLib.optionalAttrs (targetSystem == system) {
+          inherit buildExsecutorPackage buildExsecutorProgram buildExsecutorGuard somniumCArgs;
+        };
+
+      x86Lib = mkLibFor system;
     in
     {
-      packages.${system} = {
-        inherit fasmg-x86;
-        fasmg = fasmgPkg;
-        exsc = exscPkg;
-        somnium = somniumPkg;
-        somnium-c = somniumCPkg;
-        custos-filtrum = custosFiltrumPkg;
-        # exsc doesn't exist yet; fasmg-x86 is the most meaningful thing this
-        # repo actually builds today (fasmg itself is just nixpkgs, unchanged).
-        default = if compilerExists then exscPkg else fasmg-x86;
+      packages = {
+        ${system} = {
+          inherit fasmg-x86;
+          fasmg = fasmgPkg;
+          exsc = exscPkg;
+          somnium = somniumPkg;
+          somnium-c = somniumCPkg;
+          custos-filtrum = custosFiltrumPkg;
+          default = if compilerExists then exscPkg else fasmg-x86;
+        };
+        aarch64-linux = rec {
+          exsc = exscFor "aarch64-linux";
+          default = exsc;
+        };
+        riscv64-linux = rec {
+          exsc = exscFor "riscv64-linux";
+          default = exsc;
+        };
       };
 
-      lib = { inherit buildExsecutorPackage buildExsecutorProgram buildExsecutorCProgram buildExsecutorGuard somniumCArgs; };
+      lib = {
+        inherit buildExsecutorPackage buildExsecutorProgram buildExsecutorCProgram buildExsecutorGuard somniumCArgs;
+        inherit (x86Lib) emitExsecutorC checkGeneratedC;
+        forSystem = mkLibFor;
+        x86_64-linux = x86Lib;
+        aarch64-linux = mkLibFor "aarch64-linux";
+        riscv64-linux = mkLibFor "riscv64-linux";
+      };
 
       devShells.${system}.default = pkgs.mkShell {
         packages = [
