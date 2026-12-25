@@ -1492,7 +1492,7 @@ Restriction modes work (Rust's `unsafe`, `use strict`, D's `@safe`): the restric
 - **UTF-8 only.** No BOM — a BOM is `EXS-E0101`, not a skipped byte.
 - **LF only.** CRLF is `EXS-E0106`. The formatter converts; the compiler does not.
 - **NFC required.** Non-NFC is `EXS-E0102`.
-- Bidi and invisible controls (U+202A–202E, U+2066–2069, U+200B–200F, U+061C, U+FEFF) anywhere in source, **including strings and comments**, are `EXS-E0103`. Escapes are the only way to produce them — and the escape grammar is `[OPEN]` alongside §8.4's literal grammar: until it lands, a literal's bytes are taken verbatim, backslash included, and no such codepoint can be produced at all (`docs/design/lowering.md`, finding 14).
+- Bidi and invisible controls (U+202A–202E, U+2066–2069, U+200B–200F, U+061C, U+FEFF) anywhere in source, **including strings and comments**, are `EXS-E0103`. Escapes (§8.4, `docs/decisions/0022-string-literal-escapes.md`) are the only way to produce them: `\u{202e}` is ASCII in source and decodes to UTF-8 during lowering.
 - **U+FEFF is `EXS-E0101` at offset 0 and `EXS-E0103` anywhere else.** At the
   start it is a byte-order mark and the first bullet governs. Elsewhere it is a
   zero-width no-break space — invisible, and not covered by U+200B–200F, which
@@ -1681,6 +1681,12 @@ separators remain `[OPEN]`.
   scans only identifiers is defeated by an override sitting in a comment.
 - String literals are `"…"`. §8.1's rule applies inside these too. Escapes are
   the only legal way to produce a bidi or invisible control codepoint.
+  The escape alphabet (`docs/decisions/0022-string-literal-escapes.md`) is
+  `\n` (LF, `0x0A`), `\r` (CR, `0x0D`), `\t` (HT, `0x09`), `\\` (`0x5C`),
+  `\"` (`0x22`), `\0` (`0x00`), and `\u{H...}` (1 to 6 ASCII hex digits
+  encoding a Unicode scalar value `0x0000..=0xD7FF` or `0xE000..=0x10FFFF` as
+  UTF-8). Any other escape or malformed `\u{...}` is `EXS-E0210`. Escapes are
+  decoded once during lowering before either backend runs.
 - **A string literal may contain raw newlines.** They are part of the value,
   LF only (§8.1 rejects CRLF in source, so a literal cannot smuggle one in).
   There is no separate multiline form and no indentation stripping — stripping
