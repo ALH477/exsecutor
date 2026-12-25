@@ -1707,6 +1707,8 @@ proc __chk_ty_index, chkt_wN, chkt_nN
 	je	.e0311
 	cmp	r14, AST_TY_ACIES
 	je	.acies
+	cmp	r14, AST_TY_OCTETI
+	je	.octeti
 	cmp	r14, AST_TY_ERROR
 	je	.err
 	; spec §5.1: `octeti` `scalares` `grapha` are VIEWS with methods, not
@@ -1739,6 +1741,21 @@ proc __chk_ty_index, chkt_wN, chkt_nN
 	mov	rsi, r13
 	mov	rdx, AstType.a
 	call	__chk_ty_field
+	return
+
+  .octeti:
+	mov	rdi, rbx
+	call	__chk_ty_mensura
+	mov	r14, rax
+	mov	rdi, rbx
+	mov	rsi, [chkt_bN]
+	mov	rdx, r14
+	call	__chk_ty_want
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, AST_SIGN_U
+	mov	rdx, 8
+	mov	rcx, AST_ORD_NATIVUS
+	call	ast_type_int
 	return
 
   .err:

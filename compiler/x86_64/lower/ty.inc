@@ -281,6 +281,8 @@ proc lwr_ty_size, lwrsp, lwrt
 	mov	[lwrk], eax
 	cmp	eax, AST_TY_TEXTUS
 	je	.textus
+	cmp	eax, AST_TY_OCTETI
+	je	.textus
 	cmp	eax, AST_TY_STRUCT
 	je	.struc
 	cmp	eax, AST_TY_ACIES

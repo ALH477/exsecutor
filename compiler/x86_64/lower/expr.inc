@@ -2242,7 +2242,72 @@ proc __lwr_call_member, lwrsp, lwrn, lwrdst
 	return
 
   .prelude:
-	; `plica_unicode` `plica_sermone` `octeti` `numerus` ARE REFUSED HERE BY
+	; Issue #24: `textus.octeti()` and `octeti.numerus()` lower inline to pure IR
+	; without runtime calls (both types share the 16-byte `(ptr, len)` layout).
+	mov	rdi, rbx
+	mov	esi, [lwrrecv]
+	call	__lwr_nty
+	mov	rdi, rbx
+	mov	esi, eax
+	call	lwr_ty_kind
+	cmp	eax, AST_TY_TEXTUS
+	je	.chk_octeti
+	cmp	eax, AST_TY_OCTETI
+	je	.chk_numerus
+	jmp	.pre_iface
+
+  .chk_octeti:
+	mov	rdi, [rbx + LwrState.tree]
+	mov	rdi, [rdi + Ast.names]
+	mov	esi, [lwrnm]
+	call	intern_bytes
+	cmp	rdx, 6
+	jne	.pre_iface
+	cmp	dword [rax], 'octe'
+	jne	.pre_iface
+	cmp	word [rax + 4], 'ti'
+	jne	.pre_iface
+	mov	eax, [lwrdst]
+	test	eax, eax
+	jz	.oct_agg
+	mov	rdi, rbx
+	mov	esi, [lwrrecv]
+	mov	edx, eax
+	call	lwr_expr_into
+	mov	eax, [lwrdst]
+	return
+  .oct_agg:
+	mov	rdi, rbx
+	mov	esi, [lwrrecv]
+	call	lwr_expr_agg
+	return
+
+  .chk_numerus:
+	mov	rdi, [rbx + LwrState.tree]
+	mov	rdi, [rdi + Ast.names]
+	mov	esi, [lwrnm]
+	call	intern_bytes
+	cmp	rdx, 7
+	jne	.pre_iface
+	cmp	dword [rax], 'nume'
+	jne	.pre_iface
+	cmp	word [rax + 4], 'ru'
+	jne	.pre_iface
+	cmp	byte [rax + 6], 's'
+	jne	.pre_iface
+	mov	rdi, rbx
+	mov	esi, [lwrrecv]
+	call	lwr_expr_agg
+	mov	edx, eax
+	mov	rdi, rbx
+	mov	esi, [rbx + LwrState.tu64]
+	mov	ecx, 8
+	xor	r8d, r8d
+	call	lwr_load
+	return
+
+  .pre_iface:
+	; `plica_unicode` `plica_sermone` ARE REFUSED HERE BY
 	; NAME, the way `lwr_expr` refuses `Try` and `Lambda`: the checker resolves
 	; them (checker/types/prim.inc rows 12..15, spec §5.1's text operations)
 	; and this pass cannot emit them. `__lwr_pre_row` looks a member up in
@@ -3504,6 +3569,8 @@ proc __lwr_elem, lwrsp, lwrn
 	mov	esi, eax
 	call	ast_type_at
 	movzx	ecx, byte [rax + AstType.kind]
+	cmp	ecx, AST_TY_OCTETI
+	je	.octeti
 	rassert	ecx eq AST_TY_ACIES
 	mov	ecx, [rax + AstType.width]
 	mov	[lwrcnt], ecx
@@ -3527,6 +3594,35 @@ proc __lwr_elem, lwrsp, lwrn
 	xor	rcx, rcx
 	call	lwr_iconst
 	mov	r13d, eax
+	jmp	.chk
+
+  .octeti:
+	; Issue #24: octeti is a 16-byte (ptr, len) view; index bounds-traps at len.
+	mov	dword [lwrstr], 1
+	mov	rdi, rbx
+	mov	esi, r12d
+	call	lwr_expr_agg
+	mov	r12d, eax		; r12d = pointer to 16-byte (ptr, len) view
+	mov	rdi, rbx
+	mov	esi, r13d
+	call	lwr_expr
+	mov	[lwri], eax
+	mov	rdi, rbx
+	mov	esi, [rbx + LwrState.tptr]
+	mov	edx, r12d
+	xor	ecx, ecx
+	xor	r8d, r8d
+	call	lwr_load
+	mov	[lwrp], eax		; data pointer
+	mov	rdi, rbx
+	mov	esi, [rbx + LwrState.tu64]
+	mov	edx, r12d
+	mov	ecx, 8
+	xor	r8d, r8d
+	call	lwr_load
+	mov	r13d, eax		; byte length
+
+  .chk:
 	mov	rdi, rbx
 	mov	esi, BFA_OP_CHK
 	xor	rdx, rdx
