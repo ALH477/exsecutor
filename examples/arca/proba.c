@@ -12,7 +12,7 @@
 #include <string.h>
 #include "arca.h"
 
-_Noreturn void exsrt_abortus(unsigned kind)
+int exsrt_abortus(unsigned kind)
 {
   fprintf(stderr, "arca: exsrt_abortus(%u)\n", kind);
   abort();

@@ -1,8 +1,10 @@
 /* exsecutor: the C face of a library unit (exsc --emitte h). Generated,
  * never hand-edited: one prototype per `publica` function the unit defines,
  * spelled exactly as the unit's own prototype, then the one symbol the unit
- * imports. The host supplies exsrt_abortus; only a trap reaches it, and it
- * must not return. Above each prototype, its IR signature: a uint64_t carries
+ * imports. The host supplies exsrt_abortus; only a trap reaches it.
+ * ADR 0020: it RETURNS a verdict (int). A host that cannot return traps as
+ * before; a host that can return (the kernel shim) returns -EPERM. Above
+ * each prototype, its IR signature: a uint64_t carries
  * the named width in canonical form (a uN zero-extended, an iN sign-extended);
  * a value outside that width is outside the contract, and what the unit does
  * with one is unspecified. docs/design/c-backend.md D1, D5, D9. */
@@ -21,5 +23,5 @@ float exs_dimidium_f(float p0);
 /* () -> void */
 void exs_quiesce(void);
 
-_Noreturn void exsrt_abortus(unsigned kind);
+int exsrt_abortus(unsigned kind);
 #endif

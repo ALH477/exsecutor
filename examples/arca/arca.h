@@ -4,7 +4,7 @@
  *
  * `h` points at one 512-byte header block, `l` at a 4096-byte long-name
  * buffer. Neither is written. A bounds or overflow trap reaches
- * exsrt_abortus, which the host supplies and which must not return. */
+ * exsrt_abortus, which the host supplies (ADR 0020: returns a verdict int). */
 #ifndef EXSECUTOR_ARCA_H
 #define EXSECUTOR_ARCA_H
 #include <stdint.h>
@@ -14,5 +14,5 @@ uint64_t exs_magnitudo(unsigned char *h);   /* 0xffffffffffffffff = malformed */
 uint64_t exs_saltus(uint64_t m);            /* m rounded up to 512 */
 uint64_t exs_nomen_iudica(unsigned char *b, uint64_t n);
 
-_Noreturn void exsrt_abortus(unsigned kind);
+int exsrt_abortus(unsigned kind);
 #endif
