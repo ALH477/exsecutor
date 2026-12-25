@@ -2781,6 +2781,7 @@ proc __bfa_emit_param, ctx, module, func, instid
 		slot kind, dd
 		slot iord, dd
 		slot xord, dd
+		slot sord, dd
 	endl
 	mov	rdi, [func]
 	mov	esi, [instid]
@@ -2800,6 +2801,7 @@ proc __bfa_emit_param, ctx, module, func, instid
 
 	mov	dword [iord], 0
 	mov	dword [xord], 0
+	mov	dword [sord], 0
 	mov	dword [j], 0
   .walk:
 	mov	eax, [j]
@@ -2828,9 +2830,17 @@ proc __bfa_emit_param, ctx, module, func, instid
 	je	.pre_sse
 	cmp	ecx, BFA_TK_F64
 	je	.pre_sse
+	cmp	dword [iord], 6
+	jl	.pre_int_reg
+	inc	dword [sord]
+  .pre_int_reg:
 	inc	dword [iord]
 	jmp	.next
   .pre_sse:
+	cmp	dword [xord], 8
+	jl	.pre_sse_reg
+	inc	dword [sord]
+  .pre_sse_reg:
 	inc	dword [xord]
   .next:
 	inc	dword [j]
@@ -2879,12 +2889,19 @@ proc __bfa_emit_param, ctx, module, func, instid
 	call	__bfa_emit_nl
 	return
   .toomanyint:
-	jmp	.after_tmi
-  .tmi db "param index > 5 (Tier 1's 6-argument limit)"
-  .after_tmi:
-	lea	rdi, [.tmi]
-	mov	rsi, .after_tmi - .tmi
-	call	__bfa_emit_die
+	; Issue #21: SysV AMD64 stack parameter at [rbp + 16 + 8*sord].
+	__bfa_emtxt 9, "mov", 9, "rax, qword [rbp + "
+	mov	eax, [sord]
+	shl	eax, 3
+	add	eax, 16
+	mov	rdi, [ctx]
+	mov	esi, eax
+	call	__bfa_out_u64
+	__bfa_emtxt "]", 10
+	mov	rdi, [ctx]
+	mov	esi, [instid]
+	call	__bfa_out_movq_slot_rax
+	return
 
 	; F32/F64: xmm0..xmm7 by the SSE ordinal, into the slot through rax
   .float:
@@ -2907,12 +2924,25 @@ proc __bfa_emit_param, ctx, module, func, instid
 	call	__bfa_out_movq_slot_rax
 	return
   .toomanyflt:
-	jmp	.after_tmf
-  .tmf db "param: a ninth float parameter is [OPEN] (eight XMM argument registers, asm-conventions.md 1.1)"
-  .after_tmf:
-	lea	rdi, [.tmf]
-	mov	rsi, .after_tmf - .tmf
-	call	__bfa_emit_die
+	; Issue #21: SysV AMD64 spilled float parameter at [rbp + 16 + 8*sord].
+	cmp	dword [kind], BFA_TK_F64
+	jne	.f32stk
+	__bfa_emtxt 9, "mov", 9, "rax, qword [rbp + "
+	jmp	.fstk_off
+  .f32stk:
+	__bfa_emtxt 9, "mov", 9, "eax, dword [rbp + "
+  .fstk_off:
+	mov	eax, [sord]
+	shl	eax, 3
+	add	eax, 16
+	mov	rdi, [ctx]
+	mov	esi, eax
+	call	__bfa_out_u64
+	__bfa_emtxt "]", 10
+	mov	rdi, [ctx]
+	mov	esi, [instid]
+	call	__bfa_out_movq_slot_rax
+	return
 endp
 
 ; __bfa_emit_iconst(ctx, module, func, instid) -- `%v = iconst T imm`.
@@ -4958,6 +4988,9 @@ proc __bfa_emit_call, ctx, module, func, instid
 		slot av, dd
 		slot iord, dd
 		slot xord, dd
+		slot nstk, dd
+		slot stkbytes, dd
+		slot sord, dd
 	endl
 	mov	rdi, [func]
 	mov	esi, [instid]
@@ -4969,9 +5002,78 @@ proc __bfa_emit_call, ctx, module, func, instid
 	mov	ecx, [rax + BfaInst.ty]
 	mov	[tyv], ecx
 
+	; Issue #21: pre-count SysV stack-spilled arguments (iord >= 6 or xord >= 8).
+	; When nstk == 0, emit zero stack-adjustment instructions so existing
+	; <=6-int / <=8-float calls remain byte-identical.
 	mov	dword [i], 0
 	mov	dword [iord], 0
 	mov	dword [xord], 0
+	mov	dword [nstk], 0
+	mov	dword [stkbytes], 0
+  .cntloop:
+	mov	eax, [i]
+	inc	eax
+	cmp	eax, [cnt]
+	jge	.cntdone
+	mov	rdi, [func]
+	mov	eax, [eidx]
+	add	eax, [i]
+	inc	eax
+	mov	esi, eax
+	call	bfa_extra_get
+	mov	rdi, [func]
+	mov	esi, eax
+	call	bfa_value_type
+	cmp	eax, BFA_VALUE_TYPE_IS_U1
+	je	.cntint
+	mov	rdi, [module]
+	mov	esi, eax
+	call	bfa_type_ptr
+	movzx	ecx, byte [rax + BfaType.kind]
+	cmp	ecx, BFA_TK_F32
+	je	.cntflt
+	cmp	ecx, BFA_TK_F64
+	je	.cntflt
+	cmp	ecx, BFA_TK_VF32
+	je	.vecarg
+	cmp	ecx, BFA_TK_VF64
+	je	.vecarg
+  .cntint:
+	cmp	dword [iord], 6
+	jl	.cntint_r
+	inc	dword [nstk]
+  .cntint_r:
+	inc	dword [iord]
+	jmp	.cntnext
+  .cntflt:
+	cmp	dword [xord], 8
+	jl	.cntflt_r
+	inc	dword [nstk]
+  .cntflt_r:
+	inc	dword [xord]
+  .cntnext:
+	inc	dword [i]
+	jmp	.cntloop
+  .cntdone:
+	mov	eax, [nstk]
+	test	eax, eax
+	jz	.no_sub
+	shl	eax, 3
+	add	eax, 15
+	and	eax, -16
+	mov	[stkbytes], eax
+	__bfa_emtxt 9, "sub", 9, "rsp, "
+	mov	rdi, [ctx]
+	mov	esi, [stkbytes]
+	call	__bfa_out_u64
+	mov	rdi, [ctx]
+	call	__bfa_emit_nl
+  .no_sub:
+
+	mov	dword [i], 0
+	mov	dword [iord], 0
+	mov	dword [xord], 0
+	mov	dword [sord], 0
   .argloop:
 	mov	eax, [i]
 	inc	eax
@@ -5005,6 +5107,8 @@ proc __bfa_emit_call, ctx, module, func, instid
 	je	.vecarg
 	jmp	.argint
   .argflt:
+	cmp	dword [xord], 8
+	jge	.argflt_stk
 	cmp	ecx, BFA_TK_F64
 	jne	.argf32
 	__bfa_emtxt 9, "movsd", 9
@@ -5029,7 +5133,32 @@ proc __bfa_emit_call, ctx, module, func, instid
 	inc	eax
 	mov	[xord], eax
 	jmp	.nextarg
+  .argflt_stk:
+	cmp	ecx, BFA_TK_F64
+	jne	.argf32_stk
+	__bfa_emtxt 9, "mov", 9, "rax, qword "
+	jmp	.argf_stk_ld
+  .argf32_stk:
+	__bfa_emtxt 9, "mov", 9, "eax, dword "
+  .argf_stk_ld:
+	mov	rdi, [ctx]
+	mov	esi, [av]
+	call	__bfa_slot
+	mov	rdi, [ctx]
+	call	__bfa_emit_nl
+	__bfa_emtxt 9, "mov", 9, "qword [rsp + "
+	mov	eax, [sord]
+	shl	eax, 3
+	mov	rdi, [ctx]
+	mov	esi, eax
+	call	__bfa_out_u64
+	__bfa_emtxt "], rax", 10
+	inc	dword [sord]
+	inc	dword [xord]
+	jmp	.nextarg
   .argint:
+	cmp	dword [iord], 6
+	jge	.argint_stk
 	__bfa_emtxt 9, "mov", 9
 	mov	rdi, [ctx]
 	mov	esi, [iord]
@@ -5043,6 +5172,23 @@ proc __bfa_emit_call, ctx, module, func, instid
 	mov	eax, [iord]
 	inc	eax
 	mov	[iord], eax
+	jmp	.nextarg
+  .argint_stk:
+	__bfa_emtxt 9, "mov", 9, "rax, "
+	mov	rdi, [ctx]
+	mov	esi, [av]
+	call	__bfa_slot
+	mov	rdi, [ctx]
+	call	__bfa_emit_nl
+	__bfa_emtxt 9, "mov", 9, "qword [rsp + "
+	mov	eax, [sord]
+	shl	eax, 3
+	mov	rdi, [ctx]
+	mov	esi, eax
+	call	__bfa_out_u64
+	__bfa_emtxt "], rax", 10
+	inc	dword [sord]
+	inc	dword [iord]
   .nextarg:
 	mov	eax, [i]
 	inc	eax
@@ -5072,6 +5218,15 @@ proc __bfa_emit_call, ctx, module, func, instid
 	call	__bfa_emit_callee_label
 	mov	rdi, [ctx]
 	call	__bfa_emit_nl
+	cmp	dword [stkbytes], 0
+	je	.no_add
+	__bfa_emtxt 9, "add", 9, "rsp, "
+	mov	rdi, [ctx]
+	mov	esi, [stkbytes]
+	call	__bfa_out_u64
+	mov	rdi, [ctx]
+	call	__bfa_emit_nl
+  .no_add:
 
 	cmp	dword [tyv], 0			; `void` -- no result slot
 	je	.novalue
