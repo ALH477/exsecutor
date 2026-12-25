@@ -1,0 +1,46 @@
+// Issue #22: full-precision 17-digit f64 literals.
+// Exercises 0.1, 2^53+1, 0.1 + 0.2 (0.30000000000000004), 1 + 2^-52,
+// DeMoD ulation semitone/sqrt2 constants, DBL_MAX and DBL_MAX - 1 ulp,
+// DBL_MIN, and the smallest subnormal (4.9406564584124654e-324).
+
+publica functio initium(m: Mundus) -> u8 {
+    firma s = Scriptor.ad_exitum(m.ambitus());
+    // 0.1 + 0.2 == 0.30000000000000004 (17 significant digits)
+    firma a: f64 = 0.1;
+    firma b: f64 = 0.2;
+    firma c: f64 = 0.30000000000000004;
+    si (a + b) ne c { redde 1; }
+
+    // 2^53 + 1 == 9007199254740993.0 rounds to 9007199254740992.0 (round-to-even)
+    firma two53: f64 = 9007199254740992.0;
+    firma two53p1: f64 = 9007199254740993.0;
+    firma two53p2: f64 = 9007199254740994.0;
+    si two53p1 ne two53 { redde 2; }
+    si (two53p2 - two53) ne 2.0 { redde 3; }
+
+    // 1.0 + 2^-52 == 1.0000000000000002 (17 digits)
+    firma eps_hi: f64 = 1.0000000000000002;
+    si (eps_hi - 1.0) eq 0.0 { redde 4; }
+    si (eps_hi - 1.0) * 4503599627370496.0 ne 1.0 { redde 5; }
+
+    // DeMoD ulation constants: sqrt(2) and 2^(1/12)
+    firma sqrt2: f64 = 1.4142135623730951;
+    firma semi: f64 = 1.0594630943592953;
+    si (sqrt2 * sqrt2 - 2.0) gt 1.0e-15 { redde 6; }
+    si (semi * semi - 1.122462048309373) gt 1.0e-15 { redde 7; }
+
+    // DBL_MAX and DBL_MAX - 1 ulp (17 digits each, distinct IEEE doubles)
+    firma dmax: f64 = 1.7976931348623157e308;
+    firma dmax_m1: f64 = 1.7976931348623155e308;
+    si dmax eq dmax_m1 { redde 8; }
+    si (dmax - dmax_m1) le 0.0 { redde 9; }
+
+    // DBL_MIN (2^-1022) and min subnormal (2^-1074) as 17-digit literals
+    firma dmin: f64 = 2.2250738585072014e-308;
+    firma submin: f64 = 4.9406564584124654e-324;
+    si dmin le 0.0 { redde 10; }
+    si submin ne 5e-324 { redde 11; }
+
+    firma _w = s.scribe("OK") + s.scribe_octeto(10);
+    redde 42;
+}

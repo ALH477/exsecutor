@@ -370,6 +370,7 @@ segment readable
   fx_src fx_s15, 'f32', '1e-60'
   fx_src fx_s16, 'f32', '1'
   fx_src fx_s17, 'u8',  '1.5'
+  fx_src fx_s18, 'f64', '1.23456789012345678'
 
   ; row: dq source, its length; dd expected count, expected first code;
   ; dq the expected konst (read only when the count is 0) -- exactly 32
@@ -390,16 +391,17 @@ segment readable
 	fx_row fx_s08, 0,   0,   2024			; 1e-320 f64 -- subnormal
 	fx_row fx_s09, 0,   0,   1			; 5e-324 f64 -- min subnormal
 	fx_row fx_s10, 0,   0,   4608238818662570461	; 15 digits: the cap
-	fx_row fx_s11, 1,   308, 0			; 17 digits
+	fx_row fx_s11, 0,   0,   4608238818662570491	; 17 digits: the cap (issue #22)
 	fx_row fx_s12, 1,   308, 0			; 1e309  f64 -- Inf
 	fx_row fx_s13, 1,   308, 0			; 1e-338 f64 -- underflow
 	fx_row fx_s14, 1,   308, 0			; 1e40   f32 -- f32 Inf
 	fx_row fx_s15, 1,   308, 0			; 1e-60  f32 -- f32 underflow
 	fx_row fx_s16, 1,   308, 0			; INT literal into a float
 	fx_row fx_s17, 1,   308, 0			; FLOAT literal into an int
+	fx_row fx_s18, 1,   308, 0			; 18 digits: past the cap
   FX_NROWS = ($ - fx_tab) / FX_ROW
   assert ($ - fx_tab) mod FX_ROW = 0
-  assert FX_NROWS = 17
+  assert FX_NROWS = 18
 
 segment readable writeable
   fx_lit:	rq 1

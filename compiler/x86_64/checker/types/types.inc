@@ -248,13 +248,9 @@ proc __chk_ty_expr, chkt_wp2, chkt_np2
 	mov	rdi, rbx
 	mov	rsi, r12
 	call	chk_ty_floatval
-	test	rdx, rdx
+	test	rcx, rcx
 	jz	.lit_bad
-	mov	rdi, [rbx + ChkTyWork.wtre]
-	mov	rsi, r12
-	mov	rdx, rax
-	call	ast_konst_set
-	xor	eax, eax		; PENDING
+	xor	eax, eax		; PENDING (M, E re-read in __chk_ty_fits)
 	return
   .lit_bad:
 	mov	rdi, rbx
@@ -1069,17 +1065,15 @@ proc __chk_ty_fits, chkt_wG, chkt_nG, chkt_tG, chkt_negG
   .floty:
 	cmp	qword [chkt_cG], AST_LIT_FLOAT
 	jne	.no			; an INT literal is not a float value
-	; unpack the pair `.lit_float` packed: M below bit 50, E above
-	mov	rdi, [rbx + ChkTyWork.wtre]
+	; parse (M, E) directly from the literal text (up to 17 significant digits,
+	; M < 2^57, E in [-4096, 4095]; issue #22)
+	mov	rdi, rbx
 	mov	rsi, r12
-	call	ast_konst_get
-	mov	rcx, 0x3FFFFFFFFFFFF		; (1 << 50) - 1
-	mov	r14, rax
-	and	r14, rcx			; the mantissa M
-	shr	rax, 50
-	sub	rax, 4096			; the decimal exponent E
-	mov	[chkt_mG], r14
-	mov	[chkt_sG], rax			; borrow the free slot for E
+	call	chk_ty_floatval
+	test	rcx, rcx
+	jz	.no
+	mov	[chkt_mG], rax			; the mantissa M
+	mov	[chkt_sG], rdx			; the decimal exponent E
 	mov	rdi, rbx
 	mov	rsi, r13
 	mov	rdx, AstType.width

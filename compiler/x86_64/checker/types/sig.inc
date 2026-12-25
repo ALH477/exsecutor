@@ -1250,8 +1250,8 @@ proc chk_ty_floatval, chkt_wf, chkt_nf
 	je	.zskip
   .count:
 	inc	qword [chkt_gF]
-	cmp	qword [chkt_gF], 15
-	ja	.no			; past fifteen significant digits
+	cmp	qword [chkt_gF], 17
+	ja	.no			; past seventeen significant digits
 	sub	eax, '0'
 	mov	[chkt_dF], rax
 	mov	rax, [chkt_mF]
@@ -1310,25 +1310,24 @@ proc chk_ty_floatval, chkt_wf, chkt_nf
 
 	; ---- pack, bounds checked rather than clamped ---------------------
   .pack:
-	mov	rax, [chkt_eF]
-	cmp	rax, -4096
+	mov	rdx, [chkt_eF]
+	cmp	rdx, -4096
 	jl	.no
-	cmp	rax, 4095
+	cmp	rdx, 4095
 	jg	.no
-	add	rax, 4096
-	shl	rax, 50
-	add	rax, [chkt_mF]		; M < 2^50: no carry into E's bits
-	mov	rdx, 1
+	mov	rax, [chkt_mF]		; M < 2^57 (<= 17 significant digits)
+	mov	rcx, 1
 	return
 
   .unknown:
-	mov	rax, 4096		; zero, packed: M = 0, E = 0
-	shl	rax, 50
-	mov	rdx, 1
+	xor	eax, eax		; M = 0
+	xor	edx, edx		; E = 0
+	mov	rcx, 1
 	return
   .no:
 	xor	eax, eax
 	xor	edx, edx
+	xor	ecx, ecx
 	return
 endp
 

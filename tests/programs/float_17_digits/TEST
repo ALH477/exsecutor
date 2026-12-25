@@ -1,0 +1,2 @@
+# Issue #22: full-precision 17-digit f64 literals, correctly rounded on both backends.
+TEST: expect-exit=42

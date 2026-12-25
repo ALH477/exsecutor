@@ -140,7 +140,7 @@ D75_F32_INF	= 0x7F800000
 ; decided with NO arithmetic, which is also what keeps the buffers bounded:
 ; only |e| <= 338 ever reaches the big integers.
 D75_F64_EMAX10	= 309
-D75_F64_EMIN10	= -339
+D75_F64_EMIN10	= -341
 D75_F32_EMAX10	= 39
 D75_F32_EMIN10	= -165
 
@@ -300,7 +300,7 @@ proc dec754_pow10, d75o, d75e
 	mov	rax, [d75e]
 	mov	[d75n], rax
 	rassert	rax ge 1
-	rassert	rax le 338
+	rassert	rax le 340
 	mov	rbx, [d75o]
 
 	; result = 1, base = 10
@@ -376,7 +376,7 @@ proc dec754_pow10, d75o, d75e
 	mov	rdi, rbx
 	mov	rsi, D75_WMAX
 	call	dec754_blw
-	rassert	rax le 1124		; 10^338 < 2^1124
+	rassert	rax le 1130		; 10^340 < 2^1130
 	return
 endp
 
@@ -581,7 +581,7 @@ proc dec754_bits, d75m, d75e, d75w
   .nz:
 	; the checker packs a fifteen-digit-or-fewer mantissa; this is the
 	; contract's cheap end, asserted rather than re-derived
-	shr	rax, 50
+	shr	rax, 57
 	rassert	rax eq 0
 
 	; width select
