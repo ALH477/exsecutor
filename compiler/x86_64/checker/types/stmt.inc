@@ -672,6 +672,33 @@ proc __chk_ty_lvalue, chkt_wLV, chkt_nLV
 	mov	rsi, rax
 	mov	rdx, r12
 	call	__chk_ty_settled
+	; Issue #24: octeti is an immutable view, so `v[i] = b` is EXS-E0306 even
+	; when `v` is a mutabilis binding (base is only typed after __chk_ty_expr).
+	push	rax
+	mov	rdi, rbx
+	mov	rsi, r12
+	call	__chk_ty_kind
+	cmp	rax, AST_INDEX
+	jne	.place_done
+	mov	rdi, rbx
+	mov	rsi, r12
+	call	__chk_ty_node
+	mov	esi, [rax + AstNode.a]
+	mov	rdi, rbx
+	call	__chk_ty_node
+	mov	esi, [rax + AstNode.ty]
+	test	esi, esi
+	jz	.place_done
+	mov	rdi, rbx
+	call	__chk_ty_kindof
+	cmp	rax, AST_TY_OCTETI
+	jne	.place_done
+	mov	rdi, rbx
+	mov	rsi, 306
+	mov	rdx, r12
+	call	__chk_ty_raise
+  .place_done:
+	pop	rax
 	return
 
   .path:

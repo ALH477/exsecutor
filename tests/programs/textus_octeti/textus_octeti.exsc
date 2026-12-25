@@ -1,0 +1,20 @@
+// Issue #24: textus.octeti() byte view, numerus(), and byte indexing.
+// Reads every byte of a multi-byte UTF-8 literal ("a" + U+00E9 + U+2603 + U+1F600 = 10 bytes)
+// both through a bound view and chained, printing each byte via scribe_octeto.
+
+publica functio initium(m: Mundus) -> u8 {
+    firma s = Scriptor.ad_exitum(m.ambitus());
+    firma t: textus = "aé☃😀";
+    firma v: octeti = t.octeti();
+    si v.numerus() ne 10 { redde 1; }
+    si t.octeti().numerus() ne 10 { redde 2; }
+    si t.octeti()[0] ne 97 { redde 3; }
+
+    mutabilis i: mensura = 0;
+    dum i lt v.numerus() {
+        firma _w = s.scribe_octeto(v[i]);
+        i = i + 1;
+    }
+    firma _nl = s.scribe_octeto(10);
+    redde 42;
+}

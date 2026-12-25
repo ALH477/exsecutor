@@ -1,0 +1,2 @@
+# Issue #24: textus.octeti() view lowering, numerus(), and byte indexing on both backends.
+TEST: expect-exit=42
