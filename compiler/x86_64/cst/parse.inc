@@ -300,10 +300,16 @@ cst_pun_txt:
 	db	'-%'		; PUN_MINUSPCT
 	db	'-|'		; PUN_MINUSBAR
 	db	'/',0		; PUN_SLASH -- the float quotient (this wave)
+	db	'%',0		; PUN_PERCENT
+	db	'|',0		; PUN_PIPE
+	db	'^',0		; PUN_CARET
+	db	'<<'		; PUN_SHL
+	db	'>>'		; PUN_SHR
 cst_pun_len:
 	db	1,1,1,2,1,1,1,2,1,2,2,1,1,1,1,1,1,1,1,1,1,1
 	db	2,2			; PUN_MINUSPCT `-%`, PUN_MINUSBAR `-|`
 	db	1			; PUN_SLASH `/`
+	db	1,1,1,2,2		; %, |, ^, <<, >>
 cst_pun_len_end:
 ; A PUN_* the table does not spell would produce a fix that inserts the wrong
 ; bytes -- silently, since a wrong glyph still assembles. Checked here instead.
@@ -554,6 +560,21 @@ proc __cst_bitop, p
 	call	__cst_word
 	test	eax, eax
 	jnz	.sive
+	mov	rdi, rbx
+	mov	esi, PUN_CARET
+	call	__cst_pun
+	test	eax, eax
+	jnz	.aut
+	mov	rdi, rbx
+	mov	esi, PUN_AMP
+	call	__cst_pun
+	test	eax, eax
+	jnz	.atque
+	mov	rdi, rbx
+	mov	esi, PUN_PIPE
+	call	__cst_pun
+	test	eax, eax
+	jnz	.sive
 	xor	eax, eax
 	return
   .aut:
@@ -599,6 +620,16 @@ proc __cst_is_shiftop, p
 	lea	rdx, [cst_w_deorsum]
 	mov	ecx, CST_WL_DEORSUM
 	call	__cst_word
+	test	eax, eax
+	jnz	.out
+	mov	rdi, rbx
+	mov	esi, PUN_SHL
+	call	__cst_pun
+	test	eax, eax
+	jnz	.out
+	mov	rdi, rbx
+	mov	esi, PUN_SHR
+	call	__cst_pun
   .out:
 	return
 endp
@@ -1871,6 +1902,81 @@ endp
 ; THE EDIT IS ATTACHED HERE and the message is not: §8.3 makes the code
 ; permanent and the text not, and diag/codes.inc owns the English. A
 ; per-site message would be a second, un-keyed message table.
+; __cst_at_gt(p) -> eax = 1 if current token is `>` or `>>` (split in generic context).
+proc __cst_at_gt, p
+	uses	rbx
+	locals
+	endl
+	mov	rbx, [p]
+	mov	rdi, rbx
+	mov	esi, PUN_GT
+	call	__cst_pun
+	test	eax, eax
+	jnz	.yes
+	mov	rdi, rbx
+	mov	esi, PUN_SHR
+	call	__cst_pun
+	return
+  .yes:
+	mov	eax, 1
+	return
+endp
+
+; __cst_eat_gt(p) -> eax = 1 if `>` was consumed (splitting `>>` in place into
+; one `>` leaf plus a remaining `PUN_GT` token), 0 otherwise.
+proc __cst_eat_gt, p
+	uses	rbx, r12
+	locals
+	endl
+	mov	rbx, [p]
+	mov	rdi, rbx
+	mov	esi, PUN_GT
+	call	__cst_pun
+	test	eax, eax
+	jz	.try_shr
+	mov	rdi, rbx
+	call	__cst_bump
+	mov	eax, 1
+	return
+  .try_shr:
+	mov	rdi, rbx
+	mov	esi, PUN_SHR
+	call	__cst_pun
+	test	eax, eax
+	jz	.no
+	; Split `>>` in place: emit first `>` leaf, leave second `>` as PUN_GT.
+	mov	rdi, rbx
+	xor	esi, esi
+	call	__cst_tokp
+	mov	r12, rax
+	mov	rdi, rbx
+	mov	esi, [r12 + Tok.span.start]
+	call	__cst_trivia
+	mov	rdi, rbx
+	mov	esi, TOK_PUNCT + 1
+	mov	edx, [r12 + Tok.span.start]
+	mov	ecx, 1
+	call	__cst_leaf
+	mov	eax, [r12 + Tok.span.start]
+	inc	eax
+	mov	[rbx + CstParser.pos], rax
+	mov	dword [r12 + Tok.aux], PUN_GT
+	mov	[r12 + Tok.span.start], eax
+	mov	dword [r12 + Tok.span.len], 1
+	; Decrement bracket depth (matching __cst_bump's .close arm for PUN_GT).
+	mov	eax, [rbx + CstParser.depth]
+	test	eax, eax
+	jz	.split_ok
+	dec	eax
+	mov	[rbx + CstParser.depth], eax
+  .split_ok:
+	mov	eax, 1
+	return
+  .no:
+	xor	eax, eax
+	return
+endp
+
 proc __cst_generic_args, p
 	uses	rbx, r12, r13, r14
 	locals
@@ -1893,8 +1999,7 @@ proc __cst_generic_args, p
 	call	__cst_xpun
   .item:
 	mov	rdi, rbx
-	mov	esi, PUN_GT
-	call	__cst_pun
+	call	__cst_at_gt
 	test	eax, eax
 	jnz	.close
 	mov	rdi, rbx
@@ -1930,12 +2035,9 @@ proc __cst_generic_args, p
 	jmp	.item
   .close:
 	mov	rdi, rbx
-	mov	esi, PUN_GT
-	call	__cst_pun
+	call	__cst_eat_gt
 	test	eax, eax
 	jz	.unclosed
-	mov	rdi, rbx
-	call	__cst_bump
 	jmp	.done
   .unclosed:
 	; No `>`: this was almost certainly a comparison. Reported against the
@@ -3401,6 +3503,11 @@ proc __cst_is_mulop, p
 	call	__cst_residuum
 	test	eax, eax
 	jnz	.yes
+	mov	rdi, rbx
+	mov	esi, PUN_PERCENT
+	call	__cst_pun
+	test	eax, eax
+	jnz	.yes
 	xor	eax, eax
 	return
   .yes:
@@ -3998,8 +4105,13 @@ proc __cst_generic_params, p
 	jmp	.item
   .close:
 	mov	rdi, rbx
+	call	__cst_eat_gt
+	test	eax, eax
+	jnz	.closed
+	mov	rdi, rbx
 	mov	esi, PUN_GT
 	call	__cst_xpun
+  .closed:
 	mov	rdi, [rbx + CstParser.tree]
 	mov	esi, CST_GENERIC_PARAMS
 	mov	rdx, r12

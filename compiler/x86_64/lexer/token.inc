@@ -179,7 +179,12 @@ PUN_MINUSBAR = 24                        ; A     -|     §8.4, §5.4   saturatin
 PUN_SLASH    = 25                        ; A     /      §5.4's quotient: float,
                                          ;              and, since 2026-09-25,
                                          ;              integer
-PUN_COUNT    = 25
+PUN_PERCENT  = 26                        ; A     %      §8.4, §5.4   alias of residuum
+PUN_PIPE     = 27                        ; A     |      §8.4, §5.4   alias of sive
+PUN_CARET    = 28                        ; A     ^      §8.4, §5.4   alias of aut
+PUN_SHL      = 29                        ; A     <<     §8.4, §5.4   alias of sursum
+PUN_SHR      = 30                        ; A     >>     §8.4, §5.4   alias of deorsum
+PUN_COUNT    = 30
 
 ; PUN_MINUS was tier B and justified only by §10.1's `x86_64-linux` hyphen;
 ; -% and -| did not exist here at all. §8.4's operator table lists all three

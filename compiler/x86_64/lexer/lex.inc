@@ -774,11 +774,18 @@ proc lex_tokenize, lx
 	mov	edx, PUN_QUESTION
 	cmp	al, '?'
 	je	.p_one
-	mov	edx, PUN_LT
 	cmp	al, '<'
-	je	.p_one
-	mov	edx, PUN_GT
+	je	.p_lt
 	cmp	al, '>'
+	je	.p_gt
+	mov	edx, PUN_PERCENT
+	cmp	al, '%'
+	je	.p_one
+	mov	edx, PUN_PIPE
+	cmp	al, '|'
+	je	.p_one
+	mov	edx, PUN_CARET
+	cmp	al, '^'
 	je	.p_one
 	mov	edx, PUN_LBRACE
 	cmp	al, '{'
@@ -865,6 +872,32 @@ proc lex_tokenize, lx
 	cmp	r8b, '|'
 	jne	.p_emit
 	mov	edx, PUN_PLUSBAR
+	mov	ecx, 2
+	jmp	.p_emit
+
+  .p_lt:
+	mov	edx, PUN_LT
+	mov	ecx, 1
+	mov	rax, r14
+	inc	rax
+	cmp	rax, r13
+	jae	.p_emit
+	cmp	byte [r12 + rax], '<'
+	jne	.p_emit
+	mov	edx, PUN_SHL
+	mov	ecx, 2
+	jmp	.p_emit
+
+  .p_gt:
+	mov	edx, PUN_GT
+	mov	ecx, 1
+	mov	rax, r14
+	inc	rax
+	cmp	rax, r13
+	jae	.p_emit
+	cmp	byte [r12 + rax], '>'
+	jne	.p_emit
+	mov	edx, PUN_SHR
 	mov	ecx, 2
 	jmp	.p_emit
 

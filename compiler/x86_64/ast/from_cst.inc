@@ -1176,7 +1176,52 @@ proc __ast_w_op, w, red
 	mov	rcx, AST_W_SIVE
 	cmp	r12, rcx
 	jle	.try
+	; Issue #20: operator symbol aliases -> exact same AST_OP_* as words.
+	mov	rdi, rbx
+	mov	rsi, [red]
+	call	__ast_w_text
+	test	eax, eax
+	jz	.sym_none
+	mov	rdi, [rbx + AstWalk.names]
+	mov	rsi, rax
+	call	intern_bytes
+	cmp	rdx, 1
+	je	.sym1
+	cmp	rdx, 2
+	je	.sym2
+  .sym_none:
 	xor	eax, eax
+	return
+  .sym1:
+	movzx	ecx, byte [rax]
+	mov	eax, AST_OP_REM
+	cmp	cl, '%'
+	je	.sym_ret
+	mov	eax, AST_OP_BAND
+	cmp	cl, '&'
+	je	.sym_ret
+	mov	eax, AST_OP_BOR
+	cmp	cl, '|'
+	je	.sym_ret
+	mov	eax, AST_OP_AUT
+	cmp	cl, '^'
+	je	.sym_ret
+	xor	eax, eax
+	return
+  .sym2:
+	cmp	word [rax], '<<'
+	je	.sym_shl
+	cmp	word [rax], '>>'
+	je	.sym_shr
+	xor	eax, eax
+	return
+  .sym_shl:
+	mov	eax, AST_OP_SURSUM
+	return
+  .sym_shr:
+	mov	eax, AST_OP_DEORSUM
+	return
+  .sym_ret:
 	return
   .hit:
 	mov	rax, r13
