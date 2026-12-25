@@ -1,0 +1,2 @@
+# Issue #26: 'aliter si' without braces as a spelling of 'sin'.
+TEST: expect-exit=42

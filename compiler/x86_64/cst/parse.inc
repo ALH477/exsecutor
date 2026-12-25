@@ -4323,7 +4323,7 @@ proc __cst_sub_stmt, p
 	return
 endp
 
-; __cst_if_stmt(p) -- `'si' ExprNS Block ('sin' ExprNS Block)* ['aliter' Block]`.
+; __cst_if_stmt(p) -- `'si' ExprNS Block (('sin' | 'aliter' 'si') ExprNS Block)* ['aliter' Block]`.
 proc __cst_if_stmt, p
 	uses	rbx, r12, r13
 	locals
@@ -4368,13 +4368,31 @@ proc __cst_if_stmt, p
 	call	cst_open
 	mov	r13, rax
 	mov	rdi, rbx
-	call	__cst_bump
+	call	__cst_bump			; `aliter`
+	mov	rdi, rbx
+	mov	esi, KW_SI
+	call	__cst_kw
+	test	eax, eax
+	jnz	.aliter_si
 	mov	rdi, rbx
 	call	__cst_block
 	mov	rdi, [rbx + CstParser.tree]
 	mov	esi, CST_ALITER_ARM
 	mov	rdx, r13
 	call	cst_close
+	jmp	.done
+  .aliter_si:
+	mov	rdi, rbx
+	call	__cst_bump			; `si`
+	mov	rdi, rbx
+	call	__cst_expr_ns
+	mov	rdi, rbx
+	call	__cst_block
+	mov	rdi, [rbx + CstParser.tree]
+	mov	esi, CST_SIN_ARM
+	mov	rdx, r13
+	call	cst_close
+	jmp	.sin
   .done:
 	mov	rdi, [rbx + CstParser.tree]
 	mov	esi, CST_IF_STMT
