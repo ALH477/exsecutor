@@ -1,0 +1,9 @@
+// Issue #25 / ADR 0022: string literal escape sequences.
+// Exercises \n, \r, \t, \\, \", and \u{...} across 1-, 2-, 3-, and 4-byte UTF-8.
+
+publica functio initium(m: Mundus) -> u8 {
+    firma s = Scriptor.ad_exitum(m.ambitus());
+    firma _1 = s.scribe("a\nb\tc\r\"d\"\\e\n");
+    firma _2 = s.scribe("\u{41}\u{e9}\u{2603}\u{1F600}\n");
+    redde 42;
+}

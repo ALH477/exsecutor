@@ -3281,7 +3281,7 @@ endp
 ; begins: that is the order runtime.md section 5 prints, and the fixture
 ; compares bytes.
 proc __lwr_lit_textus, lwrsp, lwrn, lwrdst
-	uses	rbx, r12, r13
+	uses	rbx, r12, r13, r14
 	locals
 		slot lwrlen, dd
 		slot lwrg, dd
@@ -3303,6 +3303,154 @@ proc __lwr_lit_textus, lwrsp, lwrn, lwrdst
 	rassert	r13 ge 2		; the two quotes are always there
 	inc	r12
 	sub	r13, 2
+
+	; ADR 0022: decode escapes once here before either backend runs.
+	; Fast path: if no backslash is present, pass (r12, r13) straight through.
+	xor	rcx, rcx
+  .chk_bs:
+	cmp	rcx, r13
+	jae	.emit_g			; no '\' -> r12/r13 unchanged
+	cmp	byte [r12 + rcx], 0x5C
+	je	.do_dec
+	inc	rcx
+	jmp	.chk_bs
+
+  .do_dec:
+	; Decoded length is always <= raw length r13 (every escape >= 2 bytes).
+	mov	rdi, [rbx + LwrState.scrar]
+	mov	rsi, r13
+	call	arena_alloc
+	mov	r14, rax		; r14 = dst buffer
+	xor	rsi, rsi		; rsi = dst len
+	xor	rcx, rcx		; rcx = src index
+  .dec_loop:
+	cmp	rcx, r13
+	jae	.dec_done
+	movzx	eax, byte [r12 + rcx]
+	inc	rcx
+	cmp	al, 0x5C
+	jne	.dec_store
+	rassert	rcx lt r13
+	movzx	eax, byte [r12 + rcx]
+	inc	rcx
+	cmp	al, 'n'
+	je	.e_n
+	cmp	al, 'r'
+	je	.e_r
+	cmp	al, 't'
+	je	.e_t
+	cmp	al, 0x5C
+	je	.dec_store
+	cmp	al, '"'
+	je	.dec_store
+	cmp	al, '0'
+	je	.e_0
+	rassert	eax eq 'u'
+	rassert	rcx lt r13
+	movzx	eax, byte [r12 + rcx]
+	rassert	eax eq '{'
+	inc	rcx
+	xor	edx, edx		; cp
+  .e_uloop:
+	rassert	rcx lt r13
+	movzx	eax, byte [r12 + rcx]
+	inc	rcx
+	cmp	al, '}'
+	je	.e_uemit
+	cmp	al, '9'
+	jbe	.e_u0
+	cmp	al, 'F'
+	jbe	.e_uA
+	sub	eax, 'a' - 10
+	jmp	.e_uacc
+  .e_uA:
+	sub	eax, 'A' - 10
+	jmp	.e_uacc
+  .e_u0:
+	sub	eax, '0'
+  .e_uacc:
+	shl	edx, 4
+	or	edx, eax
+	jmp	.e_uloop
+  .e_uemit:
+	; Encode Unicode scalar value edx as 1-4 UTF-8 bytes into r14[rsi..].
+	cmp	edx, 0x7F
+	ja	.e_u2
+	mov	[r14 + rsi], dl
+	inc	rsi
+	jmp	.dec_loop
+  .e_u2:
+	cmp	edx, 0x7FF
+	ja	.e_u3
+	mov	eax, edx
+	shr	eax, 6
+	or	eax, 0xC0
+	mov	[r14 + rsi], al
+	mov	eax, edx
+	and	eax, 0x3F
+	or	eax, 0x80
+	mov	[r14 + rsi + 1], al
+	add	rsi, 2
+	jmp	.dec_loop
+  .e_u3:
+	cmp	edx, 0xFFFF
+	ja	.e_u4
+	mov	eax, edx
+	shr	eax, 12
+	or	eax, 0xE0
+	mov	[r14 + rsi], al
+	mov	eax, edx
+	shr	eax, 6
+	and	eax, 0x3F
+	or	eax, 0x80
+	mov	[r14 + rsi + 1], al
+	mov	eax, edx
+	and	eax, 0x3F
+	or	eax, 0x80
+	mov	[r14 + rsi + 2], al
+	add	rsi, 3
+	jmp	.dec_loop
+  .e_u4:
+	mov	eax, edx
+	shr	eax, 18
+	or	eax, 0xF0
+	mov	[r14 + rsi], al
+	mov	eax, edx
+	shr	eax, 12
+	and	eax, 0x3F
+	or	eax, 0x80
+	mov	[r14 + rsi + 1], al
+	mov	eax, edx
+	shr	eax, 6
+	and	eax, 0x3F
+	or	eax, 0x80
+	mov	[r14 + rsi + 2], al
+	mov	eax, edx
+	and	eax, 0x3F
+	or	eax, 0x80
+	mov	[r14 + rsi + 3], al
+	add	rsi, 4
+	jmp	.dec_loop
+  .e_n:
+	mov	al, 0x0A
+	jmp	.dec_store
+  .e_r:
+	mov	al, 0x0D
+	jmp	.dec_store
+  .e_t:
+	mov	al, 0x09
+	jmp	.dec_store
+  .e_0:
+	xor	eax, eax
+  .dec_store:
+	mov	[r14 + rsi], al
+	inc	rsi
+	jmp	.dec_loop
+  .dec_done:
+	mov	r12, r14
+	mov	r13, rsi
+
+  .emit_g:
 	mov	[lwrlen], r13d
 
 	mov	rdi, [rbx + LwrState.mdl]

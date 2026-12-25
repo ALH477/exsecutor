@@ -198,7 +198,7 @@ proc lex_tokenize, lx
 		slot	tstart, dq	; byte offset this token began at
 		slot	nstart, dq	; ... and, for @nomen, where the name did
 		slot	before, dd	; ndiag on entry
-		slot	pad1,   dd
+		slot	strbad, dd	; non-zero if current string had an invalid escape
 	endl
 	mov	rbx, [lx]
 	mov	eax, [rbx + Lexer.ndiag]
@@ -303,6 +303,7 @@ proc lex_tokenize, lx
 	; reacts to. No escape ALPHABET is assumed -- see token.inc's header.
   .string:
 	mov	[tstart], r14
+	mov	dword [strbad], 0
 	inc	r14
   .str_scan:
 	cmp	r14, r13
@@ -315,12 +316,116 @@ proc lex_tokenize, lx
 	inc	r14
 	jmp	.str_scan
   .str_escape:
-	add	r14, 2
+	; ADR 0022 / §8.4: validate \n \r \t \\ \" \0 \u{H{1,6}}.
+	; Reuse [nstart] for the escape start offset.
+	mov	[nstart], r14
+	inc	r14
 	cmp	r14, r13
-	ja	.str_open		; a trailing backslash at end of input
+	jae	.str_open		; trailing backslash at EOF -> EXS-E0202
+	movzx	eax, byte [r12 + r14]
+	cmp	al, 'n'
+	je	.str_esc_ok
+	cmp	al, 'r'
+	je	.str_esc_ok
+	cmp	al, 't'
+	je	.str_esc_ok
+	cmp	al, 0x5C
+	je	.str_esc_ok
+	cmp	al, '"'
+	je	.str_esc_ok
+	cmp	al, '0'
+	je	.str_esc_ok
+	cmp	al, 'u'
+	je	.str_esc_u
+	; Unknown single-char escape: advance past one UTF-8 codepoint, report E0210.
+	inc	r14
+  .str_esc_utf8:
+	cmp	r14, r13
+	jae	.str_esc_bad
+	movzx	eax, byte [r12 + r14]
+	and	al, 0xC0
+	cmp	al, 0x80
+	jne	.str_esc_bad
+	inc	r14
+	jmp	.str_esc_utf8
+  .str_esc_u:
+	inc	r14			; consume 'u'
+	cmp	r14, r13
+	jae	.str_open
+	cmp	byte [r12 + r14], '{'
+	jne	.str_esc_bad		; e.g. \u0041 -- missing '{'
+	inc	r14			; consume '{'
+	xor	ecx, ecx		; hex digit count
+	xor	edx, edx		; accumulated codepoint
+  .str_u_loop:
+	cmp	r14, r13
+	jae	.str_open
+	movzx	eax, byte [r12 + r14]
+	cmp	al, '}'
+	je	.str_u_close
+	cmp	al, '0'
+	jb	.str_u_nonhex
+	cmp	al, '9'
+	jbe	.str_u_d0
+	cmp	al, 'A'
+	jb	.str_u_nonhex
+	cmp	al, 'F'
+	jbe	.str_u_dA
+	cmp	al, 'a'
+	jb	.str_u_nonhex
+	cmp	al, 'f'
+	ja	.str_u_nonhex
+	sub	eax, 'a' - 10
+	jmp	.str_u_acc
+  .str_u_dA:
+	sub	eax, 'A' - 10
+	jmp	.str_u_acc
+  .str_u_d0:
+	sub	eax, '0'
+  .str_u_acc:
+	inc	ecx
+	cmp	ecx, 6
+	ja	.str_u_next		; >6 digits: keep scanning to '}' then report E0210
+	shl	edx, 4
+	or	edx, eax
+  .str_u_next:
+	inc	r14
+	jmp	.str_u_loop
+  .str_u_nonhex:
+	; Non-hex before '}': if it's '"', don't consume the closing quote.
+	cmp	al, '"'
+	je	.str_esc_bad
+	inc	r14
+	jmp	.str_esc_bad
+  .str_u_close:
+	inc	r14			; consume '}'
+	test	ecx, ecx
+	jz	.str_esc_bad		; \u{}
+	cmp	ecx, 6
+	ja	.str_esc_bad		; >6 hex digits
+	cmp	edx, 0x10FFFF
+	ja	.str_esc_bad		; beyond Unicode range
+	cmp	edx, 0xD800
+	jb	.str_scan
+	cmp	edx, 0xDFFF
+	jbe	.str_esc_bad		; UTF-16 surrogate
+	jmp	.str_scan
+  .str_esc_ok:
+	inc	r14
+	jmp	.str_scan
+  .str_esc_bad:
+	mov	dword [strbad], 1
+	mov	rdi, rbx
+	mov	esi, 210
+	mov	rdx, [nstart]
+	mov	rcx, r14
+	sub	rcx, rdx
+	call	lex_diag
 	jmp	.str_scan
   .str_close:
 	inc	r14			; the closing quote is part of the span
+	cmp	dword [strbad], 0
+	jne	.next			; malformed literal already diagnosed -> no token
 	mov	rdi, rbx
 	mov	esi, TOK_STRING
 	xor	edx, edx

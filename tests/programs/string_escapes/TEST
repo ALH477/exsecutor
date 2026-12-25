@@ -1,0 +1,2 @@
+# Issue #25 / ADR 0022: string literal escape decoding on both backends.
+TEST: expect-exit=42 stdout=tests/programs/string_escapes/out.ref
