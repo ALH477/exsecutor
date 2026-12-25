@@ -1713,7 +1713,7 @@ separators remain `[OPEN]`.
   is never a literal (`.` is field access). Every other shape — `1e`, `1e+`,
   a fourth exponent digit, a suffix like `1.5f32` — is `EXS-E0210`
   (`tests/unit/lex_float_literal.asm` pins every shape in this sentence).
-  More than fifteen significant mantissa digits, or a value above the
+  More than seventeen significant mantissa digits, or a value above the
   width's finite range (`1e309` as `f64`) or underflowing to zero from
   nonzero digits (`1e-338` as `f64`), is `EXS-E0308`: the literal did not
   fit. There are no suffixes — a float literal takes `f32` or `f64` from
