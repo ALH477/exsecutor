@@ -42,9 +42,9 @@
 ;     through `.arith`'s float-only `.wchk` as plain addition until this
 ;     wave) and the relational `lt` are the pins.
 ;
-; A bare `%` never reaches the checker: the lexer has no token for it (its
-; `%` arms make the two-character `+%` `-%`), so `a % b` is a FRONT-END
-; refusal -- pinned as such after the table, not as an E0305.
+; `%` is an alias of `residuum` (issue #20), so `a % b` on two
+; `acies<f32, 8>` reaches the checker and is refused with EXS-E0305 at the
+; operator -- pinned after the table.
 ;
 ; Rows pin the diagnostic COUNT and, for refused rows, the code AND the
 ; span start -- the operator's NODE's span (`a + b`, not the operator
@@ -176,12 +176,18 @@ segment readable executable
 	cmp	dword [rax + AstType.width], 32
 	jne	.fail43
 
-	; ---- the `%` pin: refused before the checker --------------------------
+	; ---- the `%` pin: alias of `residuum`, refused with E0305 -------------
 	lea	rdi, [fx_mod]
 	mov	rsi, fx_mod_LEN
 	call	fx_run
-	cmp	rax, -1
+	cmp	rax, 1
 	jne	.fail50
+	xor	edi, edi
+	mov	esi, 305
+	mov	edx, 110
+	call	fx_diag_is
+	test	eax, eax
+	jz	.fail50
 
 	xor	edi, edi
 	call	sys_exit_group
@@ -511,8 +517,7 @@ segment readable
   ; the result type check -- `r = a + b` must BE `acies<f32, 4>`
   fx_src fx_res, 'functio f() -> u8 {', 10, 9, 'firma a: acies<f32, 4> = [1.5; 4];', 10, 9, 'firma b: acies<f32, 4> = [2.5; 4];', 10, 9, 'firma r = a + b;', 10, 9, 'redde 0;', 10, '}', 10
 
-  ; `%`: the lexer has no bare-percent token, so this never reaches the
-  ; checker -- fx_run must answer -1
+  ; `%`: alias of `residuum`, refused by the checker as E0305 at offset 110
   fx_src fx_mod, 'functio f() -> acies<f32, 8> {', 10, 9, 'firma a: acies<f32, 8> = [1.5; 8];', 10, 9, 'firma b: acies<f32, 8> = [2.5; 8];', 10, 9, 'redde a % b;', 10, '}', 10
 
   ; row: dq source, its length; dd count, code0, off0, code1, off1, pad

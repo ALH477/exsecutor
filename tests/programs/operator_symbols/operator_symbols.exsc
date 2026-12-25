@@ -1,0 +1,33 @@
+// Issue #20: %, &, |, ^, <<, >> as exact aliases of residuum, atque, sive, aut, sursum, deorsum.
+// Also tests clashes: prefix &mutabilis borrow alongside binary &, +| / +% alongside | / %,
+// and nested generic closers `eventus<u8, acies<u8, 2>>` splitting `>>`.
+
+functio muta_et_masca(m: &mutabilis acies<u8, 2>, mask: u64) -> u64 {
+    firma cur: u64 = (*m)[1] sicut u64;
+    (*m)[1] = (cur & mask) sicut u8;
+    redde ((*m)[1] sicut u64) | ((*m)[0] sicut u64);
+}
+
+functio sym_ops(a: u64, b: u64) -> u64 {
+    firma r1 = a % b;
+    firma r2 = (a & b) + (a | b) + (a ^ b);
+    firma r3 = (a << 2) + (a >> 1);
+    firma r4 = (a +% 1) + (b +| 2);
+    redde r1 + r2 + r3 + r4;
+}
+
+functio nested_generic(v: u8) -> eventus<u8, acies<u8, 2>> {
+    redde prosperum(v);
+}
+
+publica functio initium(m: Mundus) -> u8 {
+    firma s = Scriptor.ad_exitum(m.ambitus());
+    mutabilis arr: acies<u8, 2> = [3, 15];
+    // 15 & 12 = 12; 12 | 3 = 15
+    si muta_et_masca(arr, 12) ne 15 { redde 1; }
+    // sym_ops(29, 7) = 1 + 62 + 130 + 39 = 232
+    si sym_ops(29, 7) ne 232 { redde 2; }
+    firma _ng: eventus<u8, acies<u8, 2>> = nested_generic(42);
+    firma _w = s.scribe("OK") + s.scribe_octeto(10);
+    redde 42;
+}

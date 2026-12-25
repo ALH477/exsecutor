@@ -1638,6 +1638,10 @@ All already in evidence in this document, recorded here rather than introduced.
 | `=` | binding and assignment | §4.5 |
 | `-` `-%` `-\|` | negation and subtraction, three overflow modes | §5.4 |
 | `/` | quotient — float since the float wave, integer since 2026-09-25 (`PUN_SLASH`, `compiler/x86_64/lexer/token.inc`) | §5.4 |
+| `%` | remainder — exact alias of `residuum` (level 4) | §5.4 |
+| `\|` | bitwise or — exact alias of `sive` (level 5b) | §5.4 |
+| `^` | bitwise xor — exact alias of `aut` (level 5b) | §5.4 |
+| `<<` `>>` | shifts — exact aliases of `sursum` and `deorsum` (level 5a; `>>` splits in generic-argument context) | §5.4 |
 | `:` | type annotation | §4.2 |
 
 The second half of that table was **missing** from the first draft, which

@@ -1,0 +1,2 @@
+# Issue #20: operator symbol aliases (%, &, |, ^, <<, >>), prefix & vs binary &, and >> generic splitting.
+TEST: expect-exit=42

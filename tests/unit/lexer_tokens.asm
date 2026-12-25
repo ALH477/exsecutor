@@ -576,7 +576,7 @@ tok_d:
 				; keeping the sample (as a clean row, not
 				; deleting it) preserves the evidence that
 				; the slash stopped being an error HERE.
-	dd	85, 16, 1, 201, 12, 1	; percent outside +%
+	dd	85, 16, 0, 0, 0, 0	; percent outside +% (now PUN_PERCENT, #20)
 	dd	101, 4, 1, 201, 0, 1	; @ with no name after it
 	dd	105, 1, 1, 201, 0, 1	; @ at end of input
 	dd	106, 13, 1, 201, 6, 2	; a lone combining mark cannot start a token
