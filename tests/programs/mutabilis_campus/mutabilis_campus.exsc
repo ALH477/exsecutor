@@ -1,0 +1,59 @@
+// Issue #23: EXS-E0310 allows a call to read a scalar field or element
+// (a.field, (*a).field, (*a).v[i]) while passing a as &mutabilis, because
+// scalar parameters are evaluated by value before the call.
+
+structura Par {
+    n: u8
+    k: mensura
+    x: f64
+    v: acies<u8, 4>
+}
+
+functio adde_u8(p: &mutabilis Par, d: u8) -> u8 {
+    (*p).n = (*p).n + d;
+    redde (*p).n;
+}
+
+functio adde_mensura(p: &mutabilis Par, d: mensura) -> mensura {
+    (*p).k = (*p).k + d;
+    redde (*p).k;
+}
+
+functio adde_f64(p: &mutabilis Par, d: f64) -> f64 {
+    (*p).x = (*p).x + d;
+    redde (*p).x;
+}
+
+functio adde_elem(p: &mutabilis Par, b: u8) -> u8 {
+    (*p).v[0] = (*p).v[0] + b;
+    redde (*p).v[0];
+}
+
+// Re-passing a &mutabilis parameter while reading (*p).field and (*p).v[i]:
+functio duplex(p: &mutabilis Par) -> u8 {
+    firma a = adde_u8(p, (*p).n);
+    firma b = adde_mensura(p, (*p).k);
+    firma c = adde_f64(p, (*p).x);
+    firma d = adde_elem(p, (*p).v[1]);
+    si a eq 20 et b eq 12 et c eq 6.0 et d eq 10 {
+        redde 42;
+    }
+    redde 1;
+}
+
+publica functio initium(m: Mundus) -> u8 {
+    firma s = Scriptor.ad_exitum(m.ambitus());
+    mutabilis p = Par { n: 5, k: 3, x: 1.5, v: [4, 6, 0, 0] };
+    // Direct binding: p.n, p.k, p.x, p.v[0]
+    firma r1 = adde_u8(p, p.n);          // 5 + 5 = 10
+    firma r2 = adde_mensura(p, p.k);     // 3 + 3 = 6
+    firma r3 = adde_f64(p, p.x);         // 1.5 + 1.5 = 3.0
+    si r1 ne 10 { redde 2; }
+    si r2 ne 6 { redde 3; }
+    si r3 ne 3.0 { redde 4; }
+    firma res = duplex(p);
+    si res eq 42 {
+        firma _w = s.scribe("OK") + s.scribe_octeto(10);
+    }
+    redde res;
+}

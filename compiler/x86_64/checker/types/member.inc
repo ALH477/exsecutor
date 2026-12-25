@@ -1177,6 +1177,34 @@ proc __chk_ty_ismutborrow, chkt_wMB, chkt_tMB
 	return
 endp
 
+; __chk_ty_isscalar(w, ty) -> eax = 1 if `ty` is a by-value scalar primitive
+; (INT, FLOAT, MENSURA). A scalar argument is loaded into a value before the
+; call and never aliases the callee's `&mutabilis` writes (issue #23).
+proc __chk_ty_isscalar, chkt_wSC, chkt_tSC
+	uses	rbx
+	locals
+	endl
+	mov	rbx, [chkt_wSC]
+	cmp	qword [chkt_tSC], 0
+	je	.no
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	esi, [chkt_tSC]
+	call	ast_type_at
+	movzx	eax, byte [rax + AstType.kind]
+	cmp	eax, AST_TY_INT
+	je	.yes
+	cmp	eax, AST_TY_FLOAT
+	je	.yes
+	cmp	eax, AST_TY_MENSURA
+	je	.yes
+  .no:
+	xor	eax, eax
+	return
+  .yes:
+	mov	eax, 1
+	return
+endp
+
 ; __chk_ty_sameroot(w, a, b) -> eax = 1 if places `a` and `b` have the same,
 ; resolved root declaration. The whole of `EXS-E0310`'s reasoning.
 proc __chk_ty_sameroot, chkt_wSR, chkt_aSR, chkt_bSR
@@ -1539,6 +1567,25 @@ proc __chk_ty_call, chkt_wCL, chkt_nCL
 	jae	.al_next
 	cmp	rax, [chkt_iCL]
 	je	.al_jnext
+	; Issue #23: if parameter j is a by-value scalar primitive (INT/FLOAT/MENSURA),
+	; argument j is loaded before the call and cannot alias the mutable borrow.
+	mov	rax, [chkt_jCL]
+	cmp	qword [chkt_rCL], 0
+	je	.al_jpidx
+	inc	rax
+  .al_jpidx:
+	cmp	rax, [chkt_pCL]
+	jae	.al_jchk
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_eCL]
+	add	rsi, rax
+	call	ast_extra_at
+	mov	rdi, rbx
+	mov	rsi, rax
+	call	__chk_ty_isscalar
+	test	eax, eax
+	jnz	.al_jnext
+  .al_jchk:
 	mov	rdi, [rbx + ChkTyWork.wtre]
 	mov	rsi, [chkt_oCL]
 	add	rsi, [chkt_jCL]
