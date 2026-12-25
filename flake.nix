@@ -55,6 +55,7 @@
       system = "x86_64-linux"; # spec §18.2: buildPlatform pinned here, deliberately.
       pkgs = import nixpkgs { inherit system; };
       nixpkgsLib = pkgs.lib;
+      buildPkgs = pkgs; # the build platform's nixpkgs; system is pinned to x86_64-linux
 
       # ----------------------------------------------------------------------
       # vendor/fasmg-x86, installed into the store.
@@ -317,14 +318,17 @@
         , src
         , sources
         , host
-        , hospes ? "x86_64-linux"
+        , pkgs ? null
+        , hospes ? (if pkgs == null then "x86_64-linux" else hospesForPkgs pkgs)
         , cflags ? [ ]
         , postInstall ? ""
         , meta ? { }
         }:
-        pkgs.stdenv.mkDerivation {
+        # pkgs given (cross support): compile C with that pkgs' stdenv (e.g.
+        # pkgsCross.riscv64) and run exsc natively on the build platform.
+        (if pkgs == null then buildPkgs else pkgs).stdenv.mkDerivation {
           inherit pname version src meta postInstall;
-          nativeBuildInputs = [ exscPkg ];
+          nativeBuildInputs = [ (if pkgs == null then exscPkg else buildPlatformExsc) ];
           dontConfigure = true;
           buildPhase = ''
             runHook preBuild
@@ -843,6 +847,22 @@
       exscFor = targetSystem:
         if targetSystem == system then exscPkg else mkEmulatedExsc targetSystem;
 
+      # exsc as it runs on the build platform: the native audited binary on
+      # x86_64-linux (always, as system is pinned there), or the qemu-user
+      # wrapper if the build platform were ever something else.
+      buildPlatformExsc = exscFor system;
+
+      # Cross support: the default --hospes for a caller-supplied pkgs, from
+      # the platform its stdenv compiles for. riscv64 -> riscv64-linux; the
+      # 32-bit big-endian MIPS rows -> mips64-none-o64; everything else
+      # 64-bit (x86_64, aarch64, ...) -> x86_64-linux, the same choice
+      # defaultHospesFor makes for aarch64-linux.
+      hospesForPkgs = p:
+        let hp = p.stdenv.hostPlatform; in
+        if hp.isRiscV64 then "riscv64-linux"
+        else if hp.isMips && hp.isBigEndian && hp.is32bit then "mips64-none-o64"
+        else "x86_64-linux";
+
       mkLibFor = targetSystem:
         let
           targetPkgs = import nixpkgs { system = targetSystem; };
@@ -854,12 +874,13 @@
             , version ? "0.0.0"
             , src
             , sources
-            , hospes ? defaultHospes
+            , pkgs ? null
+            , hospes ? (if pkgs == null then defaultHospes else hospesForPkgs pkgs)
             , meta ? { }
             }:
-            targetPkgs.stdenvNoCC.mkDerivation {
+            (if pkgs == null then targetPkgs else pkgs).stdenvNoCC.mkDerivation {
               inherit pname version src meta;
-              nativeBuildInputs = [ targetExsc ];
+              nativeBuildInputs = [ (if pkgs == null then targetExsc else buildPlatformExsc) ];
               dontConfigure = true;
               buildPhase = ''
                 runHook preBuild
@@ -882,14 +903,15 @@
             , src
             , sources
             , host
-            , hospes ? defaultHospes
+            , pkgs ? null
+            , hospes ? (if pkgs == null then defaultHospes else hospesForPkgs pkgs)
             , cflags ? [ ]
             , postInstall ? ""
             , meta ? { }
             }:
-            targetPkgs.stdenv.mkDerivation {
+            (if pkgs == null then targetPkgs else pkgs).stdenv.mkDerivation {
               inherit pname version src meta postInstall;
-              nativeBuildInputs = [ targetExsc ];
+              nativeBuildInputs = [ (if pkgs == null then targetExsc else buildPlatformExsc) ];
               dontConfigure = true;
               buildPhase = ''
                 runHook preBuild
@@ -1075,6 +1097,52 @@
             echo pass > "$out"/PASS
           '';
         };
+
+        # Cross support: lib.buildExsecutorCProgram with pkgs =
+        # pkgsCross.riscv64, built on this x86_64-linux builder. exsc must be
+        # the native audited binary (no qemu anywhere in the closure), the
+        # default --hospes must be riscv64-linux, the emitted C must equal the
+        # native build's, and the result must be a RISC-V ELF that exits 42
+        # (run under qemu-riscv64 only to execute it; exsc itself is native).
+        cross-riscv64-c =
+          let
+            crossPkgs = pkgs.pkgsCross.riscv64;
+            crossArgs = {
+              pname = "arithmetica";
+              version = "0";
+              src = self;
+              sources = [ "tests/programs/arithmetica/arithmetica.exsc" ];
+              host = "tests/c/exsrt_shim.c";
+            };
+            crossProg = buildExsecutorCProgram (crossArgs // { pkgs = crossPkgs; });
+            nativeProg = buildExsecutorCProgram crossArgs;
+            crossC = x86Lib.emitExsecutorC {
+              pname = "arithmetica";
+              src = self;
+              sources = [ "tests/programs/arithmetica/arithmetica.exsc" ];
+              pkgs = crossPkgs;
+            };
+          in
+          pkgs.runCommand "check-cross-riscv64-c" {
+            nativeBuildInputs = [ pkgs.binutils pkgs.qemu-user ];
+          } ''
+            hdr="$(readelf -h ${crossProg}/bin/arithmetica)"
+            echo "$hdr" | grep -E 'Class|Machine'
+            echo "$hdr" | grep -q 'Machine:.*RISC-V' || { echo "FAIL: not a RISC-V ELF" >&2; exit 1; }
+            grep -q -- '--hospes riscv64-linux' ${crossProg.drvPath} || { echo "FAIL: default hospes is not riscv64-linux" >&2; exit 1; }
+            if grep -q qemu ${crossProg.drvPath} ${crossC.drvPath}; then echo "FAIL: cross derivation references qemu" >&2; exit 1; fi
+            grep -q '${exscPkg}' ${crossProg.drvPath} || { echo "FAIL: cross derivation does not use the native exsc" >&2; exit 1; }
+            cmp ${crossProg}/share/arithmetica/arithmetica.c ${nativeProg}/share/arithmetica/arithmetica.c
+            cmp ${crossC}/arithmetica.c ${nativeProg}/share/arithmetica/arithmetica.c
+            set +e
+            qemu-riscv64 -L ${crossPkgs.glibc} ${crossProg}/bin/arithmetica
+            rc=$?
+            set -e
+            echo "qemu-riscv64 exit=$rc"
+            [ "$rc" = 42 ] || { echo "FAIL: expected exit 42" >&2; exit 1; }
+            mkdir -p "$out"
+            echo ok > "$out/receipt"
+          '';
 
         # Exercises lib.buildExsecutorPackage end to end (not just "does it
         # evaluate"): builds a trivial fasmg package through it and runs the
