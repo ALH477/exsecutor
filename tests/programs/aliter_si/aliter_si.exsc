@@ -37,13 +37,15 @@ functio mixtum(x: u64) -> u64 {
 }
 
 publica functio initium(m: Mundus) -> u8 {
+    firma s = Scriptor.ad_exitum(m.ambitus());
     // classifica: 10 + 20 + 30 + 40 = 100
     firma c = classifica(0) + classifica(1) + classifica(2) + classifica(9);
     // sine_aliter: 2 + 3 + 1 = 6
-    firma s = sine_aliter(0) + sine_aliter(1) + sine_aliter(2);
+    firma sn = sine_aliter(0) + sine_aliter(1) + sine_aliter(2);
     // mixtum: 5 + 7 + 9 + 11 = 32
     firma x = mixtum(0) + mixtum(1) + mixtum(2) + mixtum(3);
-    si c eq 100 et s eq 6 et x eq 32 {
+    si c eq 100 et sn eq 6 et x eq 32 {
+        firma _w = s.scribe("OK") + s.scribe_octeto(10);
         redde 42;
     }
     redde 1;
