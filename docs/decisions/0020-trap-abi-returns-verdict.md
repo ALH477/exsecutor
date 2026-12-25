@@ -1,11 +1,11 @@
 # 0020 — the trap ABI returns a verdict: `exsrt_abortus` is no longer `_Noreturn`
 
 **Status:** Proposed, 2026-10-11. Not yet accepted. Supersedes no ADR; it
-amends the trap ABI that `docs/design/runtime.md` §2.5 and
+amends the trap ABI that `docs/design/runtime.md` section 2.5 and
 `docs/design/c-backend.md` D1 describe, and the §6.6 sentence that says a
 runtime abort is `abortus N` on fd 2 then `SIGILL`.
 **Relates to:** Oligarchy `docs/exsecutor-kernel-roadmap.md` B.3 (K2 item 3);
-`exsecutor-for-linux` `src/exsrt_abortus.c`; spec §6.6, §8.8, §13;
+`exsecutor-for-linux` `src/exsrt_abortus.c`; spec §6.6, §8.3, §13;
 `compiler/x86_64/backend_c/prologue.c.in`; `compiler/x86_64/backend_c/emit_c.inc`
 `__bfc_emit_chk` / `__bfc_emit_trap`; `compiler/x86_64/backend_fasmg/emit.inc`
 `__bfa_emit_trap`; `tests/c/exsrt_shim.c`.
