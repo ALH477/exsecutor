@@ -1,0 +1,2 @@
+# Issue #21: SysV AMD64 stack arguments (7, 8, 12 ints, mixed f64, and aggregate return + 6 scalars).
+TEST: expect-exit=42

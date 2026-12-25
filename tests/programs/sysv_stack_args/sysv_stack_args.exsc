@@ -1,0 +1,70 @@
+// Issue #21: SysV AMD64 stack arguments in the fasmg backend.
+// Exercises 7, 8, and 12 integer parameters, interleaved integer + f64 parameters
+// spilling both classes onto the stack, and an aggregate-returning function
+// with 6 scalar parameters (7 integer-class arguments with hidden result ptr).
+
+structura Par {
+    a: u64
+    b: u64
+}
+
+functio sum7(p1: u64, p2: u64, p3: u64, p4: u64, p5: u64, p6: u64, p7: u64) -> u64 {
+    redde p1 * 1 + p2 * 2 + p3 * 3 + p4 * 4 + p5 * 5 + p6 * 6 + p7 * 7;
+}
+
+functio sum8(p1: u64, p2: u64, p3: u64, p4: u64, p5: u64, p6: u64, p7: u64, p8: u64) -> u64 {
+    redde p1 + p2 * 2 + p3 * 3 + p4 * 4 + p5 * 5 + p6 * 6 + p7 * 7 + p8 * 8;
+}
+
+functio sum12(
+    p1: u64, p2: u64, p3: u64, p4: u64, p5: u64, p6: u64,
+    p7: u64, p8: u64, p9: u64, p10: u64, p11: u64, p12: u64
+) -> u64 {
+    redde p1 + p2 * 2 + p3 * 3 + p4 * 4 + p5 * 5 + p6 * 6
+        + p7 * 7 + p8 * 8 + p9 * 9 + p10 * 10 + p11 * 11 + p12 * 12;
+}
+
+functio mixtum(
+    i1: u64, f1: f64, i2: u64, f2: f64, i3: u64, f3: f64,
+    i4: u64, f4: f64, i5: u64, f5: f64, i6: u64, f6: f64,
+    i7: u64, f7: f64, f8: f64, i8: u64, f9: f64, f10: f64
+) -> f64 {
+    firma isum = i1 + i2 + i3 + i4 + i5 + i6 + i7 * 10 + i8 * 100;
+    firma fsum = f1 + f2 + f3 + f4 + f5 + f6 + f7 + f8 + f9 * 10.0 + f10 * 100.0;
+    redde (isum sicut f64) + fsum;
+}
+
+functio fac_par(a: u64, b: u64, c: u64, d: u64, e: u64, f: u64) -> Par {
+    redde Par { a: a + b + c, b: d + e + f * 10 };
+}
+
+publica functio initium(m: Mundus) -> u8 {
+    firma s = Scriptor.ad_exitum(m.ambitus());
+
+    // sum7(1..7) = 1+4+9+16+25+36+49 = 140
+    si sum7(1, 2, 3, 4, 5, 6, 7) ne 140 { redde 1; }
+
+    // sum8(1..8) = 140 + 64 = 204
+    si sum8(1, 2, 3, 4, 5, 6, 7, 8) ne 204 { redde 2; }
+
+    // sum12(1..12) = sum(k^2, 1..12) = 12*13*25/6 = 650
+    si sum12(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12) ne 650 { redde 3; }
+
+    // mixtum: isum = 1+2+3+4+5+6 + 70 + 800 = 891
+    //         fsum = 1+2+3+4+5+6+7+8 + 90 + 1000 = 1126.0
+    //         total = 2017.0
+    firma mv = mixtum(
+        1, 1.0, 2, 2.0, 3, 3.0,
+        4, 4.0, 5, 5.0, 6, 6.0,
+        7, 7.0, 8.0, 8, 9.0, 10.0
+    );
+    si mv ne 2017.0 { redde 4; }
+
+    // fac_par: hidden result ptr + 6 u64 params = 7 integer-class args
+    firma p = fac_par(1, 2, 3, 4, 5, 6);
+    si p.a ne 6 { redde 5; }
+    si p.b ne 69 { redde 6; }
+
+    firma _w = s.scribe("OK") + s.scribe_octeto(10);
+    redde 42;
+}
