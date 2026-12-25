@@ -2263,7 +2263,7 @@ Terminals are §8.4's tokens; `IDENT` `INT` `STRING` are the lexer's classes.
                     | ForStmt | MatchStmt | Block | Expr ['=' Expr] ';'
     JumpStmt      ::= 'redde' [Expr] ';' | 'rumpe' ';' | 'perge' ';'
     SubStmt       ::= 'sub' Path '=' ExprNS ( ';' | Block )
-    IfStmt        ::= 'si' ExprNS Block ('sin' ExprNS Block)* ['aliter' Block]
+    IfStmt        ::= 'si' ExprNS Block (('sin' | 'aliter' 'si') ExprNS Block)* ['aliter' Block]
     WhileStmt     ::= 'dum' ExprNS ['terminus' ExprNS] Block
     ForStmt       ::= ('per' | 'quisque') IDENT 'in' ExprNS
                       Contrahe* ['forma' IDENT [INT]] Block

@@ -1,0 +1,50 @@
+// Issue #26: `aliter si` without braces as a spelling of `sin`.
+// Exercises chained `aliter si`, `aliter si` without a trailing `aliter`,
+// and mixed `sin` / `aliter si` arms.
+
+functio classifica(x: u64) -> u64 {
+    si x eq 0 {
+        redde 10;
+    } aliter si x eq 1 {
+        redde 20;
+    } aliter si x eq 2 {
+        redde 30;
+    } aliter {
+        redde 40;
+    }
+}
+
+functio sine_aliter(x: u64) -> u64 {
+    mutabilis r: u64 = 1;
+    si x eq 0 {
+        r = 2;
+    } aliter si x eq 1 {
+        r = 3;
+    }
+    redde r;
+}
+
+functio mixtum(x: u64) -> u64 {
+    si x eq 0 {
+        redde 5;
+    } sin x eq 1 {
+        redde 7;
+    } aliter si x eq 2 {
+        redde 9;
+    } aliter {
+        redde 11;
+    }
+}
+
+publica functio initium(m: Mundus) -> u8 {
+    // classifica: 10 + 20 + 30 + 40 = 100
+    firma c = classifica(0) + classifica(1) + classifica(2) + classifica(9);
+    // sine_aliter: 2 + 3 + 1 = 6
+    firma s = sine_aliter(0) + sine_aliter(1) + sine_aliter(2);
+    // mixtum: 5 + 7 + 9 + 11 = 32
+    firma x = mixtum(0) + mixtum(1) + mixtum(2) + mixtum(3);
+    si c eq 100 et s eq 6 et x eq 32 {
+        redde 42;
+    }
+    redde 1;
+}
