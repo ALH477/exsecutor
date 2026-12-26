@@ -11,6 +11,8 @@ width, clock, or environment. If a computation depends on a human language or on
 a machine, that dependency appears in its signature or the program does not
 compile.
 
+Exsecutor is a systems language where locale and target must be granted, never assumed. It's built for multilingual, multiplatform code you can audit byte for byte.
+
 <!-- truth:claim
 id: spec-file
 kind: file_exists
