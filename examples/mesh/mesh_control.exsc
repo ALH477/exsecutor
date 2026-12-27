@@ -1,0 +1,62 @@
+// examples/mesh/mesh_control.exsc
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 DeMoD LLC
+//
+// Exsecutor capability-gated facade and self-test for the persistent
+// Noise_KK mesh control protocol, strict canonical JSON peer-map validator,
+// StreamDB v3 storage integration, and production encrypted keystore.
+
+publica structura tentor {
+    sigillum: u64
+    fons: u64
+}
+
+externus("C", abi: sysv_amd64) {
+    functio exsc_crypto_init(cap: &mutabilis tentor, fons: u64) -> u64
+    functio exsc_crypto_revoke(cap: &mutabilis tentor) -> u64
+    functio exsc_mesh_ctrl_abi_validate_json(cap: &tentor, json: &acies<u8, 64>, json_len: u64) -> u64
+    functio exsc_mesh_ctrl_abi_selftest(cap: &tentor) -> u64
+}
+
+publica functio cape_regimen(cap: &mutabilis tentor, fons: u64) -> u64 {
+    redde exsc_crypto_init(cap, fons);
+}
+
+publica functio solve_regimen(cap: &mutabilis tentor) -> u64 {
+    redde exsc_crypto_revoke(cap);
+}
+
+publica functio lege_tabulam(cap: &tentor, json: &acies<u8, 64>, json_len: u64) -> u64 {
+    redde exsc_mesh_ctrl_abi_validate_json(cap, json, json_len);
+}
+
+publica functio applica_regimen() -> u64 {
+    mutabilis cap = tentor { sigillum: 0, fons: 0 };
+    si cape_regimen(cap, 1) ne 0 { redde 1; }
+
+    // 1. Minimal valid canonical JSON peer-map: {"version":1,"epoch":1,"peers":[]} (34 bytes)
+    mutabilis ok_json: acies<u8, 64> = [0; 64];
+    ok_json[0]  = 0x7b; ok_json[1]  = 0x22; ok_json[2]  = 0x76; ok_json[3]  = 0x65;
+    ok_json[4]  = 0x72; ok_json[5]  = 0x73; ok_json[6]  = 0x69; ok_json[7]  = 0x6f;
+    ok_json[8]  = 0x6e; ok_json[9]  = 0x22; ok_json[10] = 0x3a; ok_json[11] = 0x31;
+    ok_json[12] = 0x2c; ok_json[13] = 0x22; ok_json[14] = 0x65; ok_json[15] = 0x70;
+    ok_json[16] = 0x6f; ok_json[17] = 0x63; ok_json[18] = 0x68; ok_json[19] = 0x22;
+    ok_json[20] = 0x3a; ok_json[21] = 0x31; ok_json[22] = 0x2c; ok_json[23] = 0x22;
+    ok_json[24] = 0x70; ok_json[25] = 0x65; ok_json[26] = 0x65; ok_json[27] = 0x72;
+    ok_json[28] = 0x73; ok_json[29] = 0x22; ok_json[30] = 0x3a; ok_json[31] = 0x5b;
+    ok_json[32] = 0x5d; ok_json[33] = 0x7d;
+    si lege_tabulam(cap, ok_json, 34) ne 0 { redde 2; }
+
+    // 2. Trailing junk byte 'x' must fail (3 == EXSC_CTRL_ERR_FORMAT)
+    ok_json[34] = 0x78;
+    si lege_tabulam(cap, ok_json, 35) ne 3 { redde 3; }
+
+    // 3. Control codec + canonical JSON round-trip self-test
+    si exsc_mesh_ctrl_abi_selftest(cap) ne 0 { redde 4; }
+
+    // 4. Revoke capability and confirm revoked cap is rejected (2 == EXSC_CTRL_ERR_CAP)
+    si solve_regimen(cap) ne 0 { redde 5; }
+    si exsc_mesh_ctrl_abi_selftest(cap) ne 2 { redde 6; }
+
+    redde 0;
+}

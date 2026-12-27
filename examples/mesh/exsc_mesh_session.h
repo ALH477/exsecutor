@@ -21,6 +21,7 @@
 #define EXSC_MESH_MAX_PEERS       64U
 #define EXSC_MESH_SID_BUCKETS     256U
 #define EXSC_MESH_MAX_PKT_LEN     4096U
+#define EXSC_MESH_HS_REPLAY_CACHE 8U
 
 /* Wire envelope for handshake messages ("MS", type, reserved) + 32B sender pub */
 #define EXSC_MESH_HS_MAGIC0       0x4DU /* 'M' */
@@ -96,6 +97,9 @@ typedef struct {
     uint64_t             auth_fail_count;
     uint64_t             replay_drop_count;
     uint64_t             retry_exhausted_count;
+    uint32_t             seen_hs_init_count;
+    uint32_t             seen_hs_init_cursor;
+    uint8_t              seen_hs_init_e[EXSC_MESH_HS_REPLAY_CACHE][32];
 } exsc_mesh_peer_t;
 
 /* O(1) open-addressed wire_session_id -> peer bucket */
@@ -155,6 +159,10 @@ int32_t exsc_session_mgr_find_by_endpoint(
     const exsc_endpoint_t *ep);
 
 uint64_t exsc_session_mgr_revoke_peer(
+    exsc_session_mgr_t *mgr,
+    const uint8_t peer_pub32[32]);
+
+uint64_t exsc_session_mgr_add_revoked_peer(
     exsc_session_mgr_t *mgr,
     const uint8_t peer_pub32[32]);
 
