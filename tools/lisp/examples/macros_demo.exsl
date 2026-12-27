@@ -1,0 +1,76 @@
+; tools/lisp/examples/macros_demo.exsl
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 DeMoD LLC.
+;
+; Demonstrates user-defined Lisp macros: compile-time code generation,
+; gensym hygiene, &rest variadics, threading macros, and bounded loops.
+
+; Macro that generates a named constant-adder function using concat-sym.
+(defmacro def-adder (suffix delta)
+  (let ((fname (concat-sym "add_" suffix)))
+    `(fn ,fname ((x u64)) -> u64
+       (return (+ x ,delta)))))
+
+(def-adder ten 10)
+(def-adder twenty 20)
+
+; Macro that unrolls a body N times at macro-expansion time.
+(define (make-copies n form)
+  (if (<= n 0)
+    '()
+    (cons form (make-copies (- n 1) form))))
+
+(defmacro repeat-times (n &rest body)
+  (let ((block `(splice ,@body)))
+    `(splice ,@(make-copies n block))))
+
+(fn classify ((n u64)) -> u8
+  (cond
+    ((< n 10) (return 1))
+    ((< n 100) (return 2))
+    (else (return 3))))
+
+(fn double-u64 ((x u64)) -> u64
+  (return (* x 2)))
+
+(defmain (world)
+  (let out (writer-stdout (world-env world)))
+
+  ; Generated functions + threading macro: ((5 + 10) * 2) + 20 = 50
+  (let (v u64) (thread-> 5 add_ten double-u64 add_twenty))
+  (when (!= v 50) (return 1))
+
+  ; Hygiene with swap!
+  (let-mut (a u64) 7)
+  (let-mut (b u64) 99)
+  (swap! a b)
+  (unless (and (== a 99) (== b 7)) (return 2))
+
+  ; Compile-time loop unrolling + inc!
+  (let-mut (acc u64) 0)
+  (repeat-times 4 (inc! acc 3))
+  (when (!= acc 12) (return 3))
+
+  ; for-range + cond
+  (let-mut (sum usize) 0)
+  (for-range i 0 10
+    (+= sum i))
+  (when (!= sum 45) (return 4))
+  (when (!= (classify 5) 1) (return 5))
+  (when (!= (classify 42) 2) (return 6))
+  (when (!= (classify 500) 3) (return 7))
+
+  ; Bounded while + bitwise ops
+  (let-mut (k u64) 0)
+  (let-mut (mask u64) 0)
+  (while (< k 4) :bound 10
+    (set! mask (bit-or mask (shl 1 k)))
+    (inc! k))
+  (when (!= mask 15) (return 8))
+
+  ; 17-digit f64 literal
+  (let (pi f64) 3.1415926535897932)
+  (when (< pi 3.14) (return 9))
+
+  (print! out "macros_demo: ok\n")
+  (return 0))

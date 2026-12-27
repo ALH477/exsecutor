@@ -22,7 +22,7 @@ export INCLUDE
 SRC     = compiler/x86_64/exsc.asm
 OUT     = build/exsc
 
-.PHONY: all clean test test-device audit reproduce smoke spec-check map-order-probe check
+.PHONY: all clean test test-device test-lisp audit reproduce smoke spec-check map-order-probe check
 
 all: $(OUT)
 
@@ -63,6 +63,10 @@ endif
 
 test: $(EXSC_DEP)
 	tests/run.sh
+
+# Lisp frontend (.exsl -> .exsc) unit and fasmg/C11 differential tests.
+test-lisp: $(EXSC_DEP)
+	python3 -m unittest -v tools/lisp/test_exsl.py
 
 # The device phase needs an AMD GPU and the ROCm runtime -- hardware, not a
 # flake input -- so it is a separate target rather than part of `test`.
