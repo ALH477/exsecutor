@@ -112,6 +112,7 @@ typedef struct {
     char                   dir_path[256];
     char                   key_path[320];
     char                   db_path[320];
+    exsc_mesh_store_backend_t store_backend;
     exsc_mesh_key_t        key;
     exsc_mesh_state_t      state;
     exsc_session_mgr_t     mgr;
@@ -169,6 +170,16 @@ uint64_t exsc_mesh_node_start_from_disk(
     const char *dir_path,
     const uint8_t kek32[32],
     int create_if_missing,
+    const exsc_endpoint_t *bind_ep,
+    const exsc_mesh_config_t *cfg);
+
+uint64_t exsc_mesh_node_start_from_disk_with_backend(
+    exsc_mesh_node_t *node,
+    unsigned char *crypto_cap,
+    const char *dir_path,
+    const uint8_t kek32[32],
+    int create_if_missing,
+    exsc_mesh_store_backend_t backend,
     const exsc_endpoint_t *bind_ep,
     const exsc_mesh_config_t *cfg);
 

@@ -5,6 +5,7 @@
 #define _POSIX_C_SOURCE 200809L
 
 #include "exsc_mesh_store.h"
+#include "exsc_blockcard.h"
 #include "lector_streamdb.h"
 
 #include <errno.h>
@@ -1059,4 +1060,222 @@ uint64_t exsc_mesh_store_open_and_bump(
     out->key_generation = key_gen;
     out->restart_generation += 1U;
     return exsc_mesh_store_commit(dir_path, db_path, out);
+}
+
+/* ---- Fixed-block BlockCard backend (EXSC_MESH_STORE_BLOCKCARD) ---- */
+
+#define BC_MESH_ENTRY_NAME "mesh_state"
+#define BC_MESH_MAX_BLOB   (META_DOC_LEN + EXSC_STORE_MAX_REVOKED * REV_DOC_LEN + EXSC_STORE_MAX_PEERS * PEER_DOC_LEN)
+
+static uint64_t map_bc_err(uint64_t bc_rc)
+{
+    switch (bc_rc) {
+    case EXSC_BC_OK:           return EXSC_STORE_OK;
+    case EXSC_BC_ERR_ARG:      return EXSC_STORE_ERR_ARG;
+    case EXSC_BC_ERR_SYMLINK:  return EXSC_STORE_ERR_SYMLINK;
+    case EXSC_BC_ERR_NOT_FOUND:return EXSC_STORE_ERR_NOT_FOUND;
+    case EXSC_BC_ERR_CORRUPT:  return EXSC_STORE_ERR_CORRUPT;
+    case EXSC_BC_ERR_NO_SPACE: return EXSC_STORE_ERR_FULL;
+    case EXSC_BC_ERR_CAPACITY: return EXSC_STORE_ERR_CAPACITY;
+    default:                   return EXSC_STORE_ERR_IO;
+    }
+}
+
+static uint64_t blockcard_load_state(
+    const char *card_path,
+    exsc_mesh_state_t *out,
+    uint64_t *selected_slot_out)
+{
+    exsc_blockcard_t card;
+    uint8_t *blob = NULL;
+    size_t blob_len = 0;
+    size_t expected_len;
+    size_t off;
+    uint32_t i;
+    exsc_mesh_state_t tmp;
+    uint64_t rc;
+
+    if (card_path == NULL || out == NULL) {
+        return EXSC_STORE_ERR_ARG;
+    }
+    memset(&tmp, 0, sizeof(tmp));
+
+    rc = exsc_blockcard_open(&card, card_path, 1);
+    if (rc != EXSC_BC_OK) {
+        return map_bc_err(rc);
+    }
+
+    blob = (uint8_t *)calloc(1, BC_MESH_MAX_BLOB);
+    if (blob == NULL) {
+        exsc_blockcard_close(&card);
+        return EXSC_STORE_ERR_IO;
+    }
+
+    rc = exsc_blockcard_get(&card, BC_MESH_ENTRY_NAME, blob, BC_MESH_MAX_BLOB, &blob_len, NULL);
+    if (rc != EXSC_BC_OK) {
+        free(blob);
+        exsc_blockcard_close(&card);
+        return map_bc_err(rc);
+    }
+    if (selected_slot_out != NULL) {
+        *selected_slot_out = (uint64_t)card.active_slot;
+    }
+
+    if (blob_len < META_DOC_LEN || decode_meta(blob, META_DOC_LEN, &tmp) != 0) {
+        free(blob);
+        exsc_blockcard_close(&card);
+        return EXSC_STORE_ERR_CORRUPT;
+    }
+    expected_len = META_DOC_LEN
+                 + (size_t)tmp.revoked_count * REV_DOC_LEN
+                 + (size_t)tmp.peer_count * PEER_DOC_LEN;
+    if (blob_len != expected_len) {
+        free(blob);
+        exsc_blockcard_close(&card);
+        return EXSC_STORE_ERR_CORRUPT;
+    }
+
+    off = META_DOC_LEN;
+    for (i = 0; i < tmp.revoked_count; i++) {
+        if (decode_revoked(blob + off, REV_DOC_LEN, &tmp.revoked[i]) != 0) {
+            free(blob);
+            exsc_blockcard_close(&card);
+            return EXSC_STORE_ERR_CORRUPT;
+        }
+        off += REV_DOC_LEN;
+    }
+    for (i = 0; i < tmp.peer_count; i++) {
+        if (decode_peer(blob + off, PEER_DOC_LEN, &tmp.peers[i]) != 0 ||
+            exsc_mesh_state_is_revoked(&tmp, tmp.peers[i].static_pub)) {
+            free(blob);
+            exsc_blockcard_close(&card);
+            return EXSC_STORE_ERR_CORRUPT;
+        }
+        off += PEER_DOC_LEN;
+    }
+
+    tmp.commit_seq = card.commit_gen;
+    *out = tmp;
+    free(blob);
+    exsc_blockcard_close(&card);
+    return EXSC_STORE_OK;
+}
+
+static uint64_t blockcard_commit_state(
+    const char *dir_path,
+    const char *card_path,
+    exsc_mesh_state_t *st)
+{
+    exsc_blockcard_t card;
+    uint8_t *blob = NULL;
+    size_t total_len;
+    size_t off;
+    uint32_t i;
+    uint64_t rc;
+
+    if (dir_path == NULL || card_path == NULL || st == NULL) {
+        return EXSC_STORE_ERR_ARG;
+    }
+    if (st->peer_count > EXSC_STORE_MAX_PEERS || st->revoked_count > EXSC_STORE_MAX_REVOKED) {
+        return EXSC_STORE_ERR_ARG;
+    }
+
+    rc = exsc_blockcard_open(&card, card_path, 0);
+    if (rc == EXSC_BC_ERR_NOT_FOUND) {
+        rc = exsc_blockcard_format(dir_path, card_path, EXSC_BC_DEFAULT_BLOCKS);
+        if (rc != EXSC_BC_OK) {
+            return map_bc_err(rc);
+        }
+        rc = exsc_blockcard_open(&card, card_path, 0);
+    }
+    if (rc != EXSC_BC_OK) {
+        return map_bc_err(rc);
+    }
+
+    total_len = META_DOC_LEN
+              + (size_t)st->revoked_count * REV_DOC_LEN
+              + (size_t)st->peer_count * PEER_DOC_LEN;
+    blob = (uint8_t *)calloc(1, total_len);
+    if (blob == NULL) {
+        exsc_blockcard_close(&card);
+        return EXSC_STORE_ERR_IO;
+    }
+
+    encode_meta(st, blob);
+    off = META_DOC_LEN;
+    for (i = 0; i < st->revoked_count; i++) {
+        encode_revoked(&st->revoked[i], blob + off);
+        off += REV_DOC_LEN;
+    }
+    for (i = 0; i < st->peer_count; i++) {
+        encode_peer(&st->peers[i], blob + off);
+        off += PEER_DOC_LEN;
+    }
+
+    rc = exsc_blockcard_put(&card, BC_MESH_ENTRY_NAME, blob, total_len);
+    if (rc == EXSC_BC_OK) {
+        st->commit_seq = card.commit_gen;
+    }
+    free(blob);
+    exsc_blockcard_close(&card);
+    return map_bc_err(rc);
+}
+
+uint64_t exsc_mesh_store_load_with_backend(
+    exsc_mesh_store_backend_t backend,
+    const char *db_path,
+    exsc_mesh_state_t *out,
+    uint64_t *selected_slot_out)
+{
+    if (backend == EXSC_MESH_STORE_BLOCKCARD) {
+        return blockcard_load_state(db_path, out, selected_slot_out);
+    }
+    if (backend == EXSC_MESH_STORE_STREAMDB) {
+        return exsc_mesh_store_load(db_path, out, selected_slot_out);
+    }
+    return EXSC_STORE_ERR_ARG;
+}
+
+uint64_t exsc_mesh_store_commit_with_backend(
+    exsc_mesh_store_backend_t backend,
+    const char *dir_path,
+    const char *db_path,
+    exsc_mesh_state_t *st)
+{
+    if (backend == EXSC_MESH_STORE_BLOCKCARD) {
+        return blockcard_commit_state(dir_path, db_path, st);
+    }
+    if (backend == EXSC_MESH_STORE_STREAMDB) {
+        return exsc_mesh_store_commit(dir_path, db_path, st);
+    }
+    return EXSC_STORE_ERR_ARG;
+}
+
+uint64_t exsc_mesh_store_open_with_backend(
+    exsc_mesh_store_backend_t backend,
+    const char *dir_path,
+    const char *db_path,
+    const uint8_t local_pub32[32],
+    uint64_t key_gen,
+    exsc_mesh_state_t *out)
+{
+    uint64_t rc;
+    if (dir_path == NULL || db_path == NULL || local_pub32 == NULL || out == NULL) {
+        return EXSC_STORE_ERR_ARG;
+    }
+    if (backend != EXSC_MESH_STORE_STREAMDB && backend != EXSC_MESH_STORE_BLOCKCARD) {
+        return EXSC_STORE_ERR_ARG;
+    }
+
+    rc = exsc_mesh_store_load_with_backend(backend, db_path, out, NULL);
+    if (rc == EXSC_STORE_ERR_NOT_FOUND) {
+        exsc_mesh_state_init(out, local_pub32, key_gen);
+    } else if (rc != EXSC_STORE_OK) {
+        return rc;
+    }
+
+    memcpy(out->local_pub, local_pub32, 32);
+    out->key_generation = key_gen;
+    out->restart_generation += 1U;
+    return exsc_mesh_store_commit_with_backend(backend, dir_path, db_path, out);
 }

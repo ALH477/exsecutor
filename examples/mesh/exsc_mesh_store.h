@@ -106,4 +106,30 @@ uint64_t exsc_mesh_store_open_and_bump(
     uint64_t key_gen,
     exsc_mesh_state_t *out);
 
+typedef enum {
+    EXSC_MESH_STORE_STREAMDB  = 0,
+    EXSC_MESH_STORE_BLOCKCARD = 1
+} exsc_mesh_store_backend_t;
+
+/* Backend-aware storage API (StreamDB v3 default, or fixed-block BlockCard). */
+uint64_t exsc_mesh_store_load_with_backend(
+    exsc_mesh_store_backend_t backend,
+    const char *db_path,
+    exsc_mesh_state_t *out,
+    uint64_t *selected_slot_out);
+
+uint64_t exsc_mesh_store_commit_with_backend(
+    exsc_mesh_store_backend_t backend,
+    const char *dir_path,
+    const char *db_path,
+    exsc_mesh_state_t *st);
+
+uint64_t exsc_mesh_store_open_with_backend(
+    exsc_mesh_store_backend_t backend,
+    const char *dir_path,
+    const char *db_path,
+    const uint8_t local_pub32[32],
+    uint64_t key_gen,
+    exsc_mesh_state_t *out);
+
 #endif /* EXSC_MESH_STORE_H */
