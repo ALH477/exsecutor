@@ -179,13 +179,48 @@ def _equal(a: Any, b: Any) -> bool:
 
 
 class Expander:
-    def __init__(self, max_depth: int = 256, include_dirs: Optional[Sequence[str]] = None):
+    def __init__(
+        self,
+        max_depth: int = 256,
+        include_dirs: Optional[Sequence[str]] = None,
+        *,
+        max_steps: int = 1_000_000,
+        max_nodes: int = 1_000_000,
+        source_root: Optional[str] = None,
+    ):
         self.max_depth = max_depth
         self.include_dirs = list(include_dirs) if include_dirs else []
+        # Total work budget: every compile-time evaluation step, macro
+        # expansion and constructed node is charged against these counters,
+        # so exponential expansion (billion laughs) fails fast instead of
+        # exhausting memory. Depth alone does not bound tree size.
+        self.max_steps = max_steps
+        self.max_nodes = max_nodes
+        self._steps = 0
+        self._nodes = 0
+        # Directory that (include ...) paths must stay inside (after symlink
+        # resolution). None means: derive from the including file.
+        self.source_root = os.path.realpath(source_root) if source_root else None
         self.macros: Dict[str, _Macro] = {}
         self._gensym_counter = 0
         self._active_includes: Set[str] = set()
         self.env = self._make_root_env()
+
+    def _charge_step(self, span: Optional[Span] = None, n: int = 1) -> None:
+        self._steps += n
+        if self._steps > self.max_steps:
+            raise ExpandError(
+                f"macro expansion step budget exceeded ({self.max_steps})",
+                span,
+            )
+
+    def _charge_nodes(self, n: int, span: Optional[Span] = None) -> None:
+        self._nodes += n
+        if self._nodes > self.max_nodes:
+            raise ExpandError(
+                f"macro expansion node budget exceeded ({self.max_nodes})",
+                span,
+            )
 
     def gensym(self, prefix: str = "g", span: Optional[Span] = None) -> Sym:
         self._gensym_counter += 1
@@ -237,9 +272,11 @@ class Expander:
                 raise ExpandError("cons expects 2 arguments", sp)
             head = _to_form(args[0], sp)
             tail = _as_list_items(args[1], sp, "cons")
+            self._charge_nodes(len(tail) + 1, sp)
             return SList((head,) + tuple(_to_form(x, sp) for x in tail), sp)
 
         def b_list(args, sp):
+            self._charge_nodes(len(args), sp)
             return SList(tuple(_to_form(x, sp) for x in args), sp)
 
         def b_append(args, sp):
@@ -247,6 +284,7 @@ class Expander:
             for a in args:
                 for item in _as_list_items(a, sp, "append"):
                     out.append(_to_form(item, sp))
+            self._charge_nodes(len(out), sp)
             return SList(tuple(out), sp)
 
         def b_reverse(args, sp):
@@ -345,6 +383,8 @@ class Expander:
             acc: int | float = 1
             for a in args:
                 acc = acc * _as_num(a, sp, "*")
+                if isinstance(acc, int) and acc.bit_length() > 1_000_000:
+                    raise ExpandError("integer too large in macro evaluation", sp)
             return acc
 
         def b_div(args, sp):
@@ -455,6 +495,7 @@ class Expander:
 
         def b_str_concat(args, sp):
             s = "".join(_as_str(a, sp, "str-concat") for a in args)
+            self._charge_nodes(len(s) // 16 + 1, sp)
             return StrLit(escape_exsc_string(s), s, sp)
 
         def b_gensym(args, sp):
@@ -551,6 +592,7 @@ class Expander:
         base_dir: Optional[str],
         depth: int,
     ) -> None:
+        self._charge_step(form.span)
         if depth > self.max_depth:
             raise ExpandError(
                 f"macro expansion depth exceeded ({self.max_depth})",
@@ -614,24 +656,61 @@ class Expander:
         else:
             raise ExpandError("malformed define target", target.span)
 
+    @staticmethod
+    def _within(path: str, root: str) -> bool:
+        try:
+            return os.path.commonpath([path, root]) == root
+        except ValueError:
+            return False
+
     def _handle_include(self, form: SList, out: List[Form], base_dir: Optional[str]) -> None:
         if len(form.items) != 2 or not isinstance(form.items[1], StrLit):
             raise ExpandError('include expects (include "relative/path.exsl")', form.span)
         rel = form.items[1].value
-        candidates: List[str] = []
-        if os.path.isabs(rel):
-            candidates.append(rel)
-        else:
-            if base_dir:
-                candidates.append(os.path.join(base_dir, rel))
-            for d in self.include_dirs:
-                candidates.append(os.path.join(d, rel))
+        if "\0" in rel:
+            raise ExpandError("include path contains a NUL byte", form.span)
+        if not rel:
+            raise ExpandError("include path is empty", form.span)
+        if os.path.isabs(rel) or rel.startswith(("/", "\\")) or (len(rel) > 1 and rel[1] == ":"):
+            raise ExpandError(f"include path must be relative, not absolute: {rel}", form.span)
+
+        root = self.source_root
+        if root is None:
+            root = os.path.realpath(base_dir) if base_dir else os.path.realpath(os.getcwd())
+        trusted = [os.path.realpath(d) for d in self.include_dirs]
+
+        # Lexical containment of the request itself, before touching the filesystem.
+        if base_dir:
+            lexical = os.path.normpath(os.path.join(base_dir, rel))
+            if not self._within(lexical, root) and not any(
+                self._within(lexical, os.path.normpath(d)) for d in self.include_dirs
+            ):
+                raise ExpandError(
+                    f"include path escapes the source root ({root}): {rel}", form.span
+                )
+
+        candidates: List[Tuple[str, List[str]]] = []
+        if base_dir:
+            candidates.append((os.path.join(base_dir, rel), [root]))
+        for d in self.include_dirs:
+            candidates.append((os.path.join(d, rel), [os.path.realpath(d)]))
         chosen: Optional[str] = None
-        for c in candidates:
-            if os.path.isfile(c):
-                chosen = c
+        escaped: Optional[str] = None
+        for c, allowed in candidates:
+            if not os.path.isfile(c):
+                continue
+            real = os.path.realpath(c)
+            # Resolve symlinks, then require the real target to stay inside the
+            # source root (or inside the trusted library directory it was found in).
+            if any(self._within(real, a) for a in allowed) or any(self._within(real, t) for t in trusted):
+                chosen = real
                 break
+            escaped = real
         if chosen is None:
+            if escaped is not None:
+                raise ExpandError(
+                    f"include path escapes the source root ({root}) via symlink: {rel}", form.span
+                )
             raise ExpandError(f"included file not found: {rel}", form.span)
         included = self.load_file(chosen)
         out.extend(included)
@@ -641,6 +720,7 @@ class Expander:
     # ------------------------------------------------------------------
 
     def expand_form(self, form: Form, depth: int = 0) -> Form:
+        self._charge_step(form.span)
         if depth > self.max_depth:
             raise ExpandError(
                 f"macro expansion depth exceeded ({self.max_depth})",
@@ -746,6 +826,7 @@ class Expander:
     # ------------------------------------------------------------------
 
     def _eval(self, form: Form, env: _Env) -> Any:
+        self._charge_step(getattr(form, "span", None))
         if isinstance(form, IntLit):
             return form.value
         if isinstance(form, FloatLit):
@@ -884,6 +965,8 @@ class Expander:
         raise ExpandError(f"attempt to call non-function: {fn!r}", span)
 
     def _eval_quasiquote(self, form: Form, env: _Env, level: int) -> Form:
+        self._charge_step(getattr(form, "span", None))
+        self._charge_nodes(1, getattr(form, "span", None))
         if isinstance(form, SVec):
             out: List[Form] = []
             for item in form.items:

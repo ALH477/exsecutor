@@ -110,6 +110,70 @@ BIT_OPS: Dict[str, str] = {
 ARITH_OPS = {"+", "+%", "+|", "-", "-%", "-|", "*", "/", "%", "residuum"}
 
 
+def _ascii_alnum(ch: str) -> bool:
+    return ("a" <= ch <= "z") or ("A" <= ch <= "Z") or ("0" <= ch <= "9")
+
+
+def _ascii_ident_start(ch: str) -> bool:
+    return ("a" <= ch <= "z") or ("A" <= ch <= "Z") or ch == "_"
+
+
+def check_string_raw(raw: str, span: Optional[Span] = None) -> str:
+    """Verify the inner text of a string literal cannot terminate the literal
+    or start a new line in the emitted .exsc."""
+    i = 0
+    n = len(raw)
+    while i < n:
+        ch = raw[i]
+        if ch == "\\":
+            if i + 1 >= n:
+                raise EmitError("string literal ends with a lone backslash", span)
+            esc = raw[i + 1]
+            if esc in "nrt\\\"0":
+                i += 2
+                continue
+            if esc == "u":
+                if i + 2 >= n or raw[i + 2] != "{":
+                    raise EmitError("invalid \\u escape in string literal", span)
+                j = raw.find("}", i + 3)
+                if j < 0:
+                    raise EmitError("unterminated \\u{...} escape in string literal", span)
+                digits = raw[i + 3 : j]
+                if not (1 <= len(digits) <= 6) or any(d not in "0123456789abcdefABCDEF" for d in digits):
+                    raise EmitError("invalid \\u{...} escape in string literal", span)
+                cp = int(digits, 16)
+                if cp > 0x10FFFF or 0xD800 <= cp <= 0xDFFF:
+                    raise EmitError("invalid Unicode scalar in \\u{...} escape", span)
+                i = j + 1
+                continue
+            raise EmitError(f"unknown escape '\\{esc}' in string literal", span)
+        if ch == '"':
+            raise EmitError("unescaped quote in string literal", span)
+        if ch in "\n\r" or (ord(ch) < 0x20 and ch != "\t") or ord(ch) == 0x7F:
+            raise EmitError("raw control character in string literal", span)
+        i += 1
+    return raw
+
+
+def check_number_raw(raw: str, span: Optional[Span] = None) -> str:
+    """Only ASCII numeric literal text may be emitted verbatim."""
+    body = raw[1:] if raw.startswith("-") else raw
+    if not body:
+        raise EmitError(f"invalid numeric literal '{raw}'", span)
+    allowed = set("0123456789abcdefABCDEF.xX+-")
+    if any(c not in allowed for c in body):
+        raise EmitError(f"invalid numeric literal '{raw}'", span)
+    if not any("0" <= c <= "9" for c in body):
+        raise EmitError(f"invalid numeric literal '{raw}'", span)
+    return raw
+
+
+REDUCE_OPS = {
+    "+", "+%", "+|", "-", "-%", "-|", "*", "/", "%", "residuum",
+    "atque", "sive", "aut", "bit-and", "bit-or", "bit-xor", "&", "|", "^",
+}
+
+
 def mangle_ident(name: str, span: Optional[Span] = None) -> str:
     """Translate Lisp kebab-case identifiers into valid Exsecutor identifiers."""
     if "." in name:
@@ -122,10 +186,10 @@ def mangle_ident(name: str, span: Optional[Span] = None) -> str:
         out = out[:-1] + "_q"
     elif out.endswith("!"):
         out = out[:-1] + "_b"
-    if not out or not (out[0].isalpha() or out[0] == "_"):
+    if not out or not _ascii_ident_start(out[0]):
         raise EmitError(f"invalid identifier '{name}'", span)
     for ch in out:
-        if not (ch.isalnum() or ch == "_"):
+        if not (_ascii_alnum(ch) or ch == "_"):
             raise EmitError(f"invalid character '{ch}' in identifier '{name}'", span)
     return out
 
@@ -140,10 +204,10 @@ def mangle_raw_ident(name: str, span: Optional[Span] = None) -> str:
         out = out[:-1] + "_q"
     elif out.endswith("!"):
         out = out[:-1] + "_b"
-    if not out or not (out[0].isalpha() or out[0] == "_"):
+    if not out or not _ascii_ident_start(out[0]):
         raise EmitError(f"invalid identifier '{name}'", span)
     for ch in out:
-        if not (ch.isalnum() or ch == "_"):
+        if not (_ascii_alnum(ch) or ch == "_"):
             raise EmitError(f"invalid character '{ch}' in identifier '{name}'", span)
     return out
 
@@ -164,7 +228,10 @@ class Emitter:
     def _emit_line_comment(self, span: Span, indent: int) -> None:
         if self.line_comments and span.line > 0:
             pad = " " * indent
-            self._lines.append(f"{pad}// exsl:{span.file}:{span.line}")
+            safe_file = "".join(
+                c if (0x20 <= ord(c) < 0x7F) else "_" for c in span.file
+            )
+            self._lines.append(f"{pad}// exsl:{safe_file}:{span.line}")
 
     # ------------------------------------------------------------------
     # Top-level items
@@ -183,10 +250,7 @@ class Emitter:
             return
 
         if head == "raw-exsc":
-            if len(items) != 2 or not isinstance(items[1], StrLit):
-                raise EmitError("raw-exsc expects a single string literal", form.span)
-            self._lines.append(items[1].value)
-            return
+            raise EmitError("raw-exsc is not allowed: verbatim .exsc would bypass emitter checks", form.span)
 
         if head == "pub":
             if len(items) < 2:
@@ -417,7 +481,10 @@ class Emitter:
         k, v = items[2].items
         if not (isinstance(k, Sym) and isinstance(v, Sym)):
             raise EmitError("extern ABI clause must be (abi name)", items[2].span)
-        self._lines.append(f'{pub_prefix}externus("{items[1].raw}", {k.name}: {v.name}) {{')
+        lib = check_string_raw(items[1].raw, items[1].span)
+        abi_kw = mangle_raw_ident(k.name, k.span)
+        abi_name = mangle_raw_ident(v.name, v.span)
+        self._lines.append(f'{pub_prefix}externus("{lib}", {abi_kw}: {abi_name}) {{')
         for m in items[3:]:
             if not isinstance(m, SList) or not m.items or not isinstance(m.items[0], Sym):
                 raise EmitError("extern member must be fn-sig or (pub fn-sig ...)", m.span)
@@ -465,10 +532,7 @@ class Emitter:
             return
 
         if op == "raw-exsc":
-            if len(items) != 2 or not isinstance(items[1], StrLit):
-                raise EmitError("raw-exsc expects a single string literal", form.span)
-            self._lines.append(f"{pad}{items[1].value}")
-            return
+            raise EmitError("raw-exsc is not allowed: verbatim .exsc would bypass emitter checks", form.span)
 
         self._emit_line_comment(form.span, indent)
 
@@ -626,6 +690,8 @@ class Emitter:
                     acc_f, op_f = items[i + 1].items
                     if not (isinstance(acc_f, Sym) and isinstance(op_f, Sym)):
                         raise EmitError(":reduce expects (acc op) symbols", items[i + 1].span)
+                    if op_f.name not in REDUCE_OPS:
+                        raise EmitError(f"unsupported reduction operator '{op_f.name}'", op_f.span)
                     clauses.append(f"contrahe {mangle_raw_ident(acc_f.name, acc_f.span)}: {op_f.name}")
                     i += 2
                 elif tag == ":shape":
@@ -635,7 +701,7 @@ class Emitter:
                     if sh is None:
                         raise EmitError(f"unknown reduction shape '{items[i + 1].name}'", items[i + 1].span)
                     if i + 2 < len(items) and isinstance(items[i + 2], IntLit):
-                        clauses.append(f"forma {sh} {items[i + 2].raw}")
+                        clauses.append(f"forma {sh} {check_number_raw(items[i + 2].raw, items[i + 2].span)}")
                         i += 3
                     else:
                         clauses.append(f"forma {sh}")
@@ -686,9 +752,9 @@ class Emitter:
 
     def _emit_pattern(self, form: Form) -> str:
         if isinstance(form, (IntLit, FloatLit)):
-            return form.raw
+            return check_number_raw(form.raw, form.span)
         if isinstance(form, StrLit):
-            return f'"{form.raw}"'
+            return f'"{check_string_raw(form.raw, form.span)}"'
         if isinstance(form, Sym):
             if form.name == "true":
                 return "1"
@@ -711,7 +777,7 @@ class Emitter:
 
     def _emit_type(self, form: Form) -> str:
         if isinstance(form, IntLit):
-            return form.raw
+            return check_number_raw(form.raw, form.span)
         if isinstance(form, Sym):
             return mangle_ident(form.name, form.span)
         if not isinstance(form, SList) or not form.items or not isinstance(form.items[0], Sym):
@@ -793,11 +859,11 @@ class Emitter:
 
     def _emit_expr(self, form: Form, no_struct_lit: bool = False) -> str:
         if isinstance(form, IntLit):
-            return form.raw
+            return check_number_raw(form.raw, form.span)
         if isinstance(form, FloatLit):
-            return form.raw
+            return check_number_raw(form.raw, form.span)
         if isinstance(form, StrLit):
-            return f'"{form.raw}"'
+            return f'"{check_string_raw(form.raw, form.span)}"'
         if isinstance(form, Sym):
             if form.name == "true":
                 return "1"
@@ -819,9 +885,7 @@ class Emitter:
             op = head.name
 
             if op == "raw-exsc":
-                if len(args) != 1 or not isinstance(args[0], StrLit):
-                    raise EmitError("raw-exsc expects a single string literal", form.span)
-                return args[0].value
+                raise EmitError("raw-exsc is not allowed: verbatim .exsc would bypass emitter checks", form.span)
 
             # Unary / variadic arithmetic
             if op == "-" and len(args) == 1:
@@ -955,8 +1019,10 @@ class Emitter:
                 sub = Emitter(line_comments=self.line_comments)
                 for s in args[i:]:
                     sub._emit_stmt(s, 4)
-                body = " ".join(line.strip() for line in sub._lines)
-                return f"functio({ps}){ret} {{ {body} }}"
+                if not sub._lines:
+                    return f"functio({ps}){ret} {{ }}"
+                body = "\n".join(sub._lines)
+                return f"functio({ps}){ret} {{\n{body}\n}}"
 
             if op == "call-generic":
                 if len(args) < 2 or not isinstance(args[0], Sym) or not isinstance(args[1], SList):

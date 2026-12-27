@@ -335,5 +335,255 @@ class DifferentialBackendTests(unittest.TestCase):
         self._compile_and_diff(src, expected_stdout=b"dsl+8params: ok\n", expected_exit=42, audit_binary=True)
 
 
+
+class AdversarialAuditTests(unittest.TestCase):
+    """Red-team regression tests for the .exsl frontend (path containment,
+    expansion budgets, and lexical smuggling through the emitter)."""
+
+    def _write(self, path: str, text: str) -> None:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+
+    # ---- 1. include containment -----------------------------------------
+
+    def test_include_rejects_parent_traversal(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            self._write(os.path.join(td, "outside", "secret.exsl"), "(fn leaked () -> u64 (return 7))\n")
+            main_f = os.path.join(td, "root", "main.exsl")
+            self._write(main_f, '(include "../outside/secret.exsl")\n')
+            with self.assertRaises(ExpandError) as ctx:
+                compile_exsl_file(main_f, use_stdlib=False)
+            self.assertIn("escapes the source root", str(ctx.exception))
+
+    def test_include_rejects_absolute_path(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            secret = os.path.join(td, "outside", "secret.exsl")
+            self._write(secret, "(fn leaked () -> u64 (return 7))\n")
+            main_f = os.path.join(td, "root", "main.exsl")
+            self._write(main_f, f'(include "{secret}")\n')
+            with self.assertRaises(ExpandError) as ctx:
+                compile_exsl_file(main_f, use_stdlib=False)
+            self.assertIn("absolute", str(ctx.exception))
+            for other in ("/etc/passwd",):
+                self._write(main_f, f'(include "{other}")\n')
+                with self.assertRaises(ExpandError) as ctx:
+                    compile_exsl_file(main_f, use_stdlib=False)
+                self.assertIn("absolute", str(ctx.exception))
+
+    def test_include_rejects_nul_byte(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            main_f = os.path.join(td, "root", "main.exsl")
+            self._write(os.path.join(td, "root", "lib.exsl"), "(fn ok () -> u64 (return 1))\n")
+            self._write(main_f, '(include "lib.exsl\\0.exsl")\n')
+            with self.assertRaises(ExpandError) as ctx:
+                compile_exsl_file(main_f, use_stdlib=False)
+            self.assertIn("NUL", str(ctx.exception))
+
+    def test_include_rejects_symlink_escape(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            self._write(os.path.join(td, "outside", "secret.exsl"), "(fn leaked () -> u64 (return 7))\n")
+            root = os.path.join(td, "root")
+            main_f = os.path.join(root, "main.exsl")
+            self._write(main_f, '(include "link.exsl")\n')
+            os.symlink(os.path.join(td, "outside", "secret.exsl"), os.path.join(root, "link.exsl"))
+            with self.assertRaises(ExpandError) as ctx:
+                compile_exsl_file(main_f, use_stdlib=False)
+            self.assertIn("symlink", str(ctx.exception))
+            # A symlinked directory that points outside is rejected too.
+            os.symlink(os.path.join(td, "outside"), os.path.join(root, "d"))
+            self._write(main_f, '(include "d/secret.exsl")\n')
+            with self.assertRaises(ExpandError) as ctx:
+                compile_exsl_file(main_f, use_stdlib=False)
+            self.assertIn("symlink", str(ctx.exception))
+
+    def test_include_nested_escape_and_allowed_relative(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            self._write(os.path.join(td, "outside", "secret.exsl"), "(fn leaked () -> u64 (return 7))\n")
+            root = os.path.join(td, "root")
+            self._write(os.path.join(root, "lib.exsl"), "(fn ok () -> u64 (return 1))\n")
+            self._write(os.path.join(root, "sub", "inner.exsl"), '(include "../../outside/secret.exsl")\n')
+            main_f = os.path.join(root, "main.exsl")
+            self._write(main_f, '(include "sub/inner.exsl")\n')
+            with self.assertRaises(ExpandError) as ctx:
+                compile_exsl_file(main_f, use_stdlib=False)
+            self.assertIn("escapes the source root", str(ctx.exception))
+            # Inside the root, subdirectories and `..` back up are fine.
+            self._write(os.path.join(root, "sub", "inner.exsl"), '(include "../lib.exsl")\n')
+            self._write(main_f, '(include "sub/inner.exsl")\n(include "sub/../lib.exsl")\n')
+            out = compile_exsl_file(main_f, use_stdlib=False)
+            self.assertEqual(out.count("functio ok()"), 2)
+            # A symlink that stays inside the root is fine.
+            os.symlink(os.path.join(root, "lib.exsl"), os.path.join(root, "inlink.exsl"))
+            self._write(main_f, '(include "inlink.exsl")\n')
+            self.assertIn("functio ok()", compile_exsl_file(main_f, use_stdlib=False))
+
+    def test_include_stdin_rooted_at_cwd(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            self._write(os.path.join(td, "outside", "secret.exsl"), "(fn leaked () -> u64 (return 7))\n")
+            root = os.path.join(td, "root")
+            os.makedirs(root)
+            old = os.getcwd()
+            try:
+                os.chdir(root)
+                with self.assertRaises(ExpandError):
+                    compile_exsl_source('(include "../outside/secret.exsl")\n', base_dir=root, use_stdlib=False)
+            finally:
+                os.chdir(old)
+
+    # ---- 2. expansion budgets -------------------------------------------
+
+    def test_self_and_mutual_recursion_hit_depth_limit(self) -> None:
+        for src in (
+            "(defmacro loop (x) `(loop ,x))\n(fn f () -> u64 (return (loop 1)))\n",
+            "(defmacro a (x) `(b ,x))\n(defmacro b (x) `(a ,x))\n(fn f () -> u64 (return (a 1)))\n",
+        ):
+            with self.subTest(src=src):
+                with self.assertRaises(ExpandError) as ctx:
+                    compile_exsl_source(src, use_stdlib=False)
+                self.assertIn("depth exceeded", str(ctx.exception))
+
+    def test_exponential_bomb_hits_step_budget_quickly(self) -> None:
+        import time
+        n = 30
+        src = "(defmacro bomb (x) `(list ,x ,x))\n(fn f () -> u64 (return " + "(bomb " * n + "1" + ")" * n + "))\n"
+        start = time.monotonic()
+        with self.assertRaises(ExpandError) as ctx:
+            compile_exsl_source(src, use_stdlib=False)
+        self.assertIn("budget exceeded", str(ctx.exception))
+        self.assertLess(time.monotonic() - start, 20.0)
+
+    def test_compile_time_doubling_hits_node_budget(self) -> None:
+        src = """
+        (define (grow n xs)
+          (if (= n 0) xs (grow (- n 1) (append xs xs))))
+        (defmacro do-grow (n) (grow n (list 1)))
+        (const A u64 (do-grow 40))
+        """
+        with self.assertRaises(ExpandError) as ctx:
+            compile_exsl_source(src, use_stdlib=False)
+        self.assertIn("budget exceeded", str(ctx.exception))
+
+    def test_compile_time_recursion_is_clean_error(self) -> None:
+        src = "(define (r x) (r x))\n(defmacro m () (r 1))\n(fn f () -> u64 (return (m)))\n"
+        with self.assertRaises(ExpandError) as ctx:
+            compile_exsl_source(src, use_stdlib=False)
+        self.assertIn("recursion too deep", str(ctx.exception))
+
+    def test_budget_does_not_break_examples(self) -> None:
+        for name in ("hello.exsl", "macros_demo.exsl", "structs_enums.exsl"):
+            with self.subTest(name=name):
+                compile_exsl_file(os.path.join(HERE, "examples", name))
+
+    # ---- 3. lexical smuggling through the emitter ------------------------
+
+    def _macro_emit(self, template: str) -> str:
+        return compile_exsl_source(template, use_stdlib=False)
+
+    def test_hostile_identifiers_rejected(self) -> None:
+        payloads = [
+            "x};",
+            "x\\n",
+            "a b",
+            "x*/y",
+            "x;y",
+            "f\u00e9",
+            "x\"y",
+            "x)(y",
+        ]
+        for payload in payloads:
+            lit = payload.replace("\\", "\\\\").replace('"', '\\"')
+            src = f'(defmacro m () `(fn ,(str->sym "{lit}") () -> u64 (return 0)))\n(m)\n'
+            with self.subTest(payload=payload):
+                with self.assertRaises((EmitError, ReadError)):
+                    compile_exsl_source(src, use_stdlib=False)
+        # Direct (non-macro) hostile spellings.
+        with self.assertRaises(EmitError):
+            compile_exsl_source("(fn f\u00e9 () -> u64 (return 1))", use_stdlib=False)
+
+    def test_reduce_operator_cannot_smuggle(self) -> None:
+        src = '(defmacro m () `(for i (range 0 3) :reduce (s ,(str->sym "+ } redde 0; } functio evil() -> u64 {")) 1))\n(fn f () -> u64 (m) (return 0))'
+        with self.assertRaises(EmitError):
+            compile_exsl_source(src, use_stdlib=False)
+        ok = compile_exsl_source("(fn f () -> u64 (for i (range 0 3) :reduce (s +) (return 0)) (return 0))", use_stdlib=False)
+        self.assertIn("contrahe s: +", ok)
+
+    def test_extern_cannot_smuggle(self) -> None:
+        bad = [
+            '(defmacro m () `(extern "C" (abi ,(str->sym "c) { }"))))\n(m)',
+            '(defmacro m () `(extern "C" (,(str->sym "abi") ,(str->sym "c) { }"))))\n(m)',
+            '(extern "C\\n} " (abi c))',
+        ]
+        for src in bad[:2]:
+            with self.subTest(src=src):
+                with self.assertRaises(EmitError):
+                    compile_exsl_source(src, use_stdlib=False)
+        out = compile_exsl_source(bad[2], use_stdlib=False)
+        self.assertNotIn("\n} ", out.split("externus(")[1].split('",')[0].replace("\\n", ""))
+        self.assertIn('externus("C\\n} "', out)
+
+    def test_raw_exsc_is_rejected_everywhere(self) -> None:
+        for src in (
+            '(raw-exsc "externa functio evil() -> u64;")',
+            '(fn f () -> u64 (raw-exsc "redde 1; } functio evil() {") (return 0))',
+            '(fn f () -> u64 (let g (lambda () (raw-exsc "1; } functio evil() {"))) (return 0))',
+            '(fn f () -> u64 (return (raw-exsc "0; }")))',
+        ):
+            with self.subTest(src=src):
+                with self.assertRaises(EmitError) as ctx:
+                    compile_exsl_source(src, use_stdlib=False)
+                self.assertIn("raw-exsc is not allowed", str(ctx.exception))
+
+    def test_string_literals_cannot_break_out(self) -> None:
+        # Raw newline is normalised to the \\n escape.
+        out = compile_exsl_source('(const S "a\nb")', use_stdlib=False)
+        self.assertEqual(out.strip(), 'firma S = "a\\nb";')
+        # Macro-built strings with quotes are escaped, not emitted raw.
+        out = compile_exsl_source('(defmacro m () `(const S ,(str-concat "a" "\\"" " } b")))\n(m)', use_stdlib=False)
+        self.assertIn('\\"', out)
+        self.assertEqual(out.count('\\"'), 1)
+        for bad in ('(const S "unterminated)', r'(const S "\q")', r'(const S "\u{}")', r'(const S "\u{d800}")', '(const S "a\x01b")'):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ReadError):
+                    compile_exsl_source(bad, use_stdlib=False)
+
+    def test_hostile_numeric_literals_rejected(self) -> None:
+        for bad in ("\u00b2", "\u0661\u0662", "1e", "0x"):
+            with self.subTest(bad=bad):
+                try:
+                    out = compile_exsl_source(f"(const S {bad})", use_stdlib=False)
+                except (ReadError, EmitError):
+                    continue
+                # If accepted, it must have been read as a plain symbol-free literal
+                # made only of ASCII numeric characters.
+                self.fail(f"hostile numeric literal {bad!r} was accepted: {out!r}")
+
+    def test_line_comment_filename_cannot_inject(self) -> None:
+        out = compile_exsl_source("(const A 1)", filename="evil\nexterna x\n.exsl", line_comments=True, use_stdlib=False)
+        for line in out.splitlines():
+            if "exsl:" in line:
+                self.assertTrue(line.lstrip().startswith("//"))
+        self.assertNotIn("\nexterna", out)
+
+    def test_lambda_line_comments_do_not_swallow_body(self) -> None:
+        out = compile_exsl_source(
+            "(fn f () -> u64 (let g (lambda ((x u64)) (let y x) (return y))) (return 0))",
+            line_comments=True,
+            use_stdlib=False,
+        )
+        self.assertIn("redde y;\n", out)
+        lines = out.splitlines()
+        for i, line in enumerate(lines):
+            if "//" in line:
+                self.assertNotIn("redde", line.split("//", 1)[1])
+
+    # ---- 4. capability boundary ------------------------------------------
+
+    def test_requires_rows_are_emitted_not_invented(self) -> None:
+        out = compile_exsl_source("(pub fn scribe_octonaria ((a ambitus)) -> u8 (let out (writer-stdout a)) (return 0))")
+        self.assertNotIn("poscit", out)
+        out = compile_exsl_source("(fn g ((a ambitus)) -> u8 (requires env) (return 0))")
+        self.assertIn("poscit ambitus", out)
+
 if __name__ == "__main__":
     unittest.main()

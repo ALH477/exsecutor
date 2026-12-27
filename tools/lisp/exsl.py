@@ -40,13 +40,27 @@ def compile_exsl_source(
     line_comments: bool = False,
     max_depth: int = 256,
     expand_only: bool = False,
+    max_steps: int = 1_000_000,
+    max_nodes: int = 1_000_000,
+    source_root: Optional[str] = None,
 ) -> str:
     """Read, macro-expand, and emit .exsc (or expanded S-expressions)."""
-    expander = Expander(max_depth=max_depth, include_dirs=[_HERE])
+    if source_root is None:
+        source_root = base_dir if base_dir else os.getcwd()
+    expander = Expander(
+        max_depth=max_depth,
+        include_dirs=[_HERE],
+        max_steps=max_steps,
+        max_nodes=max_nodes,
+        source_root=source_root,
+    )
     if use_stdlib and os.path.isfile(STDLIB_PATH):
         expander.load_file(STDLIB_PATH)
-    forms = read_forms(source, filename=filename)
-    expanded = expander.expand_program(forms, base_dir=base_dir)
+    try:
+        forms = read_forms(source, filename=filename)
+        expanded = expander.expand_program(forms, base_dir=base_dir)
+    except RecursionError as exc:
+        raise ExpandError("compile-time recursion too deep") from exc
     if expand_only:
         return "\n".join(format_form(f) for f in expanded) + ("\n" if expanded else "")
     emitter = Emitter(line_comments=line_comments)
@@ -60,6 +74,8 @@ def compile_exsl_file(
     line_comments: bool = False,
     max_depth: int = 256,
     expand_only: bool = False,
+    max_steps: int = 1_000_000,
+    max_nodes: int = 1_000_000,
 ) -> str:
     with open(input_path, "r", encoding="utf-8") as f:
         source = f.read()
@@ -71,6 +87,8 @@ def compile_exsl_file(
         line_comments=line_comments,
         max_depth=max_depth,
         expand_only=expand_only,
+        max_steps=max_steps,
+        max_nodes=max_nodes,
     )
 
 
@@ -136,7 +154,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                 max_depth=args.max_depth,
                 expand_only=args.expand,
             )
-    except (ReadError, ExpandError, EmitError, OSError) as exc:
+    except (ReadError, ExpandError, EmitError, OSError, ValueError) as exc:
         print(f"exsl: {exc}", file=sys.stderr)
         return 1
 

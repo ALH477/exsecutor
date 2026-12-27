@@ -134,6 +134,34 @@ recursion (`--max-depth`, default 256):
 - `(include "relative/path.exsl")` loads shared macro libraries with cycle
   detection.
 
+## Hardening (red-team audit of PR #42)
+
+- **Include containment.** `(include ...)` accepts only relative paths. The
+  path is resolved lexically against the including file and, after symlink
+  resolution, the real target must stay inside the source root (the directory
+  of the top-level input file, or the current directory for stdin). Absolute
+  paths, `..` escapes, NUL bytes, and symlinks (file or directory) that point
+  outside the root are rejected. The bundled library directory `tools/lisp/`
+  is a trusted include directory, and a file found there must stay inside it.
+- **Expansion budgets.** Besides `--max-depth` (default 256), expansion and
+  compile-time evaluation share a step budget (default 1,000,000) and a
+  node budget (default 1,000,000) that counts nodes built by quasiquote,
+  `cons`, `list`, `append`, and `str-concat`. Exponential expansion such as a
+  30-deep billion-laughs bomb fails fast with `macro expansion step budget
+  exceeded` or `node budget exceeded`. Compile-time recursion that exhausts
+  the Python stack is reported as `compile-time recursion too deep`, and
+  compile-time integer products are capped at 1,000,000 bits.
+- **No lexical smuggling.** Identifiers must be ASCII
+  (`[A-Za-z_][A-Za-z0-9_]*` after kebab-case mangling). Reduction operators
+  are whitelisted, `extern` ABI names are mangled as identifiers, and string
+  and numeric literal text is re-validated before emission. A raw newline
+  inside a string literal is normalised to `\n`. Filenames in
+  `--line-comments` output are sanitised to printable ASCII. `raw-exsc`,
+  which emitted its string verbatim, is rejected everywhere.
+- **Capabilities.** The frontend neither adds nor removes `requires`/`poscit`
+  rows; `exsc` remains the checker, and binaries built from emitted `.exsc`
+  go through the same syscall audit.
+
 `tools/lisp/stdlib.exsl` is loaded by default (disable with `--no-stdlib`) and
 provides `when`, `unless`, `cond`, `for-range`, `inc!`, `dec!`, `+=`, `-=`,
 `swap!`, `defmain`, `world-env`, `writer-stdout`, `reader-stdin`,

@@ -278,6 +278,16 @@ class _Reader:
                     val_chars.append(chr(cp))
                 else:
                     raise ReadError(f"unknown string escape '\\{esc}'", esc_sp)
+            elif ch == "\n":
+                # A raw newline inside a literal is normalised to the \\n escape so
+                # the emitted .exsc never carries a raw line break inside a string.
+                raw_chars.append("\\n")
+                val_chars.append("\n")
+            elif ch == "\r":
+                raw_chars.append("\\r")
+                val_chars.append("\r")
+            elif (ord(ch) < 0x20 and ch != "\t") or ord(ch) == 0x7f:
+                raise ReadError("raw control character in string literal", sp)
             else:
                 raw_chars.append(ch)
                 val_chars.append(ch)
@@ -303,7 +313,7 @@ def _parse_atom(tok: str, sp: Span) -> Form:
 
     # Decimal integer
     body = tok[1:] if tok.startswith("-") else tok
-    if body and body.isdigit():
+    if body and all(c in "0123456789" for c in body):
         return IntLit(tok, int(tok, 10), sp)
 
     # Float literal: digits.digits([eE][+-]?digits)? or digits[eE][+-]?digits
@@ -319,7 +329,7 @@ def _parse_atom(tok: str, sp: Span) -> Form:
 
 def _looks_like_float(tok: str) -> bool:
     s = tok[1:] if tok.startswith("-") else tok
-    if not s or not s[0].isdigit():
+    if not s or s[0] not in "0123456789":
         return False
     has_dot = "." in s
     has_exp = "e" in s or "E" in s
@@ -328,14 +338,14 @@ def _looks_like_float(tok: str) -> bool:
     # Validate strict decimal float grammar
     i = 0
     n = len(s)
-    while i < n and s[i].isdigit():
+    while i < n and s[i] in "0123456789":
         i += 1
     if i == 0:
         return False
     if i < n and s[i] == ".":
         i += 1
         frac_start = i
-        while i < n and s[i].isdigit():
+        while i < n and s[i] in "0123456789":
             i += 1
         if i == frac_start:
             return False
@@ -344,7 +354,7 @@ def _looks_like_float(tok: str) -> bool:
         if i < n and s[i] in "+-":
             i += 1
         exp_start = i
-        while i < n and s[i].isdigit():
+        while i < n and s[i] in "0123456789":
             i += 1
         if i == exp_start:
             return False
