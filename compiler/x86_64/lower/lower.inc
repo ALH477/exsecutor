@@ -157,6 +157,8 @@ proc __lwr_iface_ir, lwrsp, lwrc
 	je	.i32
 	cmp	eax, EXS_IFACE_T_U16
 	je	.u16
+	cmp	eax, EXS_IFACE_T_U32
+	je	.u32
 	xor	eax, eax
 	return
   .ptr:
@@ -178,6 +180,14 @@ proc __lwr_iface_ir, lwrsp, lwrc
 	mov	esi, BFA_TK_U
 	xor	edx, edx
 	mov	ecx, 16
+	xor	r8, r8
+	call	bfa_type_intern
+	return
+  .u32:
+	mov	rdi, [rbx + LwrState.mdl]
+	mov	esi, BFA_TK_U
+	xor	edx, edx
+	mov	ecx, 32
 	xor	r8, r8
 	call	bfa_type_intern
 	return

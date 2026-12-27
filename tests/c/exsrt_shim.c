@@ -463,7 +463,6 @@ void exsrt_scriptorium_inscribe_octeto(unsigned char *ret, unsigned char *wp, ui
     exs_mensura(ret, exs_inscribe(w.descriptor, &one, 1));
 }
 
-
 /* ---- `horologium` explicit clocks (ADR 0023) --------------------------- */
 /* Mirrors compiler/x86_64/prelude/horologium.asm routine for routine.
  * Horologium (CLOCK_MONOTONIC) and HorologiumMurale (CLOCK_REALTIME) are
@@ -525,6 +524,66 @@ uint64_t exsrt_horologium_dormi_ns(unsigned char *cp, uint64_t ns)
         if (errno == EINTR) { req = rem; continue; }
         return (uint64_t)req.tv_sec * UINT64_C(1000000000) + (uint64_t)req.tv_nsec;
     }
+}
+
+/* ---- fortuna (ADR 0024: explicit CSPRNG capability) -------------------- */
+
+unsigned char *exsrt_mundus_fortuna(unsigned char *m)
+{
+    return m;
+}
+
+/* Fill exactly `n` bytes from the OS CSPRNG. Loops on short reads and EINTR;
+ * returns `n` on full fill or `-errno` on failure (never silent zero-fill). */
+static long exs_fortuna_fill(unsigned char *buf, uint64_t n)
+{
+    if (n == 0) return 0;
+#if defined(__linux__)
+    uint64_t done = 0;
+    while (done < n) {
+        long r = syscall(SYS_getrandom, buf + done, (size_t)(n - done), 0u);
+        if (r < 0) {
+            if (errno == EINTR) continue;
+            return -errno;
+        }
+        if (r == 0) return -EIO;
+        done += (uint64_t)r;
+    }
+    return (long)n;
+#elif defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__)
+    arc4random_buf(buf, (size_t)n);
+    return (long)n;
+#else
+    (void)buf;
+    return -ENOSYS;
+#endif
+}
+
+void exsrt_fortuna_imple_octetos(unsigned char *ret, unsigned char *f,
+                                 unsigned char *b, uint64_t n)
+{
+    (void)f;
+    exs_mensura(ret, exs_fortuna_fill(b, n));
+}
+
+uint64_t exsrt_fortuna_alea_u64(unsigned char *f)
+{
+    uint64_t v = 0;
+    (void)f;
+    if (exs_fortuna_fill((unsigned char *)&v, sizeof v) != (long)sizeof v) {
+        exsrt_abortus(1);
+    }
+    return v;
+}
+
+uint64_t exsrt_fortuna_alea_u32(unsigned char *f)
+{
+    uint32_t v = 0;
+    (void)f;
+    if (exs_fortuna_fill((unsigned char *)&v, sizeof v) != (long)sizeof v) {
+        exsrt_abortus(1);
+    }
+    return (uint64_t)v;
 }
 
 /* ---- the entry point --------------------------------------------------- */

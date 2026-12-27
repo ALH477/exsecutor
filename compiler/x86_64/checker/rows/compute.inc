@@ -759,6 +759,10 @@ chk_row_pre_marks:
 	db AST_CAP_HOROLOGIUM	; 30 `structura HorologiumMurale` -- mark {horologium} (ADR 0023)
 	db 0			; 31 `functio murale(h: horologium) -> HorologiumMurale`
 	db 0			; 32 `functio epocha_ns(w: HorologiumMurale) -> u64`
+	db 0			; 33 `functio fortuna(m: Mundus) -> fortuna` (ADR 0024)
+	db 0			; 34 `functio imple_octetos(f: fortuna, …)`
+	db 0			; 35 `functio alea_u64(f: fortuna) -> u64`
+	db 0			; 36 `functio alea_u32(f: fortuna) -> u32`
 assert $ - chk_row_pre_marks = CHK_TY_PRE_COUNT
 
 ; ---- spec §4.3: the atoms a TYPE bears -------------------------------------
@@ -3349,3 +3353,4 @@ proc chk_rows, chkw_c2
 	sub	rax, r12
 	return
 endp
+

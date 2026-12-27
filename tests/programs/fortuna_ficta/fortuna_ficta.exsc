@@ -1,0 +1,6 @@
+// Negative test (ADR 0023): capability unforgeability; binding fortuna from
+// a non-fortuna capability atom must fail with EXS-E0303.
+publica functio initium(m: Mundus) -> u8 {
+    sub fortuna = m.ambitus();
+    redde 0;
+}

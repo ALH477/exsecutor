@@ -212,6 +212,8 @@ proc __chk_ty_pre_member, chkt_wPM, chkt_tPM, chkt_mPM
 	je	.yes
 	cmp	r13, CHK_TY_PRE_HOROLOGIUM_ATOM	; `m.horologium()`, spec 4.7: total
 	je	.yes
+	cmp	r13, CHK_TY_PRE_FORTUNA	; `m.fortuna()`, spec 4.6/4.7 (ADR 0024)
+	je	.yes
 	jmp	.no
 
   ; ---- spec §5.1's text views: KEYED ON THE RECEIVER'S KIND ------------------
@@ -377,10 +379,23 @@ proc __chk_ty_pre_member, chkt_wPM, chkt_tPM, chkt_mPM
 	mov	rsi, CHK_TY_PRE_HOROLOGIUM_MURALE
 	call	chk_ty_prelude_type
 	cmp	rax, r12
-	jne	.no
+	jne	.fortuna
 	cmp	r13, CHK_TY_PRE_MURALE
 	je	.yes
 	cmp	r13, CHK_TY_PRE_EPOCHA_NS
+	je	.yes
+	jmp	.no
+  .fortuna:
+	mov	rdi, rbx
+	mov	rsi, AST_CAP_FORTUNA
+	call	__chk_ty_atom
+	cmp	rax, r12
+	jne	.no
+	cmp	r13, CHK_TY_PRE_IMPLE_OCTS
+	je	.yes
+	cmp	r13, CHK_TY_PRE_ALEA_U64
+	je	.yes
+	cmp	r13, CHK_TY_PRE_ALEA_U32
 	je	.yes
 	jmp	.no
   .yes:
@@ -2630,3 +2645,4 @@ proc __chk_ty_structlit, chkt_wSL, chkt_nSL
 	mov	rax, [chkt_tSL]
 	return
 endp
+

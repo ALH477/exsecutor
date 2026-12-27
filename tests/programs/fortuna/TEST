@@ -1,0 +1,3 @@
+# ADR 0023: explicit CSPRNG capability (fortuna) end-to-end on fasmg and C11,
+# with syscall audit admitting getrandom(318) under potestates=Mundus,ambitus,fortuna.
+TEST: expect-exit=0 stdout=tests/programs/fortuna/out.ref potestates=Mundus,ambitus,fortuna
