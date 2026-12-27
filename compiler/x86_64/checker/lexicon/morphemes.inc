@@ -75,7 +75,7 @@
 LEX_ROOT_COUNT = 18
 LEX_SUFFIX_COUNT = 6
 LEX_PREFIX_COUNT = 8
-LEX_LOAN_COUNT = 162
+LEX_LOAN_COUNT = 167
 
 ; ---- prefix-law codes -------------------------------------------------------
 ; 0 is never a real law (NONE is not emitted by any table row); a law field
@@ -254,6 +254,14 @@ lex_loan_text:
 	db	6,'saltus'
 	db	5,'nomen'
 	db	5,'caput'
+	db	6,'tentor'
+	db	4,'cape'
+	db	5,'solve'
+	db	5,'plica'
+	db	6,'scribe'
+	db	4,'lege'
+	db	5,'iunge'
+	db	7,'applica'
 	db	7,'Sarcina'
 	db	11,'redundantia'
 	db	7,'admitte'
@@ -320,11 +328,9 @@ lex_loan_text:
 	db	5,'habet'
 	db	7,'paratus'
 	db	8,'inscribe'
-	db	4,'lege'
 	db	11,'revertendum'
 	db	4,'alea'
 	db	5,'summa'
-	db	6,'scribe'
 	db	7,'titulus'
 	db	6,'subest'
 	db	6,'tangit'
@@ -389,7 +395,6 @@ lex_loan_text:
 	db	9,'Capitulum'
 	db	5,'Malum'
 	db	6,'primum'
-	db	7,'applica'
 	db	9,'identitas'
 	db	5,'ataca'
 	db	6,'nocens'
@@ -419,6 +424,14 @@ lex_loan_kind:
 	db	LEXKIND_FN	; saltus
 	db	LEXKIND_FN	; nomen
 	db	LEXKIND_FN	; caput
+	db	LEXKIND_STRUCT	; tentor
+	db	LEXKIND_FN	; cape
+	db	LEXKIND_FN	; solve
+	db	LEXKIND_FN	; plica
+	db	LEXKIND_FN	; scribe
+	db	LEXKIND_FN	; lege
+	db	LEXKIND_FN	; iunge
+	db	LEXKIND_FN	; applica
 	db	LEXKIND_STRUCT	; Sarcina
 	db	LEXKIND_FN	; redundantia
 	db	LEXKIND_FN	; admitte
@@ -485,11 +498,9 @@ lex_loan_kind:
 	db	LEXKIND_FN	; habet
 	db	LEXKIND_FN	; paratus
 	db	LEXKIND_FN	; inscribe
-	db	LEXKIND_FN	; lege
 	db	LEXKIND_FN	; revertendum
 	db	LEXKIND_FN	; alea
 	db	LEXKIND_FN	; summa
-	db	LEXKIND_FN	; scribe
 	db	LEXKIND_FN	; titulus
 	db	LEXKIND_FN	; subest
 	db	LEXKIND_FN	; tangit
@@ -554,7 +565,6 @@ lex_loan_kind:
 	db	LEXKIND_STRUCT	; Capitulum
 	db	LEXKIND_STRUCT	; Malum
 	db	LEXKIND_FN	; primum
-	db	LEXKIND_FN	; applica
 	db	LEXKIND_FN	; identitas
 	db	LEXKIND_FN	; ataca
 	db	LEXKIND_FN	; nocens
