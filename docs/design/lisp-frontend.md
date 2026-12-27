@@ -167,3 +167,70 @@ provides `when`, `unless`, `cond`, `for-range`, `inc!`, `dec!`, `+=`, `-=`,
 `swap!`, `defmain`, `world-env`, `writer-stdout`, `reader-stdin`,
 `write-str`, `print!`, `write-byte!`, `read-byte`, `str-bytes`, `len`,
 `thread->`, and `thread->>`.
+
+## Pluggable Human-Language Dictionary System (`tools/lisp/dictionary.py`)
+
+`tools/lisp/dictionary.py` adds a strict, bijective, explicit-locale dictionary
+layer that lets `.exsl` programs be authored, compiled, and losslessly
+translated across human languages while lowering to the exact same canonical
+Latin `.exsc` core.
+
+### Built-in Dictionaries (`tools/lisp/dicts/`)
+
+- `en` — English (`en.json`, explicit default when `--lang` / `--dict` is omitted)
+- `la` — Latin (`la.json`, canonical Latin aligned with Exsecutor's core lexicon)
+- `es` — Spanish (`es.json`)
+- `fr` — French (`fr.json`)
+
+Every dictionary defines a complete 1-to-1 bijection over all 131 canonical
+entries across 9 categories: `declarations`, `statements`, `expressions`,
+`operators`, `types`, `capabilities`, `literals`, `keywords`, and `macros`.
+
+### Strictness & Security Invariants (Fail-Closed)
+
+- **Explicit locale only — never ambient.** `exsl.py` and `dictionary.py`
+  never inspect `LANG`, `LC_ALL`, `LC_MESSAGES`, `LANGUAGE`, or OS locale
+  settings. The input language is always an explicit CLI/API choice
+  (`--lang CODE` or `--dict PATH`).
+- **Complete & globally bijective (`EXSL-D0006`, `EXSL-D0007`, `EXSL-D0009`).**
+  Every canonical category and key must be present with zero missing keys,
+  zero extra keys, and zero surface-token collisions both within and across
+  categories.
+- **Strict JSON & file hygiene (`EXSL-D0002`–`EXSL-D0005`).** Files are capped
+  at 256 KiB, must be valid UTF-8 without BOM, LF-only, NFC-normalized, with
+  nesting depth <= 16, and duplicate JSON object keys are rejected via
+  `object_pairs_hook`.
+- **Lexical & Unicode hygiene (`EXSL-D0008`).** Surface tokens must be
+  1–64 chars, NFC-normalized, single-script (UTS #39 style mixed-script
+  homoglyph rejection), and free of NUL, C0/C1 controls, Unicode BiDi
+  overrides/isolates (`U+202A..U+202E`, `U+2066..U+2069`, `U+200E..U+200F`,
+  `U+061C`), invisible/format characters (`Cf`), whitespace, Lisp delimiters,
+  comment delimiters (`//`, `/*`, `*/`), and numeric literals.
+- **Confinement (`EXSL-D0001`).** `--lang` accepts only strict ASCII BCP-47
+  slugs (`^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$`) and verifies path confinement
+  inside `tools/lisp/dicts/`.
+- **Foreign-keyword rejection & collision safety (`EXSL-D0011`).** Under any
+  non-English language pack, foreign canonical keywords with a different
+  spelling in the active dictionary are rejected loudly rather than silently
+  accepted. Bidirectional source translation (`--translate-to`) preserves
+  whitespace, comments, and literals verbatim and refuses to silently create
+  a collision if a user identifier matches a target dictionary keyword.
+- **No canonical drift (`EXSL-D0010`).** `--check-dict all` cross-checks
+  `CANONICAL_SCHEMA` against `emitter.py` and `stdlib.exsl`.
+
+### Dictionary CLI Usage
+
+```sh
+# List built-in verified language packs
+python3 tools/lisp/exsl.py --list-langs
+
+# Validate all built-in dictionaries + canonical drift check
+python3 tools/lisp/exsl.py --check-dict all
+
+# Compile Spanish / French / Latin / custom-dict .exsl -> canonical Latin .exsc
+python3 tools/lisp/exsl.py --lang es programa.exsl -o programa.exsc
+python3 tools/lisp/exsl.py --dict my_lang.json programa.exsl -o programa.exsc
+
+# Losslessly translate .exsl source between any two verified dictionaries
+python3 tools/lisp/exsl.py --lang en --translate-to es tools/lisp/examples/hello.exsl
+```
