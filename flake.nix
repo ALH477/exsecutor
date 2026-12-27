@@ -893,33 +893,79 @@
         if targetSystem == system then exscPkg else mkEmulatedExsc targetSystem;
 
       # Native C11 bootstrapped compiler (ADR 0028, Issue #27). Built natively
-      # on x86_64-linux, aarch64-linux, and riscv64-linux with no qemu-user.
-      # Separate from packages.<system>.exsc, whose build closure stays strictly [ fasmg ].
+      # on x86_64-linux, aarch64-linux, and riscv64-linux with stdenv.cc and
+      # zero qemu-user. On x86_64-linux this is exposed as packages.exsc-c11
+      # (and alias packages.exsc-bootstrap), keeping packages.exsc strictly on
+      # its single-tool [ fasmg ] closure. On aarch64-linux and riscv64-linux
+      # this IS packages.exsc and packages.default.
       mkBootstrapExsc = targetSystem:
         let
           targetPkgs = import nixpkgs { system = targetSystem; };
         in
         targetPkgs.stdenv.mkDerivation {
-          pname = "exsc-bootstrap";
+          pname = "exsc-c11";
           version = "0.0.0-unreleased";
           src = ./compiler/bootstrap;
           dontConfigure = true;
           buildPhase = ''
             runHook preBuild
             $CC -std=c11 -O2 -Wall -Wextra -Werror \
-              exsc_bootstrap.c exsc_host.c -o exsc-bootstrap
+              exsc_bootstrap.c exsc_host.c -o exsc
             runHook postBuild
           '';
           installPhase = ''
             runHook preInstall
-            install -Dm0755 exsc-bootstrap "$out/bin/exsc-bootstrap"
+            install -Dm0755 exsc "$out/bin/exsc"
+            ln -s exsc "$out/bin/exsc-bootstrap"
             runHook postInstall
           '';
           meta = {
             description = "Self-hosted Exsecutor -> C11 bootstrap compiler (native C11 build)";
             license = nixpkgsLib.licenses.gpl3Plus;
+            mainProgram = "exsc";
             platforms = [ "x86_64-linux" "aarch64-linux" "riscv64-linux" ];
           };
+        };
+
+      # Native smoke + fixed-point check for mkBootstrapExsc on targetSystem:
+      # verifies that exsc --emitte c self-compiles compiler/bootstrap/exsc_self.exsc
+      # byte-identically to compiler/bootstrap/exsc_bootstrap.c and compiles real
+      # Exsecutor programs to working native binaries on the host architecture.
+      mkBootstrapSmokeCheck = targetSystem:
+        let
+          targetPkgs = import nixpkgs { system = targetSystem; };
+          bootstrapExsc = mkBootstrapExsc targetSystem;
+          hospes = defaultHospesFor targetSystem;
+        in
+        targetPkgs.stdenv.mkDerivation {
+          name = "check-exsc-c11-smoke-${targetSystem}";
+          src = self;
+          nativeBuildInputs = [ bootstrapExsc targetPkgs.diffutils ];
+          dontConfigure = true;
+          buildPhase = ''
+            runHook preBuild
+            exsc aedifica --hospes ${nixpkgsLib.escapeShellArg hospes} --emitte c \
+              compiler/bootstrap/exsc_self.exsc -o reemitted_self.c
+            cmp compiler/bootstrap/exsc_bootstrap.c reemitted_self.c
+
+            exsc aedifica --hospes ${nixpkgsLib.escapeShellArg hospes} --emitte c \
+              examples/saluta.exsc examples/imprime.exsc examples/initium.exsc -o saluta.c
+            $CC -std=c11 -O2 -Wall -Wextra -Werror saluta.c tests/c/exsrt_shim.c -o saluta
+            ./saluta > saluta.out
+            cmp saluta.out examples/saluta.expected
+
+            exsc aedifica --hospes ${nixpkgsLib.escapeShellArg hospes} --emitte c \
+              tests/programs/mutabilis/mutabilis.exsc -o mutabilis.c
+            $CC -std=c11 -O2 -Wall -Wextra -Werror mutabilis.c tests/c/exsrt_shim.c -o mutabilis
+            test "$(./mutabilis)" = "ABCDMWZ"
+            runHook postBuild
+          '';
+          installPhase = ''
+            runHook preInstall
+            mkdir -p "$out"
+            echo "exsc-c11 smoke ok (${targetSystem})" > "$out/receipt"
+            runHook postInstall
+          '';
         };
 
       # exsc as it runs on the build platform: the native audited binary on
@@ -1038,11 +1084,12 @@
     in
     {
       packages = {
-        ${system} = {
+        ${system} = rec {
           inherit fasmg-x86;
           fasmg = fasmgPkg;
           exsc = exscPkg;
-          exsc-bootstrap = mkBootstrapExsc system;
+          exsc-c11 = mkBootstrapExsc system;
+          exsc-bootstrap = exsc-c11;
           somnium = somniumPkg;
           somnium-c = somniumCPkg;
           cryptographia-c = cryptographiaCPkg;
@@ -1050,13 +1097,17 @@
           default = if compilerExists then exscPkg else fasmg-x86;
         };
         aarch64-linux = rec {
-          exsc = exscFor "aarch64-linux";
-          exsc-bootstrap = mkBootstrapExsc "aarch64-linux";
+          exsc-c11 = mkBootstrapExsc "aarch64-linux";
+          exsc-bootstrap = exsc-c11;
+          exsc-emulated = mkEmulatedExsc "aarch64-linux";
+          exsc = exsc-c11;
           default = exsc;
         };
         riscv64-linux = rec {
-          exsc = exscFor "riscv64-linux";
-          exsc-bootstrap = mkBootstrapExsc "riscv64-linux";
+          exsc-c11 = mkBootstrapExsc "riscv64-linux";
+          exsc-bootstrap = exsc-c11;
+          exsc-emulated = mkEmulatedExsc "riscv64-linux";
+          exsc = exsc-c11;
           default = exsc;
         };
       };
@@ -1110,7 +1161,8 @@
         '';
       };
 
-      checks.${system} = {
+      checks = {
+        ${system} = {
         # The README gate as a Nix check, equivalent to `trvthnvke verify
         # --fail` (TrvthNvke's own consumer template, adapted to this flake's
         # one-system layout). The policy's command allowlist runs only `grep`
@@ -1641,6 +1693,17 @@
             mkdir -p "$out"
             echo "syscall audit self-test passed" > "$out"/result
           '';
+        };
+
+        exsc-c11-smoke = mkBootstrapSmokeCheck system;
+        };
+
+        aarch64-linux = {
+          exsc-c11-smoke = mkBootstrapSmokeCheck "aarch64-linux";
+        };
+
+        riscv64-linux = {
+          exsc-c11-smoke = mkBootstrapSmokeCheck "riscv64-linux";
         };
       };
 
