@@ -1,0 +1,177 @@
+// ADR 0023: end-to-end TCP and UDP IPv4 loopback test with canary checks
+// and capability attenuation (helpers take `sicut` handles, never raw `rete`).
+// Returns 0 if every check passes, else the failing check number.
+
+functio proba_tcp(l: Auscultator, cli: Connexio) -> u8 poscit sicut l, sicut cli {
+    // 5: listener must report ready via poll
+    discerne l.paratus(1000) {
+        casus prosperum(rdy) { si rdy ne 1 { redde 5; } }
+        casus adversum(e) { redde 5; }
+    }
+    // 6: accept connection
+    discerne l.accipe() {
+        casus prosperum(srv) {
+            // 7: client sends "SALVE" (5 bytes)
+            firma tx: acies<u8, 5> = [83, 65, 76, 86, 69];
+            discerne cli.mitte(tx, 5) {
+                casus prosperum(n) { si n ne 5 { redde 7; } }
+                casus adversum(e) { redde 7; }
+            }
+            // 8: server polls and receives 5 bytes into 16-byte 0xAA-canaried buffer
+            discerne srv.paratus(1000) {
+                casus prosperum(rdy) { si rdy ne 1 { redde 8; } }
+                casus adversum(e) { redde 8; }
+            }
+            mutabilis rx: acies<u8, 16> = [170; 16];
+            discerne srv.recipe(rx, 5) {
+                casus prosperum(n) { si n ne 5 { redde 8; } }
+                casus adversum(e) { redde 8; }
+            }
+            si rx[0] ne 83 { redde 9; }
+            si rx[1] ne 65 { redde 9; }
+            si rx[2] ne 76 { redde 9; }
+            si rx[3] ne 86 { redde 9; }
+            si rx[4] ne 69 { redde 9; }
+            // Canary bytes 5..15 untouched
+            mutabilis i: mensura = 5;
+            dum i lt 16 terminus 16 {
+                si rx[i] ne 170 { redde 10; }
+                i = i + 1;
+            }
+            // 11: server echoes 5 bytes back
+            discerne srv.mitte(rx, 5) {
+                casus prosperum(n) { si n ne 5 { redde 11; } }
+                casus adversum(e) { redde 11; }
+            }
+            // 12: client receives echo into 16-byte 0x55-canaried buffer
+            discerne cli.paratus(1000) {
+                casus prosperum(rdy) { si rdy ne 1 { redde 12; } }
+                casus adversum(e) { redde 12; }
+            }
+            mutabilis echo: acies<u8, 16> = [85; 16];
+            discerne cli.recipe(echo, 5) {
+                casus prosperum(n) { si n ne 5 { redde 12; } }
+                casus adversum(e) { redde 12; }
+            }
+            si echo[0] ne 83 { redde 13; }
+            si echo[4] ne 69 { redde 13; }
+            i = 5;
+            dum i lt 16 terminus 16 {
+                si echo[i] ne 85 { redde 14; }
+                i = i + 1;
+            }
+            // 15: zero-length send succeeds with 0
+            discerne cli.mitte(tx, 0) {
+                casus prosperum(n) { si n ne 0 { redde 15; } }
+                casus adversum(e) { redde 15; }
+            }
+            // 16: client closes, server observes clean EOF (0)
+            discerne cli.claude() {
+                casus prosperum(z) { si z ne 0 { redde 16; } }
+                casus adversum(e) { redde 16; }
+            }
+            discerne srv.paratus(1000) {
+                casus prosperum(rdy) { si rdy ne 1 { redde 17; } }
+                casus adversum(e) { redde 17; }
+            }
+            discerne srv.recipe(rx, 5) {
+                casus prosperum(n) { si n ne 0 { redde 18; } }
+                casus adversum(e) { redde 18; }
+            }
+            discerne srv.claude() {
+                casus prosperum(z) { si z ne 0 { redde 19; } }
+                casus adversum(e) { redde 19; }
+            }
+            redde 0;
+        }
+        casus adversum(e) { redde 6; }
+    }
+}
+
+functio proba_udp(u1: Datagramma, u2: Datagramma) -> u8 poscit sicut u1, sicut u2 {
+    mutabilis p1: u16 = 0;
+    discerne u1.portus() {
+        casus prosperum(p) { si p eq 0 { redde 21; } p1 = p; }
+        casus adversum(e) { redde 21; }
+    }
+    discerne u1.paratus(0) {
+        casus prosperum(rdy) { si rdy ne 0 { redde 22; } }
+        casus adversum(e) { redde 22; }
+    }
+    firma payload: acies<u8, 4> = [42, 99, 7, 255];
+    discerne u2.mitte_ad(payload, 4, 2130706433, p1) {
+        casus prosperum(n) { si n ne 4 { redde 23; } }
+        casus adversum(e) { redde 23; }
+    }
+    discerne u1.paratus(1000) {
+        casus prosperum(rdy) { si rdy ne 1 { redde 24; } }
+        casus adversum(e) { redde 24; }
+    }
+    mutabilis rx: acies<u8, 12> = [204; 12];
+    discerne u1.recipe_ex(rx, 4) {
+        casus prosperum(n) { si n ne 4 { redde 25; } }
+        casus adversum(e) { redde 25; }
+    }
+    si rx[0] ne 42 { redde 26; }
+    si rx[1] ne 99 { redde 26; }
+    si rx[2] ne 7 { redde 26; }
+    si rx[3] ne 255 { redde 26; }
+    mutabilis i: mensura = 4;
+    dum i lt 12 terminus 12 {
+        si rx[i] ne 204 { redde 27; }
+        i = i + 1;
+    }
+    discerne u1.claude() {
+        casus prosperum(z) { si z ne 0 { redde 28; } }
+        casus adversum(e) { redde 28; }
+    }
+    discerne u2.claude() {
+        casus prosperum(z) { si z ne 0 { redde 29; } }
+        casus adversum(e) { redde 29; }
+    }
+    redde 0;
+}
+
+publica functio initium(m: Mundus) -> u8 {
+    firma r = m.rete();
+    sub rete = r;
+    // 127.0.0.1 = 0x7F000001 = 2130706433
+    discerne Auscultator.ausculta(r, 2130706433, 0) {
+        casus prosperum(l) {
+            mutabilis port: u16 = 0;
+            discerne l.portus() {
+                casus prosperum(p) { si p eq 0 { redde 2; } port = p; }
+                casus adversum(e) { redde 2; }
+            }
+            discerne l.paratus(0) {
+                casus prosperum(rdy) { si rdy ne 0 { redde 3; } }
+                casus adversum(e) { redde 3; }
+            }
+            discerne Connexio.connecte(r, 2130706433, port) {
+                casus prosperum(cli) {
+                    firma rc = proba_tcp(l, cli);
+                    si rc ne 0 { redde rc; }
+                }
+                casus adversum(e) { redde 4; }
+            }
+            discerne l.claude() {
+                casus prosperum(z) { si z ne 0 { redde 20; } }
+                casus adversum(e) { redde 20; }
+            }
+        }
+        casus adversum(e) { redde 1; }
+    }
+    discerne Datagramma.liga(r, 2130706433, 0) {
+        casus prosperum(u1) {
+            discerne Datagramma.liga(r, 2130706433, 0) {
+                casus prosperum(u2) {
+                    firma rc = proba_udp(u1, u2);
+                    si rc ne 0 { redde rc; }
+                }
+                casus adversum(e) { redde 31; }
+            }
+        }
+        casus adversum(e) { redde 30; }
+    }
+    redde 0;
+}

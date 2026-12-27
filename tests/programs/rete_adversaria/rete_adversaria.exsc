@@ -1,0 +1,169 @@
+// ADR 0023: runtime adversarial & boundary tests for `rete`.
+// Returns 0 if every check passes, else the failing check number.
+
+publica functio initium(m: Mundus) -> u8 {
+    firma r = m.rete();
+    sub rete = r;
+    firma loopback: u32 = 2130706433; // 127.0.0.1
+
+    // 1..6: bind ephemeral port, close listener, verify ECONNREFUSED (111)
+    // and double-close / closed-FD EBADF (9) on all listener ops.
+    discerne Auscultator.ausculta(r, loopback, 0) {
+        casus prosperum(l) {
+            mutabilis port: u16 = 0;
+            discerne l.portus() {
+                casus prosperum(p) { si p eq 0 { redde 2; } port = p; }
+                casus adversum(e) { redde 2; }
+            }
+            discerne l.claude() {
+                casus prosperum(z) { si z ne 0 { redde 3; } }
+                casus adversum(e) { redde 3; }
+            }
+            // Double-close must return EBADF (9)
+            discerne l.claude() {
+                casus prosperum(z) { redde 4; }
+                casus adversum(e) { si e.numerus ne 9 { redde 4; } }
+            }
+            // portus / accipe / paratus on closed listener must return EBADF (9)
+            discerne l.portus() {
+                casus prosperum(p) { redde 5; }
+                casus adversum(e) { si e.numerus ne 9 { redde 5; } }
+            }
+            discerne l.accipe() {
+                casus prosperum(c) { redde 6; }
+                casus adversum(e) { si e.numerus ne 9 { redde 6; } }
+            }
+            discerne l.paratus(0) {
+                casus prosperum(rdy) { redde 7; }
+                casus adversum(e) { si e.numerus ne 9 { redde 7; } }
+            }
+            // Connecting to closed port must return ECONNREFUSED (111)
+            discerne Connexio.connecte(r, loopback, port) {
+                casus prosperum(c) { redde 8; }
+                casus adversum(e) { si e.numerus ne 111 { redde 8; } }
+            }
+        }
+        casus adversum(e) { redde 1; }
+    }
+
+    // 9..20: partial reads with canary checks, zero-length recv, and closed
+    // Connexio EBADF checks.
+    discerne Auscultator.ausculta(r, loopback, 0) {
+        casus prosperum(l) {
+            mutabilis port: u16 = 0;
+            discerne l.portus() {
+                casus prosperum(p) { port = p; }
+                casus adversum(e) { redde 9; }
+            }
+            discerne Connexio.connecte(r, loopback, port) {
+                casus prosperum(cli) {
+                    discerne l.accipe() {
+                        casus prosperum(srv) {
+                            firma tx: acies<u8, 8> = [1, 2, 3, 4, 5, 6, 7, 8];
+                            discerne cli.mitte(tx, 8) {
+                                casus prosperum(n) { si n ne 8 { redde 11; } }
+                                casus adversum(e) { redde 11; }
+                            }
+                            // Zero-length recv must return 0 and preserve canaries
+                            mutabilis rx1: acies<u8, 10> = [238; 10];
+                            discerne srv.recipe(rx1, 0) {
+                                casus prosperum(n) { si n ne 0 { redde 12; } }
+                                casus adversum(e) { redde 12; }
+                            }
+                            si rx1[0] ne 238 { redde 13; }
+                            // Partial read of 3 bytes
+                            discerne srv.recipe(rx1, 3) {
+                                casus prosperum(n) { si n ne 3 { redde 14; } }
+                                casus adversum(e) { redde 14; }
+                            }
+                            si rx1[0] ne 1 { redde 15; }
+                            si rx1[1] ne 2 { redde 15; }
+                            si rx1[2] ne 3 { redde 15; }
+                            mutabilis i: mensura = 3;
+                            dum i lt 10 terminus 10 {
+                                si rx1[i] ne 238 { redde 16; }
+                                i = i + 1;
+                            }
+                            // Remaining 5 bytes
+                            mutabilis rx2: acies<u8, 10> = [221; 10];
+                            discerne srv.recipe(rx2, 5) {
+                                casus prosperum(n) { si n ne 5 { redde 17; } }
+                                casus adversum(e) { redde 17; }
+                            }
+                            si rx2[0] ne 4 { redde 18; }
+                            si rx2[4] ne 8 { redde 18; }
+                            i = 5;
+                            dum i lt 10 terminus 10 {
+                                si rx2[i] ne 221 { redde 19; }
+                                i = i + 1;
+                            }
+                            // Close cli and test all closed-FD ops on cli
+                            discerne cli.claude() {
+                                casus prosperum(z) { }
+                                casus adversum(e) { redde 20; }
+                            }
+                            discerne cli.claude() {
+                                casus prosperum(z) { redde 21; }
+                                casus adversum(e) { si e.numerus ne 9 { redde 21; } }
+                            }
+                            discerne cli.mitte(tx, 4) {
+                                casus prosperum(n) { redde 22; }
+                                casus adversum(e) { si e.numerus ne 9 { redde 22; } }
+                            }
+                            discerne cli.recipe(rx1, 4) {
+                                casus prosperum(n) { redde 23; }
+                                casus adversum(e) { si e.numerus ne 9 { redde 23; } }
+                            }
+                            discerne cli.paratus(0) {
+                                casus prosperum(rdy) { redde 24; }
+                                casus adversum(e) { si e.numerus ne 9 { redde 24; } }
+                            }
+                            discerne srv.claude() {
+                                casus prosperum(z) { }
+                                casus adversum(e) { redde 25; }
+                            }
+                        }
+                        casus adversum(e) { redde 10; }
+                    }
+                }
+                casus adversum(e) { redde 10; }
+            }
+            discerne l.claude() {
+                casus prosperum(z) { }
+                casus adversum(e) { redde 26; }
+            }
+        }
+        casus adversum(e) { redde 9; }
+    }
+
+    // 27..32: closed Datagramma EBADF checks
+    discerne Datagramma.liga(r, loopback, 0) {
+        casus prosperum(u) {
+            firma buf: acies<u8, 4> = [1, 2, 3, 4];
+            mutabilis rx: acies<u8, 4> = [0; 4];
+            discerne u.claude() {
+                casus prosperum(z) { }
+                casus adversum(e) { redde 27; }
+            }
+            discerne u.claude() {
+                casus prosperum(z) { redde 28; }
+                casus adversum(e) { si e.numerus ne 9 { redde 28; } }
+            }
+            discerne u.mitte_ad(buf, 4, loopback, 1) {
+                casus prosperum(n) { redde 29; }
+                casus adversum(e) { si e.numerus ne 9 { redde 29; } }
+            }
+            discerne u.recipe_ex(rx, 4) {
+                casus prosperum(n) { redde 30; }
+                casus adversum(e) { si e.numerus ne 9 { redde 30; } }
+            }
+            discerne u.paratus(0) {
+                casus prosperum(rdy) { redde 31; }
+                casus adversum(e) { si e.numerus ne 9 { redde 31; } }
+            }
+        }
+        casus adversum(e) { redde 27; }
+    }
+
+    redde 0;
+}

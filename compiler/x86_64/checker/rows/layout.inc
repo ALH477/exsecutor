@@ -229,6 +229,12 @@ proc __chk_lay_ty, chkl_wk, chkl_ty, chkl_dp
 	je	.prehorologium
 	cmp	r12d, CHK_TY_PRE_HOROLOGIUM_MURALE
 	je	.prehorologium_murale
+	cmp	r12d, CHK_TY_PRE_AUSCULTATOR
+	je	.prerete
+	cmp	r12d, CHK_TY_PRE_CONNEXIO
+	je	.prerete
+	cmp	r12d, CHK_TY_PRE_DATAGRAMMA
+	je	.prerete
 	rassert	r12 eq CHK_TY_PRE_SCRIPTOR
 	mov	eax, EXS_IFACE_SCRIPTOR_SIZE * 8
 	xor	edx, edx
@@ -257,6 +263,10 @@ proc __chk_lay_ty, chkl_wk, chkl_ty, chkl_dp
 	return
   .prehorologium_murale:
 	mov	eax, EXS_IFACE_HOROLOGIUM_MURALE_SIZE * 8
+	xor	edx, edx
+	return
+  .prerete:
+	mov	eax, EXS_IFACE_AUSCULTATOR_SIZE * 8
 	xor	edx, edx
 	return
   .acies:

@@ -54,6 +54,9 @@
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <sys/syscall.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <poll.h>
 #include <string.h>
 #include <stdio.h>
 #include <errno.h>
@@ -585,6 +588,208 @@ uint64_t exsrt_fortuna_alea_u32(unsigned char *f)
     }
     return (uint64_t)v;
 }
+
+/* ---- `rete` native IPv4 networking (ADR 0023) --------------------------- */
+/* compiler/x86_64/prelude/rete.asm, routine for routine, hosted: the same
+ * 16-byte handle layout (ExsManubrium), the same negative-fd EBADF refusal
+ * before any syscall, SO_REUSEADDR=1 on Auscultator.ausculta, SOCK_CLOEXEC,
+ * MSG_NOSIGNAL on Connexio.mitte, EINTR retries, ms clamped to 0x7FFFFFFF on
+ * poll, POLLNVAL -> EBADF, and the same `eventus` bytes. */
+
+unsigned char *exsrt_mundus_rete(unsigned char *m)
+{
+    return m;
+}
+
+static void exs_fill_sockaddr_in(struct sockaddr_in *sa, uint64_t ip, uint64_t portus)
+{
+    memset(sa, 0, sizeof *sa);
+    sa->sin_family = AF_INET;
+    sa->sin_addr.s_addr = htonl((uint32_t)(ip & 0xFFFFFFFFu));
+    sa->sin_port = htons((uint16_t)(portus & 0xFFFFu));
+}
+
+void exsrt_auscultator_ausculta(unsigned char *ret, unsigned char *r,
+                                uint64_t ip, uint64_t portus)
+{
+    int fd = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    int one = 1;
+    struct sockaddr_in sa;
+    if (fd < 0) { exs_adversum(ret, errno); return; }
+    if (setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one) < 0) {
+        int e = errno; close(fd); exs_adversum(ret, e); return;
+    }
+    exs_fill_sockaddr_in(&sa, ip, portus);
+    if (bind(fd, (struct sockaddr *)&sa, sizeof sa) < 0) {
+        int e = errno; close(fd); exs_adversum(ret, e); return;
+    }
+    if (listen(fd, 128) < 0) {
+        int e = errno; close(fd); exs_adversum(ret, e); return;
+    }
+    exs_manubrium(ret, r, fd);
+}
+
+void exsrt_auscultator_accipe(unsigned char *ret, unsigned char *lp)
+{
+    ExsManubrium l;
+    memcpy(&l, lp, sizeof l);
+    if (l.descriptor < 0) { exs_adversum(ret, EBADF); return; }
+    for (;;) {
+        int fd = accept4(l.descriptor, NULL, NULL, SOCK_CLOEXEC);
+        if (fd < 0 && errno == EINTR) continue;
+        if (fd < 0) { exs_adversum(ret, errno); return; }
+        exs_manubrium(ret, l.a, fd);
+        return;
+    }
+}
+
+void exsrt_connexio_connecte(unsigned char *ret, unsigned char *r,
+                             uint64_t ip, uint64_t portus)
+{
+    int fd = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    struct sockaddr_in sa;
+    if (fd < 0) { exs_adversum(ret, errno); return; }
+    exs_fill_sockaddr_in(&sa, ip, portus);
+    for (;;) {
+        int rc = connect(fd, (struct sockaddr *)&sa, sizeof sa);
+        if (rc < 0 && errno == EINTR) continue;
+        if (rc < 0) {
+            int e = errno; close(fd); exs_adversum(ret, e); return;
+        }
+        exs_manubrium(ret, r, fd);
+        return;
+    }
+}
+
+void exsrt_connexio_mitte(unsigned char *ret, unsigned char *cp,
+                          unsigned char *buf, uint64_t len)
+{
+    ExsManubrium c;
+    memcpy(&c, cp, sizeof c);
+    if (c.descriptor < 0) { exs_adversum(ret, EBADF); return; }
+    for (;;) {
+        ssize_t n = sendto(c.descriptor, buf, (size_t)len, MSG_NOSIGNAL, NULL, 0);
+        if (n < 0 && errno == EINTR) continue;
+        if (n < 0) { exs_adversum(ret, errno); return; }
+        exs_mensura(ret, (long)n);
+        return;
+    }
+}
+
+void exsrt_connexio_recipe(unsigned char *ret, unsigned char *cp,
+                           unsigned char *buf, uint64_t len)
+{
+    ExsManubrium c;
+    memcpy(&c, cp, sizeof c);
+    if (c.descriptor < 0) { exs_adversum(ret, EBADF); return; }
+    for (;;) {
+        ssize_t n = recvfrom(c.descriptor, buf, (size_t)len, 0, NULL, NULL);
+        if (n < 0 && errno == EINTR) continue;
+        if (n < 0) { exs_adversum(ret, errno); return; }
+        exs_mensura(ret, (long)n);
+        return;
+    }
+}
+
+void exsrt_datagramma_liga(unsigned char *ret, unsigned char *r,
+                           uint64_t ip, uint64_t portus)
+{
+    int fd = socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0);
+    struct sockaddr_in sa;
+    if (fd < 0) { exs_adversum(ret, errno); return; }
+    exs_fill_sockaddr_in(&sa, ip, portus);
+    if (bind(fd, (struct sockaddr *)&sa, sizeof sa) < 0) {
+        int e = errno; close(fd); exs_adversum(ret, e); return;
+    }
+    exs_manubrium(ret, r, fd);
+}
+
+void exsrt_datagramma_mitte_ad(unsigned char *ret, unsigned char *up,
+                               unsigned char *buf, uint64_t len,
+                               uint64_t ip, uint64_t portus)
+{
+    ExsManubrium u;
+    struct sockaddr_in sa;
+    memcpy(&u, up, sizeof u);
+    if (u.descriptor < 0) { exs_adversum(ret, EBADF); return; }
+    exs_fill_sockaddr_in(&sa, ip, portus);
+    for (;;) {
+        ssize_t n = sendto(u.descriptor, buf, (size_t)len, 0,
+                           (struct sockaddr *)&sa, sizeof sa);
+        if (n < 0 && errno == EINTR) continue;
+        if (n < 0) { exs_adversum(ret, errno); return; }
+        exs_mensura(ret, (long)n);
+        return;
+    }
+}
+
+void exsrt_datagramma_recipe_ex(unsigned char *ret, unsigned char *up,
+                                unsigned char *buf, uint64_t len)
+{
+    exsrt_connexio_recipe(ret, up, buf, len);
+}
+
+void exsrt_rete_portus(unsigned char *ret, unsigned char *hp)
+{
+    ExsManubrium h;
+    struct sockaddr_in sa;
+    socklen_t slen = sizeof sa;
+    uint16_t port;
+    memcpy(&h, hp, sizeof h);
+    if (h.descriptor < 0) { exs_adversum(ret, EBADF); return; }
+    memset(&sa, 0, sizeof sa);
+    if (getsockname(h.descriptor, (struct sockaddr *)&sa, &slen) < 0) {
+        exs_adversum(ret, errno);
+        return;
+    }
+    port = ntohs(sa.sin_port);
+    ret[0] = 0;
+    memcpy(ret + 1, &port, sizeof port);
+}
+
+void exsrt_rete_paratus(unsigned char *ret, unsigned char *hp, uint64_t ms)
+{
+    ExsManubrium h;
+    struct pollfd pfd;
+    int timeout;
+    memcpy(&h, hp, sizeof h);
+    if (h.descriptor < 0) { exs_adversum(ret, EBADF); return; }
+    timeout = (ms > 0x7FFFFFFFu) ? 0x7FFFFFFF : (int)ms;
+    pfd.fd = h.descriptor;
+    pfd.events = POLLIN;
+    pfd.revents = 0;
+    for (;;) {
+        int rc = poll(&pfd, 1, timeout);
+        if (rc < 0 && errno == EINTR) continue;
+        if (rc < 0) { exs_adversum(ret, errno); return; }
+        if (rc == 0) {
+            ret[0] = 0;
+            ret[1] = 0;
+            return;
+        }
+        if ((pfd.revents & POLLNVAL) != 0) {
+            exs_adversum(ret, EBADF);
+            return;
+        }
+        ret[0] = 0;
+        ret[1] = 1;
+        return;
+    }
+}
+
+void exsrt_rete_claude(unsigned char *ret, unsigned char *hp)
+{
+    ExsManubrium h;
+    memcpy(&h, hp, sizeof h);
+    if (h.descriptor < 0) { exs_adversum(ret, EBADF); return; }
+    if (close(h.descriptor) < 0) {
+        exs_adversum(ret, errno);
+        return;
+    }
+    ret[0] = 0;
+    ret[1] = 0;
+}
+
 
 /* ---- the entry point --------------------------------------------------- */
 /* Every tests/ir/ fixture declares `functio @initium (ptr) -> u8`, so the

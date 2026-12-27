@@ -659,7 +659,7 @@ can be told the atoms and compute the same union:
 | `archivum` | `openat2(437)`, `close(3)`, `fstat(5)`, `lseek(8)`, `read(0)`, `write(1)` to any fd — **not** `openat(257)` (ADR 0017); each `openat2` site must pass the audit's rules W, A1–A6 | no |
 | `horologium` | `clock_gettime(228)`, `nanosleep(35)` (ADR 0023; `compiler/x86_64/prelude/horologium.asm`) | no |
 | `fortuna` | `getrandom(318)` `[OPEN]` | no |
-| `rete` | the socket family `[OPEN]` | no |
+| `rete` | `socket(41)`, `connect(42)`, `sendto(44)`, `recvfrom(45)`, `bind(49)`, `listen(50)`, `getsockname(51)`, `setsockopt(54)`, `accept4(288)`, `close(3)`, `poll(7)` (ADR 0023) | no |
 | `Filum`, `machina`, `sermo`, `Crudum` | `[OPEN]` | no |
 
 Three consequences, stated so they are not misread. (a) **The hello

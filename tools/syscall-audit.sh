@@ -360,7 +360,7 @@ POTESTATES_TABLE = {
     'horologium': {35: 'nanosleep', 228: 'clock_gettime'},
     'archivum':   {437: 'openat2', 3: 'close', 5: 'fstat', 8: 'lseek',
                    0: 'read', 1: 'write'},
-    'rete':       {},   # special-cased in classify_potestates -- see below
+    'rete':       {3: 'close', 7: 'poll'},  # plus SOCKET_FAMILY via rete_named (ADR 0025)
     'fortuna':    {318: 'getrandom'},
     'ambitus':    {0: 'read', 1: 'write'},  # read: exsrt_lector_lege_octeto
     'Filum':      {},
