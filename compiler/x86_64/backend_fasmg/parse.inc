@@ -1032,6 +1032,7 @@ proc __bfa_optab_init, p
 	bfa_opdef 'addr',      BFA_OP_ADDR,      BFA_SH_ADDR
 	bfa_opdef 'index',     BFA_OP_INDEX,     BFA_SH_INDEX
 	bfa_opdef 'gaddr',     BFA_OP_GADDR,     BFA_SH_GADDR
+	bfa_opdef 'faddr',     BFA_OP_FADDR,     BFA_SH_FADDR
 	bfa_opdef 'chk',       BFA_OP_CHK,       BFA_SH_CHK
 
 	bfa_opdef 'retain',  BFA_OP_RETAIN,  BFA_SH_RETAIN
@@ -2284,6 +2285,58 @@ proc __bfa_ps_index, p, op
 	return
 endp
 
+; "@name" -- faddr. Result is `ptr`; inline `a` is the 1-based function index.
+proc __bfa_ps_faddr, p, op
+	locals
+		slot tyv, dd
+		slot fnidx, dd
+	endl
+	mov	rdi, [p]
+	call	__bfa_tok_next
+	cmp	rdx, 2
+	jb	.bad
+	cmp	byte [rax], '@'
+	je	.ok
+  .bad:
+	mov	rdi, [p]
+	jmp	.after_msg
+  .msg db "faddr: expected @function"
+  .after_msg:
+	lea	rsi, [.msg]
+	mov	rdx, .after_msg - .msg
+	call	__bfa_die
+  .ok:
+	lea	rsi, [rax + 1]
+	dec	rdx
+	mov	rdi, [p]
+	mov	rdi, [rdi + BfaParser.module]
+	mov	rdi, [rdi + BfaModule.func_by_name]
+	call	map_get
+	test	rax, rax
+	jnz	.found
+	mov	rdi, [p]
+	jmp	.after_nf
+  .nf db "faddr: unknown function"
+  .after_nf:
+	lea	rsi, [.nf]
+	mov	rdx, .after_nf - .nf
+	call	__bfa_die
+  .found:
+	mov	[fnidx], eax
+	mov	rdi, [p]
+	mov	rdi, [rdi + BfaParser.module]
+	call	bfa_ty_ptr
+	mov	[tyv], eax
+	mov	rdi, [p]
+	mov	esi, [op]
+	xor	edx, edx
+	mov	ecx, [tyv]
+	mov	r8d, [fnidx]
+	xor	r9d, r9d
+	call	__bfa_ps_finish
+	return
+endp
+
 ; "N" -- gaddr. Result is `ptr`; `N` is a raw global index, not a value.
 proc __bfa_ps_gaddr, p, op
 	locals
@@ -2966,6 +3019,8 @@ proc __bfa_parse_line, p
 	je	.do_index
 	cmp	eax, BFA_SH_GADDR
 	je	.do_gaddr
+	cmp	eax, BFA_SH_FADDR
+	je	.do_faddr
 	cmp	eax, BFA_SH_CHK
 	je	.do_chk
 	cmp	eax, BFA_SH_RETAIN
@@ -3072,6 +3127,11 @@ proc __bfa_parse_line, p
 	mov	rdi, [p]
 	mov	esi, [op]
 	call	__bfa_ps_gaddr
+	jmp	.end
+  .do_faddr:
+	mov	rdi, [p]
+	mov	esi, [op]
+	call	__bfa_ps_faddr
 	jmp	.end
   .do_chk:
 	mov	rdi, [p]

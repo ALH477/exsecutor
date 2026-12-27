@@ -784,6 +784,40 @@ chk_row_pre_marks:
 	db 0			; 54 `functio recipe_ex(u: Datagramma, b: &mutabilis acies<u8, 0>, n: mensura)`
 	db 0			; 55 `functio paratus(u: Datagramma, ms: u32)`
 	db 0			; 56 `functio claude(u: Datagramma)`
+	; ADR 0027 -- Filum (rows 57..89)
+	db 0			; 57 functio filum(m: Mundus) -> Filum
+	db AST_CAP_FILUM	; 58 structura Operarius -- mark {Filum}
+	db 0			; 59 functio parere
+	db 0			; 60 functio iunge
+	db AST_CAP_FILUM	; 61 structura Atomicus -- mark {Filum}
+	db 0			; 62 functio crea_atomicum
+	db 0			; 63 functio clavis_atomici
+	db 0			; 64 functio aperi_atomicum
+	db 0			; 65 functio lege_atomicum
+	db 0			; 66 functio pone_atomicum
+	db 0			; 67 functio adde_atomicum
+	db 0			; 68 functio commuta_atomicum
+	db 0			; 69 functio libera_atomicum
+	db AST_CAP_FILUM	; 70 structura Claustrum -- mark {Filum}
+	db 0			; 71 functio crea_claustrum
+	db 0			; 72 functio clavis_claustri
+	db 0			; 73 functio aperi_claustrum
+	db 0			; 74 functio obsera
+	db 0			; 75 functio resera
+	db 0			; 76 functio libera_claustrum
+	db AST_CAP_FILUM	; 77 structura Signum -- mark {Filum}
+	db 0			; 78 functio crea_signum
+	db 0			; 79 functio clavis_signi
+	db 0			; 80 functio aperi_signum
+	db 0			; 81 functio signa
+	db 0			; 82 functio hauri
+	db 0			; 83 functio claude_signum
+	db AST_CAP_FILUM	; 84 structura Reactor -- mark {Filum}
+	db 0			; 85 functio crea_reactorem
+	db 0			; 86 functio inscribe_signum
+	db 0			; 87 functio exime_signum
+	db 0			; 88 functio expecta
+	db 0			; 89 functio claude_reactorem
 assert $ - chk_row_pre_marks = CHK_TY_PRE_COUNT
 
 ; ---- spec §4.3: the atoms a TYPE bears -------------------------------------

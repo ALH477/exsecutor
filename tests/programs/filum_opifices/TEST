@@ -1,0 +1,3 @@
+# ADR 0023: multi-threaded workers, high-contention atomics/CAS, futex mutex,
+# and 100x spawn+join stack cleanup across fasmg and C11.
+TEST: expect-exit=0 potestates=Mundus,ambitus,Filum

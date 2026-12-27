@@ -1,0 +1,73 @@
+// ADR 0023 red-team audit: double-join rejection, invalid handle keys,
+// and generation-tagged ABA / use-after-free protection across slot reuse.
+
+functio opifex_const(f: Filum, arg: u64) -> u64 {
+    redde arg;
+}
+
+publica functio initium(m: Mundus) -> u8 {
+    firma f = m.filum();
+    firma amb = m.ambitus();
+    firma out = Scriptor.ad_exitum(amb);
+
+    // 1. Double-join MUST return adversum(EINVAL=22) deterministically
+    discerne Operarius.parere(f, opifex_const, 42) {
+        casus prosperum(t) {
+            discerne t.iunge() {
+                casus prosperum(v) { si v ne 42 { redde 1; } }
+                casus adversum(e) { redde 1; }
+            }
+            discerne t.iunge() {
+                casus prosperum(v) { redde 2; }
+                casus adversum(e) { si e.numerus ne 22 { redde 2; } }
+            }
+        }
+        casus adversum(e) { redde 3; }
+    }
+
+    // 2. Invalid handle keys rejected with EINVAL (22)
+    discerne Atomicus.aperi_atomicum(f, 0) {
+        casus prosperum(a) { redde 4; }
+        casus adversum(e) { si e.numerus ne 22 { redde 4; } }
+    }
+    discerne Atomicus.aperi_atomicum(f, 999999) {
+        casus prosperum(a) { redde 5; }
+        casus adversum(e) { si e.numerus ne 22 { redde 5; } }
+    }
+    discerne Claustrum.aperi_claustrum(f, 0) {
+        casus prosperum(c) { redde 6; }
+        casus adversum(e) { si e.numerus ne 22 { redde 6; } }
+    }
+    discerne Signum.aperi_signum(f, 0) {
+        casus prosperum(s) { redde 7; }
+        casus adversum(e) { si e.numerus ne 22 { redde 7; } }
+    }
+
+    // 3. Generation-tagged ABA / use-after-free protection on Atomicus slot reuse
+    discerne Atomicus.crea_atomicum(f, 111) {
+        casus prosperum(a1) {
+            firma stale_key = a1.clavis_atomici();
+            a1.libera_atomicum();
+            a1.libera_atomicum(); // idempotent double-free
+            // Allocate a new Atomicus (reuses slot 0 with bumped generation!)
+            discerne Atomicus.crea_atomicum(f, 222) {
+                casus prosperum(a2) {
+                    // Opening stale_key MUST fail with EINVAL (22)
+                    discerne Atomicus.aperi_atomicum(f, stale_key) {
+                        casus prosperum(bad) { redde 8; }
+                        casus adversum(e) { si e.numerus ne 22 { redde 8; } }
+                    }
+                    // Stale handle writes MUST be ignored and MUST NOT corrupt a2!
+                    a1.pone_atomicum(999);
+                    si a2.lege_atomicum() ne 222 { redde 9; }
+                    a2.libera_atomicum();
+                }
+                casus adversum(e) { redde 10; }
+            }
+        }
+        casus adversum(e) { redde 11; }
+    }
+
+    out.scribe("adversaria:ok\n");
+    redde 0;
+}

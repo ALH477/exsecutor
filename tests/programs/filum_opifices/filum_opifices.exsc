@@ -1,0 +1,224 @@
+// ADR 0023: multi-threaded workers, high-contention atomics & CAS,
+// contended futex mutex, and 100x spawn/join stack-cleanup stress test.
+
+functio opifex_computa(f: Filum, arg: u64) -> u64 {
+    redde arg * 10;
+}
+
+functio opifex_atomicus(f: Filum, k: u64) -> u64 {
+    discerne Atomicus.aperi_atomicum(f, k) {
+        casus prosperum(a) {
+            mutabilis i: u64 = 0;
+            dum i lt 500 {
+                a.adde_atomicum(1);
+                i = i + 1;
+            }
+            // 100 CAS increments under contention
+            mutabilis j: u64 = 0;
+            dum j lt 100 {
+                mutabilis cur: u64 = a.lege_atomicum();
+                dum a.commuta_atomicum(cur, cur + 1) eq 0 {
+                    cur = a.lege_atomicum();
+                }
+                j = j + 1;
+            }
+            redde 600;
+        }
+        casus adversum(e) { redde 0; }
+    }
+}
+
+functio opifex_claustrum(f: Filum, k: u64) -> u64 {
+    discerne Claustrum.aperi_claustrum(f, k) {
+        casus prosperum(c) {
+            mutabilis i: u64 = 0;
+            mutabilis acc: u64 = 0;
+            dum i lt 300 {
+                c.obsera();
+                acc = acc + 1;
+                c.resera();
+                i = i + 1;
+            }
+            redde acc;
+        }
+        casus adversum(e) { redde 0; }
+    }
+}
+
+functio opifex_brevis(f: Filum, arg: u64) -> u64 {
+    redde arg + 1;
+}
+
+publica functio initium(m: Mundus) -> u8 {
+    firma f = m.filum();
+    firma amb = m.ambitus();
+    firma s = Scriptor.ad_exitum(amb);
+
+    // Phase A: 8 parallel compute workers
+    mutabilis sum_a: u64 = 0;
+    discerne Operarius.parere(f, opifex_computa, 1) {
+        casus prosperum(t1) {
+        discerne Operarius.parere(f, opifex_computa, 2) {
+            casus prosperum(t2) {
+            discerne Operarius.parere(f, opifex_computa, 3) {
+                casus prosperum(t3) {
+                discerne Operarius.parere(f, opifex_computa, 4) {
+                    casus prosperum(t4) {
+                    discerne Operarius.parere(f, opifex_computa, 5) {
+                        casus prosperum(t5) {
+                        discerne Operarius.parere(f, opifex_computa, 6) {
+                            casus prosperum(t6) {
+                            discerne Operarius.parere(f, opifex_computa, 7) {
+                                casus prosperum(t7) {
+                                discerne Operarius.parere(f, opifex_computa, 8) {
+                                    casus prosperum(t8) {
+                                        discerne t1.iunge() { casus prosperum(v) { sum_a = sum_a + v; } casus adversum(e) { redde 11; } }
+                                        discerne t2.iunge() { casus prosperum(v) { sum_a = sum_a + v; } casus adversum(e) { redde 12; } }
+                                        discerne t3.iunge() { casus prosperum(v) { sum_a = sum_a + v; } casus adversum(e) { redde 13; } }
+                                        discerne t4.iunge() { casus prosperum(v) { sum_a = sum_a + v; } casus adversum(e) { redde 14; } }
+                                        discerne t5.iunge() { casus prosperum(v) { sum_a = sum_a + v; } casus adversum(e) { redde 15; } }
+                                        discerne t6.iunge() { casus prosperum(v) { sum_a = sum_a + v; } casus adversum(e) { redde 16; } }
+                                        discerne t7.iunge() { casus prosperum(v) { sum_a = sum_a + v; } casus adversum(e) { redde 17; } }
+                                        discerne t8.iunge() { casus prosperum(v) { sum_a = sum_a + v; } casus adversum(e) { redde 18; } }
+                                    }
+                                    casus adversum(e) { redde 8; }
+                                }
+                                }
+                                casus adversum(e) { redde 7; }
+                            }
+                            }
+                            casus adversum(e) { redde 6; }
+                        }
+                        }
+                        casus adversum(e) { redde 5; }
+                    }
+                    }
+                    casus adversum(e) { redde 4; }
+                }
+                }
+                casus adversum(e) { redde 3; }
+            }
+            }
+            casus adversum(e) { redde 2; }
+        }
+        }
+        casus adversum(e) { redde 1; }
+    }
+    si sum_a ne 360 { redde 20; }
+
+    // Phase B: 8-thread high-contention atomic fetch-add + CAS (8 * 600 = 4800)
+    discerne Atomicus.crea_atomicum(f, 0) {
+        casus prosperum(a) {
+            firma ka = a.clavis_atomici();
+            discerne Operarius.parere(f, opifex_atomicus, ka) {
+                casus prosperum(t1) {
+                discerne Operarius.parere(f, opifex_atomicus, ka) {
+                    casus prosperum(t2) {
+                    discerne Operarius.parere(f, opifex_atomicus, ka) {
+                        casus prosperum(t3) {
+                        discerne Operarius.parere(f, opifex_atomicus, ka) {
+                            casus prosperum(t4) {
+                            discerne Operarius.parere(f, opifex_atomicus, ka) {
+                                casus prosperum(t5) {
+                                discerne Operarius.parere(f, opifex_atomicus, ka) {
+                                    casus prosperum(t6) {
+                                    discerne Operarius.parere(f, opifex_atomicus, ka) {
+                                        casus prosperum(t7) {
+                                        discerne Operarius.parere(f, opifex_atomicus, ka) {
+                                            casus prosperum(t8) {
+                                                discerne t1.iunge() { casus prosperum(v) { si v ne 600 { redde 31; } } casus adversum(e) { redde 31; } }
+                                                discerne t2.iunge() { casus prosperum(v) { si v ne 600 { redde 32; } } casus adversum(e) { redde 32; } }
+                                                discerne t3.iunge() { casus prosperum(v) { si v ne 600 { redde 33; } } casus adversum(e) { redde 33; } }
+                                                discerne t4.iunge() { casus prosperum(v) { si v ne 600 { redde 34; } } casus adversum(e) { redde 34; } }
+                                                discerne t5.iunge() { casus prosperum(v) { si v ne 600 { redde 35; } } casus adversum(e) { redde 35; } }
+                                                discerne t6.iunge() { casus prosperum(v) { si v ne 600 { redde 36; } } casus adversum(e) { redde 36; } }
+                                                discerne t7.iunge() { casus prosperum(v) { si v ne 600 { redde 37; } } casus adversum(e) { redde 37; } }
+                                                discerne t8.iunge() { casus prosperum(v) { si v ne 600 { redde 38; } } casus adversum(e) { redde 38; } }
+                                            }
+                                            casus adversum(e) { redde 30; }
+                                        }
+                                        }
+                                        casus adversum(e) { redde 30; }
+                                    }
+                                    }
+                                    casus adversum(e) { redde 30; }
+                                }
+                                }
+                                casus adversum(e) { redde 30; }
+                            }
+                            }
+                            casus adversum(e) { redde 30; }
+                        }
+                        }
+                        casus adversum(e) { redde 30; }
+                    }
+                    }
+                    casus adversum(e) { redde 30; }
+                }
+                }
+                casus adversum(e) { redde 30; }
+            }
+            si a.lege_atomicum() ne 4800 { redde 39; }
+            a.pone_atomicum(77);
+            si a.lege_atomicum() ne 77 { redde 40; }
+            a.libera_atomicum();
+        }
+        casus adversum(e) { redde 29; }
+    }
+
+    // Phase C: 4-thread high-contention futex mutex (4 * 300 = 1200 lock/unlocks)
+    discerne Claustrum.crea_claustrum(f) {
+        casus prosperum(c) {
+            firma kc = c.clavis_claustri();
+            mutabilis sum_c: u64 = 0;
+            discerne Operarius.parere(f, opifex_claustrum, kc) {
+                casus prosperum(t1) {
+                discerne Operarius.parere(f, opifex_claustrum, kc) {
+                    casus prosperum(t2) {
+                    discerne Operarius.parere(f, opifex_claustrum, kc) {
+                        casus prosperum(t3) {
+                        discerne Operarius.parere(f, opifex_claustrum, kc) {
+                            casus prosperum(t4) {
+                                discerne t1.iunge() { casus prosperum(v) { sum_c = sum_c + v; } casus adversum(e) { redde 41; } }
+                                discerne t2.iunge() { casus prosperum(v) { sum_c = sum_c + v; } casus adversum(e) { redde 42; } }
+                                discerne t3.iunge() { casus prosperum(v) { sum_c = sum_c + v; } casus adversum(e) { redde 43; } }
+                                discerne t4.iunge() { casus prosperum(v) { sum_c = sum_c + v; } casus adversum(e) { redde 44; } }
+                            }
+                            casus adversum(e) { redde 40; }
+                        }
+                        }
+                        casus adversum(e) { redde 40; }
+                    }
+                    }
+                    casus adversum(e) { redde 40; }
+                }
+                }
+                casus adversum(e) { redde 40; }
+            }
+            si sum_c ne 1200 { redde 45; }
+            c.libera_claustrum();
+        }
+        casus adversum(e) { redde 40; }
+    }
+
+    // Phase D: 100 sequential spawn+join cycles (> 64 slot limit -> proves slot reuse & munmap cleanup)
+    mutabilis cyc: u64 = 0;
+    mutabilis cyc_sum: u64 = 0;
+    dum cyc lt 100 {
+        discerne Operarius.parere(f, opifex_brevis, cyc) {
+            casus prosperum(t) {
+                discerne t.iunge() {
+                    casus prosperum(v) { cyc_sum = cyc_sum + v; }
+                    casus adversum(e) { redde 51; }
+                }
+            }
+            casus adversum(e) { redde 50; }
+        }
+        cyc = cyc + 1;
+    }
+    // sum(1..100) = 5050
+    si cyc_sum ne 5050 { redde 52; }
+
+    s.scribe("opifices:ok\n");
+    redde 0;
+}

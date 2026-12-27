@@ -79,6 +79,7 @@ EXS_IFACE_CAP_ARCHIVUM	= 5
 EXS_IFACE_CAP_RETE	= 6
 EXS_IFACE_CAP_FORTUNA	= 7
 EXS_IFACE_CAP_AMBITUS	= 8
+EXS_IFACE_CAP_FILUM	= 9
 EXS_IFACE_CAP_NONE	= 0
 
 ; ---- IR-level type codes ----------------------------------------------------
@@ -208,6 +209,10 @@ EXS_IFACE_CONNEXIO_SIZE			= 16	; mirrors rete.asm EXS_RETE_SIZE
 EXS_IFACE_CONNEXIO_ALIGN		= 8
 EXS_IFACE_DATAGRAMMA_SIZE		= 16	; mirrors rete.asm EXS_RETE_SIZE
 EXS_IFACE_DATAGRAMMA_ALIGN		= 8
+
+; ---- Filum handles (ADR 0027): 16 bytes, align 8 ({ f: Filum, id: u64 }) ----
+EXS_IFACE_FILUM_HANDLE_SIZE		= 16
+EXS_IFACE_FILUM_HANDLE_ALIGN		= 8
 
 ; ---- an `eventus<T, erratum>` written by the prelude ------------------------
 ; docs/design/sum-types.md D6's layout, which checker/rows/layout.inc's
@@ -346,6 +351,8 @@ if defined AST_D_FN
 	assert EXS_IFACE_CAP_ARCHIVUM = AST_CAP_ARCHIVUM
 	assert EXS_IFACE_CAP_RETE = AST_CAP_RETE
 	assert EXS_IFACE_CAP_FORTUNA = AST_CAP_FORTUNA
+
+	assert EXS_IFACE_CAP_FILUM = AST_CAP_FILUM
 end if
 
 ; =============================================================================
@@ -450,7 +457,42 @@ EXS_IFACE_D_MITTE_AD		= 52
 EXS_IFACE_D_RECIPE_EX		= 53
 EXS_IFACE_D_DATA_PARATUS	= 54
 EXS_IFACE_D_DATA_CLAUDE		= 55
-EXS_IFACE_DECL_COUNT		= 56
+
+; ADR 0027 -- `Filum` threading, atomics, futex mutex, and epoll/eventfd2 reactor
+EXS_IFACE_D_MUNDUS_FILUM	= 56
+EXS_IFACE_D_OPERARIUS		= 57
+EXS_IFACE_D_OPERARIUS_PARERE	= 58
+EXS_IFACE_D_OPERARIUS_IUNGE	= 59
+EXS_IFACE_D_ATOMICUS		= 60
+EXS_IFACE_D_ATOMICUS_CREA	= 61
+EXS_IFACE_D_ATOMICUS_CLAVIS	= 62
+EXS_IFACE_D_ATOMICUS_APERI	= 63
+EXS_IFACE_D_ATOMICUS_LEGE	= 64
+EXS_IFACE_D_ATOMICUS_PONE	= 65
+EXS_IFACE_D_ATOMICUS_ADDE	= 66
+EXS_IFACE_D_ATOMICUS_COMMUTA	= 67
+EXS_IFACE_D_ATOMICUS_LIBERA	= 68
+EXS_IFACE_D_CLAUSTRUM		= 69
+EXS_IFACE_D_CLAUSTRUM_CREA	= 70
+EXS_IFACE_D_CLAUSTRUM_CLAVIS	= 71
+EXS_IFACE_D_CLAUSTRUM_APERI	= 72
+EXS_IFACE_D_CLAUSTRUM_OBSERA	= 73
+EXS_IFACE_D_CLAUSTRUM_RESERA	= 74
+EXS_IFACE_D_CLAUSTRUM_LIBERA	= 75
+EXS_IFACE_D_SIGNUM		= 76
+EXS_IFACE_D_SIGNUM_CREA		= 77
+EXS_IFACE_D_SIGNUM_CLAVIS	= 78
+EXS_IFACE_D_SIGNUM_APERI	= 79
+EXS_IFACE_D_SIGNUM_SIGNA	= 80
+EXS_IFACE_D_SIGNUM_HAURI	= 81
+EXS_IFACE_D_SIGNUM_CLAUDE	= 82
+EXS_IFACE_D_REACTOR		= 83
+EXS_IFACE_D_REACTOR_CREA	= 84
+EXS_IFACE_D_REACTOR_INSCRIBE	= 85
+EXS_IFACE_D_REACTOR_EXIME	= 86
+EXS_IFACE_D_REACTOR_EXPECTA	= 87
+EXS_IFACE_D_REACTOR_CLAUDE	= 88
+EXS_IFACE_DECL_COUNT		= 89
 
 if defined EXS_IFACE_EMIT_DECLS
 
@@ -736,6 +778,192 @@ exsrt_iface_nomina:
   .sym_recipe_ex	= $ - exsrt_iface_nomina
 	db 'exsrt_datagramma_recipe_ex'
   .sym_recipe_ex_len	= $ - exsrt_iface_nomina - .sym_recipe_ex
+
+  ; ---- ADR 0027 Filum names & runtime symbols ----
+  .filum		= $ - exsrt_iface_nomina
+	db 'filum'
+  .filum_len		= $ - exsrt_iface_nomina - .filum
+  .Operarius		= $ - exsrt_iface_nomina
+	db 'Operarius'
+  .Operarius_len	= $ - exsrt_iface_nomina - .Operarius
+  .parere		= $ - exsrt_iface_nomina
+	db 'parere'
+  .parere_len		= $ - exsrt_iface_nomina - .parere
+  .iunge		= $ - exsrt_iface_nomina
+	db 'iunge'
+  .iunge_len		= $ - exsrt_iface_nomina - .iunge
+  .Atomicus		= $ - exsrt_iface_nomina
+	db 'Atomicus'
+  .Atomicus_len		= $ - exsrt_iface_nomina - .Atomicus
+  .crea_atomicum	= $ - exsrt_iface_nomina
+	db 'crea_atomicum'
+  .crea_atomicum_len	= $ - exsrt_iface_nomina - .crea_atomicum
+  .clavis_atomici	= $ - exsrt_iface_nomina
+	db 'clavis_atomici'
+  .clavis_atomici_len	= $ - exsrt_iface_nomina - .clavis_atomici
+  .aperi_atomicum	= $ - exsrt_iface_nomina
+	db 'aperi_atomicum'
+  .aperi_atomicum_len	= $ - exsrt_iface_nomina - .aperi_atomicum
+  .lege_atomicum	= $ - exsrt_iface_nomina
+	db 'lege_atomicum'
+  .lege_atomicum_len	= $ - exsrt_iface_nomina - .lege_atomicum
+  .pone_atomicum	= $ - exsrt_iface_nomina
+	db 'pone_atomicum'
+  .pone_atomicum_len	= $ - exsrt_iface_nomina - .pone_atomicum
+  .adde_atomicum	= $ - exsrt_iface_nomina
+	db 'adde_atomicum'
+  .adde_atomicum_len	= $ - exsrt_iface_nomina - .adde_atomicum
+  .commuta_atomicum	= $ - exsrt_iface_nomina
+	db 'commuta_atomicum'
+  .commuta_atomicum_len	= $ - exsrt_iface_nomina - .commuta_atomicum
+  .libera_atomicum	= $ - exsrt_iface_nomina
+	db 'libera_atomicum'
+  .libera_atomicum_len	= $ - exsrt_iface_nomina - .libera_atomicum
+  .Claustrum		= $ - exsrt_iface_nomina
+	db 'Claustrum'
+  .Claustrum_len	= $ - exsrt_iface_nomina - .Claustrum
+  .crea_claustrum	= $ - exsrt_iface_nomina
+	db 'crea_claustrum'
+  .crea_claustrum_len	= $ - exsrt_iface_nomina - .crea_claustrum
+  .clavis_claustri	= $ - exsrt_iface_nomina
+	db 'clavis_claustri'
+  .clavis_claustri_len	= $ - exsrt_iface_nomina - .clavis_claustri
+  .aperi_claustrum	= $ - exsrt_iface_nomina
+	db 'aperi_claustrum'
+  .aperi_claustrum_len	= $ - exsrt_iface_nomina - .aperi_claustrum
+  .obsera		= $ - exsrt_iface_nomina
+	db 'obsera'
+  .obsera_len		= $ - exsrt_iface_nomina - .obsera
+  .resera		= $ - exsrt_iface_nomina
+	db 'resera'
+  .resera_len		= $ - exsrt_iface_nomina - .resera
+  .libera_claustrum	= $ - exsrt_iface_nomina
+	db 'libera_claustrum'
+  .libera_claustrum_len	= $ - exsrt_iface_nomina - .libera_claustrum
+  .Signum		= $ - exsrt_iface_nomina
+	db 'Signum'
+  .Signum_len		= $ - exsrt_iface_nomina - .Signum
+  .crea_signum		= $ - exsrt_iface_nomina
+	db 'crea_signum'
+  .crea_signum_len	= $ - exsrt_iface_nomina - .crea_signum
+  .clavis_signi		= $ - exsrt_iface_nomina
+	db 'clavis_signi'
+  .clavis_signi_len	= $ - exsrt_iface_nomina - .clavis_signi
+  .aperi_signum		= $ - exsrt_iface_nomina
+	db 'aperi_signum'
+  .aperi_signum_len	= $ - exsrt_iface_nomina - .aperi_signum
+  .signa		= $ - exsrt_iface_nomina
+	db 'signa'
+  .signa_len		= $ - exsrt_iface_nomina - .signa
+  .hauri		= $ - exsrt_iface_nomina
+	db 'hauri'
+  .hauri_len		= $ - exsrt_iface_nomina - .hauri
+  .claude_signum	= $ - exsrt_iface_nomina
+	db 'claude_signum'
+  .claude_signum_len	= $ - exsrt_iface_nomina - .claude_signum
+  .Reactor		= $ - exsrt_iface_nomina
+	db 'Reactor'
+  .Reactor_len		= $ - exsrt_iface_nomina - .Reactor
+  .crea_reactorem	= $ - exsrt_iface_nomina
+	db 'crea_reactorem'
+  .crea_reactorem_len	= $ - exsrt_iface_nomina - .crea_reactorem
+  .inscribe_signum	= $ - exsrt_iface_nomina
+	db 'inscribe_signum'
+  .inscribe_signum_len	= $ - exsrt_iface_nomina - .inscribe_signum
+  .exime_signum		= $ - exsrt_iface_nomina
+	db 'exime_signum'
+  .exime_signum_len	= $ - exsrt_iface_nomina - .exime_signum
+  .expecta		= $ - exsrt_iface_nomina
+	db 'expecta'
+  .expecta_len		= $ - exsrt_iface_nomina - .expecta
+  .claude_reactorem	= $ - exsrt_iface_nomina
+	db 'claude_reactorem'
+  .claude_reactorem_len	= $ - exsrt_iface_nomina - .claude_reactorem
+
+  .sym_mundus_filum	= $ - exsrt_iface_nomina
+	db 'exsrt_mundus_filum'
+  .sym_mundus_filum_len	= $ - exsrt_iface_nomina - .sym_mundus_filum
+  .sym_operarius_parere	= $ - exsrt_iface_nomina
+	db 'exsrt_operarius_parere'
+  .sym_operarius_parere_len = $ - exsrt_iface_nomina - .sym_operarius_parere
+  .sym_operarius_iunge	= $ - exsrt_iface_nomina
+	db 'exsrt_operarius_iunge'
+  .sym_operarius_iunge_len = $ - exsrt_iface_nomina - .sym_operarius_iunge
+  .sym_atomicus_crea	= $ - exsrt_iface_nomina
+	db 'exsrt_atomicus_crea'
+  .sym_atomicus_crea_len = $ - exsrt_iface_nomina - .sym_atomicus_crea
+  .sym_atomicus_clavis	= $ - exsrt_iface_nomina
+	db 'exsrt_atomicus_clavis'
+  .sym_atomicus_clavis_len = $ - exsrt_iface_nomina - .sym_atomicus_clavis
+  .sym_atomicus_aperi	= $ - exsrt_iface_nomina
+	db 'exsrt_atomicus_aperi'
+  .sym_atomicus_aperi_len = $ - exsrt_iface_nomina - .sym_atomicus_aperi
+  .sym_atomicus_lege	= $ - exsrt_iface_nomina
+	db 'exsrt_atomicus_lege'
+  .sym_atomicus_lege_len = $ - exsrt_iface_nomina - .sym_atomicus_lege
+  .sym_atomicus_pone	= $ - exsrt_iface_nomina
+	db 'exsrt_atomicus_pone'
+  .sym_atomicus_pone_len = $ - exsrt_iface_nomina - .sym_atomicus_pone
+  .sym_atomicus_adde	= $ - exsrt_iface_nomina
+	db 'exsrt_atomicus_adde'
+  .sym_atomicus_adde_len = $ - exsrt_iface_nomina - .sym_atomicus_adde
+  .sym_atomicus_commuta	= $ - exsrt_iface_nomina
+	db 'exsrt_atomicus_commuta'
+  .sym_atomicus_commuta_len = $ - exsrt_iface_nomina - .sym_atomicus_commuta
+  .sym_atomicus_libera	= $ - exsrt_iface_nomina
+	db 'exsrt_atomicus_libera'
+  .sym_atomicus_libera_len = $ - exsrt_iface_nomina - .sym_atomicus_libera
+  .sym_claustrum_crea	= $ - exsrt_iface_nomina
+	db 'exsrt_claustrum_crea'
+  .sym_claustrum_crea_len = $ - exsrt_iface_nomina - .sym_claustrum_crea
+  .sym_claustrum_clavis	= $ - exsrt_iface_nomina
+	db 'exsrt_claustrum_clavis'
+  .sym_claustrum_clavis_len = $ - exsrt_iface_nomina - .sym_claustrum_clavis
+  .sym_claustrum_aperi	= $ - exsrt_iface_nomina
+	db 'exsrt_claustrum_aperi'
+  .sym_claustrum_aperi_len = $ - exsrt_iface_nomina - .sym_claustrum_aperi
+  .sym_claustrum_obsera	= $ - exsrt_iface_nomina
+	db 'exsrt_claustrum_obsera'
+  .sym_claustrum_obsera_len = $ - exsrt_iface_nomina - .sym_claustrum_obsera
+  .sym_claustrum_resera	= $ - exsrt_iface_nomina
+	db 'exsrt_claustrum_resera'
+  .sym_claustrum_resera_len = $ - exsrt_iface_nomina - .sym_claustrum_resera
+  .sym_claustrum_libera	= $ - exsrt_iface_nomina
+	db 'exsrt_claustrum_libera'
+  .sym_claustrum_libera_len = $ - exsrt_iface_nomina - .sym_claustrum_libera
+  .sym_signum_crea	= $ - exsrt_iface_nomina
+	db 'exsrt_signum_crea'
+  .sym_signum_crea_len	= $ - exsrt_iface_nomina - .sym_signum_crea
+  .sym_signum_clavis	= $ - exsrt_iface_nomina
+	db 'exsrt_signum_clavis'
+  .sym_signum_clavis_len = $ - exsrt_iface_nomina - .sym_signum_clavis
+  .sym_signum_aperi	= $ - exsrt_iface_nomina
+	db 'exsrt_signum_aperi'
+  .sym_signum_aperi_len	= $ - exsrt_iface_nomina - .sym_signum_aperi
+  .sym_signum_signa	= $ - exsrt_iface_nomina
+	db 'exsrt_signum_signa'
+  .sym_signum_signa_len	= $ - exsrt_iface_nomina - .sym_signum_signa
+  .sym_signum_hauri	= $ - exsrt_iface_nomina
+	db 'exsrt_signum_hauri'
+  .sym_signum_hauri_len	= $ - exsrt_iface_nomina - .sym_signum_hauri
+  .sym_signum_claude	= $ - exsrt_iface_nomina
+	db 'exsrt_signum_claude'
+  .sym_signum_claude_len = $ - exsrt_iface_nomina - .sym_signum_claude
+  .sym_reactor_crea	= $ - exsrt_iface_nomina
+	db 'exsrt_reactor_crea'
+  .sym_reactor_crea_len	= $ - exsrt_iface_nomina - .sym_reactor_crea
+  .sym_reactor_inscribe	= $ - exsrt_iface_nomina
+	db 'exsrt_reactor_inscribe'
+  .sym_reactor_inscribe_len = $ - exsrt_iface_nomina - .sym_reactor_inscribe
+  .sym_reactor_exime	= $ - exsrt_iface_nomina
+	db 'exsrt_reactor_exime'
+  .sym_reactor_exime_len = $ - exsrt_iface_nomina - .sym_reactor_exime
+  .sym_reactor_expecta	= $ - exsrt_iface_nomina
+	db 'exsrt_reactor_expecta'
+  .sym_reactor_expecta_len = $ - exsrt_iface_nomina - .sym_reactor_expecta
+  .sym_reactor_claude	= $ - exsrt_iface_nomina
+	db 'exsrt_reactor_claude'
+  .sym_reactor_claude_len = $ - exsrt_iface_nomina - .sym_reactor_claude
 EXS_IFACE_NOMINA_LEN = $ - exsrt_iface_nomina
 
 ; ---- signature pool ---------------------------------------------------------
@@ -835,6 +1063,35 @@ exsrt_iface_signa:
   .rete_buf_addr	= $ - exsrt_iface_signa			; mitte_ad
 	db 6, EXS_IFACE_T_VOID, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR, EXS_IFACE_T_U64, EXS_IFACE_T_U32, EXS_IFACE_T_U16
 								; (ret u buf len ip portus) -> void
+
+  ; ---- ADR 0027 Filum IR signatures ----
+  .filum_ptr_ptr	= $ - exsrt_iface_signa
+	db 1, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR					; (ptr) -> ptr
+  .filum_parere		= $ - exsrt_iface_signa
+	db 4, EXS_IFACE_T_VOID, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR, EXS_IFACE_T_U64
+										; (ret, f, fn, arg) -> void
+  .filum_ret_ptr	= $ - exsrt_iface_signa
+	db 2, EXS_IFACE_T_VOID, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR		; (ret, recv/f) -> void
+  .filum_ret_ptr_u64	= $ - exsrt_iface_signa
+	db 3, EXS_IFACE_T_VOID, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR, EXS_IFACE_T_U64
+										; (ret, f/s, u64) -> void
+  .filum_ptr_u64	= $ - exsrt_iface_signa
+	db 1, EXS_IFACE_T_U64, EXS_IFACE_T_PTR					; (ptr) -> u64
+  .filum_ptr_u64_void	= $ - exsrt_iface_signa
+	db 2, EXS_IFACE_T_VOID, EXS_IFACE_T_PTR, EXS_IFACE_T_U64		; (ptr, u64) -> void
+  .filum_ptr_u64_u64	= $ - exsrt_iface_signa
+	db 2, EXS_IFACE_T_U64, EXS_IFACE_T_PTR, EXS_IFACE_T_U64			; (ptr, u64) -> u64
+  .filum_ptr_u64_u64_u64 = $ - exsrt_iface_signa
+	db 3, EXS_IFACE_T_U64, EXS_IFACE_T_PTR, EXS_IFACE_T_U64, EXS_IFACE_T_U64 ; (ptr, u64, u64) -> u64
+  .filum_ptr_void	= $ - exsrt_iface_signa
+	db 1, EXS_IFACE_T_VOID, EXS_IFACE_T_PTR					; (ptr) -> void
+  .filum_ret_ptr_ptr_u64 = $ - exsrt_iface_signa
+	db 4, EXS_IFACE_T_VOID, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR, EXS_IFACE_T_U64
+										; (ret, r, s, tag) -> void
+  .filum_ret_ptr_ptr	= $ - exsrt_iface_signa
+	db 3, EXS_IFACE_T_VOID, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR ; (ret, r, s) -> void
+  .filum_ret_ptr_i32	= $ - exsrt_iface_signa
+	db 3, EXS_IFACE_T_VOID, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR, EXS_IFACE_T_I32 ; (ret, r, ms) -> void
 EXS_IFACE_SIGNA_LEN = $ - exsrt_iface_signa
 
 ; ---- the declarations -------------------------------------------------------
@@ -1433,6 +1690,305 @@ exsrt_iface_decls:
 	dd exsrt_iface_signa.rete_unary
 	dd 0, 0
 
+
+
+; ---- ADR 0027: Filum (rows 56..88) ----------------------------------------
+; 56: functio filum(m: Mundus) -> Filum
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
+	db EXS_IFACE_CAP_FILUM, 0
+	dd exsrt_iface_nomina.filum, exsrt_iface_nomina.filum_len
+	dd exsrt_iface_nomina.sym_mundus_filum, exsrt_iface_nomina.sym_mundus_filum_len
+	dd EXS_IFACE_NULLUS
+	dd exsrt_iface_signa.filum_ptr_ptr
+	dd 0, 0
+
+; 57: structura Operarius
+	db EXS_IFACE_K_STRUCT, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_CAPBEARING
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.Operarius, exsrt_iface_nomina.Operarius_len
+	dd 0, 0
+	dd EXS_IFACE_NULLUS
+	dd EXS_IFACE_NULLUS
+	dd EXS_IFACE_FILUM_HANDLE_SIZE, EXS_IFACE_FILUM_HANDLE_ALIGN
+
+; 58: functio parere(f: Filum, opifex: functio(Filum, u64) -> u64, arg: u64) -> eventus<Operarius, erratum>
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_ASSOCIATA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.parere, exsrt_iface_nomina.parere_len
+	dd exsrt_iface_nomina.sym_operarius_parere, exsrt_iface_nomina.sym_operarius_parere_len
+	dd EXS_IFACE_D_OPERARIUS
+	dd exsrt_iface_signa.filum_parere
+	dd 0, 0
+
+; 59: functio iunge(o: Operarius) -> eventus<u64, erratum>
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.iunge, exsrt_iface_nomina.iunge_len
+	dd exsrt_iface_nomina.sym_operarius_iunge, exsrt_iface_nomina.sym_operarius_iunge_len
+	dd EXS_IFACE_D_OPERARIUS
+	dd exsrt_iface_signa.filum_ret_ptr
+	dd 0, 0
+
+; 60: structura Atomicus
+	db EXS_IFACE_K_STRUCT, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_CAPBEARING
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.Atomicus, exsrt_iface_nomina.Atomicus_len
+	dd 0, 0
+	dd EXS_IFACE_NULLUS
+	dd EXS_IFACE_NULLUS
+	dd EXS_IFACE_FILUM_HANDLE_SIZE, EXS_IFACE_FILUM_HANDLE_ALIGN
+
+; 61: functio crea_atomicum(f: Filum, init: u64) -> eventus<Atomicus, erratum>
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_ASSOCIATA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.crea_atomicum, exsrt_iface_nomina.crea_atomicum_len
+	dd exsrt_iface_nomina.sym_atomicus_crea, exsrt_iface_nomina.sym_atomicus_crea_len
+	dd EXS_IFACE_D_ATOMICUS
+	dd exsrt_iface_signa.filum_ret_ptr_u64
+	dd 0, 0
+
+; 62: functio clavis_atomici(a: Atomicus) -> u64
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.clavis_atomici, exsrt_iface_nomina.clavis_atomici_len
+	dd exsrt_iface_nomina.sym_atomicus_clavis, exsrt_iface_nomina.sym_atomicus_clavis_len
+	dd EXS_IFACE_D_ATOMICUS
+	dd exsrt_iface_signa.filum_ptr_u64
+	dd 0, 0
+
+; 63: functio aperi_atomicum(f: Filum, k: u64) -> eventus<Atomicus, erratum>
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_ASSOCIATA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.aperi_atomicum, exsrt_iface_nomina.aperi_atomicum_len
+	dd exsrt_iface_nomina.sym_atomicus_aperi, exsrt_iface_nomina.sym_atomicus_aperi_len
+	dd EXS_IFACE_D_ATOMICUS
+	dd exsrt_iface_signa.filum_ret_ptr_u64
+	dd 0, 0
+
+; 64: functio lege_atomicum(a: Atomicus) -> u64
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.lege_atomicum, exsrt_iface_nomina.lege_atomicum_len
+	dd exsrt_iface_nomina.sym_atomicus_lege, exsrt_iface_nomina.sym_atomicus_lege_len
+	dd EXS_IFACE_D_ATOMICUS
+	dd exsrt_iface_signa.filum_ptr_u64
+	dd 0, 0
+
+; 65: functio pone_atomicum(a: Atomicus, v: u64) -> unit
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.pone_atomicum, exsrt_iface_nomina.pone_atomicum_len
+	dd exsrt_iface_nomina.sym_atomicus_pone, exsrt_iface_nomina.sym_atomicus_pone_len
+	dd EXS_IFACE_D_ATOMICUS
+	dd exsrt_iface_signa.filum_ptr_u64_void
+	dd 0, 0
+
+; 66: functio adde_atomicum(a: Atomicus, d: u64) -> u64
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.adde_atomicum, exsrt_iface_nomina.adde_atomicum_len
+	dd exsrt_iface_nomina.sym_atomicus_adde, exsrt_iface_nomina.sym_atomicus_adde_len
+	dd EXS_IFACE_D_ATOMICUS
+	dd exsrt_iface_signa.filum_ptr_u64_u64
+	dd 0, 0
+
+; 67: functio commuta_atomicum(a: Atomicus, exspectatum: u64, novum: u64) -> u64
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.commuta_atomicum, exsrt_iface_nomina.commuta_atomicum_len
+	dd exsrt_iface_nomina.sym_atomicus_commuta, exsrt_iface_nomina.sym_atomicus_commuta_len
+	dd EXS_IFACE_D_ATOMICUS
+	dd exsrt_iface_signa.filum_ptr_u64_u64_u64
+	dd 0, 0
+
+; 68: functio libera_atomicum(a: Atomicus) -> unit
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.libera_atomicum, exsrt_iface_nomina.libera_atomicum_len
+	dd exsrt_iface_nomina.sym_atomicus_libera, exsrt_iface_nomina.sym_atomicus_libera_len
+	dd EXS_IFACE_D_ATOMICUS
+	dd exsrt_iface_signa.filum_ptr_void
+	dd 0, 0
+
+; 69: structura Claustrum
+	db EXS_IFACE_K_STRUCT, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_CAPBEARING
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.Claustrum, exsrt_iface_nomina.Claustrum_len
+	dd 0, 0
+	dd EXS_IFACE_NULLUS
+	dd EXS_IFACE_NULLUS
+	dd EXS_IFACE_FILUM_HANDLE_SIZE, EXS_IFACE_FILUM_HANDLE_ALIGN
+
+; 70: functio crea_claustrum(f: Filum) -> eventus<Claustrum, erratum>
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_ASSOCIATA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.crea_claustrum, exsrt_iface_nomina.crea_claustrum_len
+	dd exsrt_iface_nomina.sym_claustrum_crea, exsrt_iface_nomina.sym_claustrum_crea_len
+	dd EXS_IFACE_D_CLAUSTRUM
+	dd exsrt_iface_signa.filum_ret_ptr
+	dd 0, 0
+
+; 71: functio clavis_claustri(c: Claustrum) -> u64
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.clavis_claustri, exsrt_iface_nomina.clavis_claustri_len
+	dd exsrt_iface_nomina.sym_claustrum_clavis, exsrt_iface_nomina.sym_claustrum_clavis_len
+	dd EXS_IFACE_D_CLAUSTRUM
+	dd exsrt_iface_signa.filum_ptr_u64
+	dd 0, 0
+
+; 72: functio aperi_claustrum(f: Filum, k: u64) -> eventus<Claustrum, erratum>
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_ASSOCIATA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.aperi_claustrum, exsrt_iface_nomina.aperi_claustrum_len
+	dd exsrt_iface_nomina.sym_claustrum_aperi, exsrt_iface_nomina.sym_claustrum_aperi_len
+	dd EXS_IFACE_D_CLAUSTRUM
+	dd exsrt_iface_signa.filum_ret_ptr_u64
+	dd 0, 0
+
+; 73: functio obsera(c: Claustrum) -> unit
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.obsera, exsrt_iface_nomina.obsera_len
+	dd exsrt_iface_nomina.sym_claustrum_obsera, exsrt_iface_nomina.sym_claustrum_obsera_len
+	dd EXS_IFACE_D_CLAUSTRUM
+	dd exsrt_iface_signa.filum_ptr_void
+	dd 0, 0
+
+; 74: functio resera(c: Claustrum) -> unit
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.resera, exsrt_iface_nomina.resera_len
+	dd exsrt_iface_nomina.sym_claustrum_resera, exsrt_iface_nomina.sym_claustrum_resera_len
+	dd EXS_IFACE_D_CLAUSTRUM
+	dd exsrt_iface_signa.filum_ptr_void
+	dd 0, 0
+
+; 75: functio libera_claustrum(c: Claustrum) -> unit
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.libera_claustrum, exsrt_iface_nomina.libera_claustrum_len
+	dd exsrt_iface_nomina.sym_claustrum_libera, exsrt_iface_nomina.sym_claustrum_libera_len
+	dd EXS_IFACE_D_CLAUSTRUM
+	dd exsrt_iface_signa.filum_ptr_void
+	dd 0, 0
+
+; 76: structura Signum
+	db EXS_IFACE_K_STRUCT, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_CAPBEARING
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.Signum, exsrt_iface_nomina.Signum_len
+	dd 0, 0
+	dd EXS_IFACE_NULLUS
+	dd EXS_IFACE_NULLUS
+	dd EXS_IFACE_FILUM_HANDLE_SIZE, EXS_IFACE_FILUM_HANDLE_ALIGN
+
+; 77: functio crea_signum(f: Filum) -> eventus<Signum, erratum>
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_ASSOCIATA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.crea_signum, exsrt_iface_nomina.crea_signum_len
+	dd exsrt_iface_nomina.sym_signum_crea, exsrt_iface_nomina.sym_signum_crea_len
+	dd EXS_IFACE_D_SIGNUM
+	dd exsrt_iface_signa.filum_ret_ptr
+	dd 0, 0
+
+; 78: functio clavis_signi(s: Signum) -> u64
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.clavis_signi, exsrt_iface_nomina.clavis_signi_len
+	dd exsrt_iface_nomina.sym_signum_clavis, exsrt_iface_nomina.sym_signum_clavis_len
+	dd EXS_IFACE_D_SIGNUM
+	dd exsrt_iface_signa.filum_ptr_u64
+	dd 0, 0
+
+; 79: functio aperi_signum(f: Filum, k: u64) -> eventus<Signum, erratum>
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_ASSOCIATA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.aperi_signum, exsrt_iface_nomina.aperi_signum_len
+	dd exsrt_iface_nomina.sym_signum_aperi, exsrt_iface_nomina.sym_signum_aperi_len
+	dd EXS_IFACE_D_SIGNUM
+	dd exsrt_iface_signa.filum_ret_ptr_u64
+	dd 0, 0
+
+; 80: functio signa(s: Signum, v: u64) -> eventus<u64, erratum>
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.signa, exsrt_iface_nomina.signa_len
+	dd exsrt_iface_nomina.sym_signum_signa, exsrt_iface_nomina.sym_signum_signa_len
+	dd EXS_IFACE_D_SIGNUM
+	dd exsrt_iface_signa.filum_ret_ptr_u64
+	dd 0, 0
+
+; 81: functio hauri(s: Signum) -> eventus<u64, erratum>
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.hauri, exsrt_iface_nomina.hauri_len
+	dd exsrt_iface_nomina.sym_signum_hauri, exsrt_iface_nomina.sym_signum_hauri_len
+	dd EXS_IFACE_D_SIGNUM
+	dd exsrt_iface_signa.filum_ret_ptr
+	dd 0, 0
+
+; 82: functio claude_signum(s: Signum) -> unit
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.claude_signum, exsrt_iface_nomina.claude_signum_len
+	dd exsrt_iface_nomina.sym_signum_claude, exsrt_iface_nomina.sym_signum_claude_len
+	dd EXS_IFACE_D_SIGNUM
+	dd exsrt_iface_signa.filum_ptr_void
+	dd 0, 0
+
+; 83: structura Reactor
+	db EXS_IFACE_K_STRUCT, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_CAPBEARING
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.Reactor, exsrt_iface_nomina.Reactor_len
+	dd 0, 0
+	dd EXS_IFACE_NULLUS
+	dd EXS_IFACE_NULLUS
+	dd EXS_IFACE_FILUM_HANDLE_SIZE, EXS_IFACE_FILUM_HANDLE_ALIGN
+
+; 84: functio crea_reactorem(f: Filum) -> eventus<Reactor, erratum>
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_ASSOCIATA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.crea_reactorem, exsrt_iface_nomina.crea_reactorem_len
+	dd exsrt_iface_nomina.sym_reactor_crea, exsrt_iface_nomina.sym_reactor_crea_len
+	dd EXS_IFACE_D_REACTOR
+	dd exsrt_iface_signa.filum_ret_ptr
+	dd 0, 0
+
+; 85: functio inscribe_signum(r: Reactor, s: Signum, tag: u64) -> eventus<u64, erratum>
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.inscribe_signum, exsrt_iface_nomina.inscribe_signum_len
+	dd exsrt_iface_nomina.sym_reactor_inscribe, exsrt_iface_nomina.sym_reactor_inscribe_len
+	dd EXS_IFACE_D_REACTOR
+	dd exsrt_iface_signa.filum_ret_ptr_ptr_u64
+	dd 0, 0
+
+; 86: functio exime_signum(r: Reactor, s: Signum) -> eventus<u64, erratum>
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.exime_signum, exsrt_iface_nomina.exime_signum_len
+	dd exsrt_iface_nomina.sym_reactor_exime, exsrt_iface_nomina.sym_reactor_exime_len
+	dd EXS_IFACE_D_REACTOR
+	dd exsrt_iface_signa.filum_ret_ptr_ptr
+	dd 0, 0
+
+; 87: functio expecta(r: Reactor, timeout_ms: i32) -> eventus<u64, erratum>
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.expecta, exsrt_iface_nomina.expecta_len
+	dd exsrt_iface_nomina.sym_reactor_expecta, exsrt_iface_nomina.sym_reactor_expecta_len
+	dd EXS_IFACE_D_REACTOR
+	dd exsrt_iface_signa.filum_ret_ptr_i32
+	dd 0, 0
+
+; 88: functio claude_reactorem(r: Reactor) -> unit
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.claude_reactorem, exsrt_iface_nomina.claude_reactorem_len
+	dd exsrt_iface_nomina.sym_reactor_claude, exsrt_iface_nomina.sym_reactor_claude_len
+	dd EXS_IFACE_D_REACTOR
+	dd exsrt_iface_signa.filum_ptr_void
+	dd 0, 0
 
 assert $ - exsrt_iface_decls = EXS_IFACE_DECL_COUNT * EXS_IFACE_DECL_SIZE
 

@@ -51,6 +51,10 @@
 #include <stdint.h>
 #include <stddef.h>
 #include <unistd.h>
+#include <pthread.h>
+#include <stdatomic.h>
+#include <sys/epoll.h>
+#include <sys/eventfd.h>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <sys/syscall.h>
@@ -826,3 +830,551 @@ int main(void)
 #endif
     return (int)(exs_initium(g_mundus) & 0xFFu);
 }
+
+/* ============================================================================
+ * ADR 0027 -- Filum threading, atomics, mutex, and epoll/eventfd2 reactor
+ * ============================================================================ */
+
+typedef struct {
+    unsigned char *f;
+    uint64_t       id;
+} ExsFilumHandle;
+_Static_assert(sizeof(ExsFilumHandle) == 16, "shim: Filum handle size");
+
+static unsigned char g_filum[8] = { 'F','I','L','U','M',0,0,1 };
+
+static void exs_filum_ev_handle(unsigned char *ret, unsigned char *f, uint64_t id)
+{
+    ExsFilumHandle h;
+    h.f = f;
+    h.id = id;
+    ret[0] = 0;
+    memcpy(ret + 1, &h, sizeof h);
+}
+
+static void exs_filum_ev_u64(unsigned char *ret, uint64_t v)
+{
+    ret[0] = 0;
+    memcpy(ret + 1, &v, sizeof v);
+}
+
+unsigned char *exsrt_mundus_filum(unsigned char *m)
+{
+    (void)m;
+    return g_filum;
+}
+
+/* ---- Operarius (pthread) ---- */
+#define EXS_FILUM_MAX_THREADS 64
+typedef uint64_t (*ExsWorkerFn)(unsigned char *, uint64_t);
+
+typedef struct {
+    _Atomic uint64_t gs;   /* (gen << 32) | state; 0=FREE, 1=RUNNING, 2=JOINING */
+    pthread_t        pt;
+    ExsWorkerFn      fn;
+    unsigned char   *f;
+    uint64_t         arg;
+    uint64_t         res;
+} ExsThreadSlot;
+
+static ExsThreadSlot g_filum_threads[EXS_FILUM_MAX_THREADS];
+
+static void *exs_thread_trampoline(void *p)
+{
+    ExsThreadSlot *s = (ExsThreadSlot *)p;
+    s->res = s->fn(s->f, s->arg);
+    return NULL;
+}
+
+void exsrt_operarius_parere(unsigned char *ret, unsigned char *f,
+                            unsigned char *fn_ptr, uint64_t arg)
+{
+    ExsWorkerFn fn = (ExsWorkerFn)(uintptr_t)fn_ptr;
+    if (!fn) { exs_adversum(ret, EINVAL); return; }
+    for (uint32_t i = 0; i < EXS_FILUM_MAX_THREADS; i++) {
+        uint64_t cur = atomic_load_explicit(&g_filum_threads[i].gs, memory_order_acquire);
+        if ((cur & 0xFFFFFFFFu) != 0) continue;
+        uint32_t gen = (uint32_t)(cur >> 32) + 1u;
+        if (gen == 0) gen = 1u;
+        uint64_t next = ((uint64_t)gen << 32) | 1u;
+        if (!atomic_compare_exchange_strong_explicit(
+                &g_filum_threads[i].gs, &cur, next,
+                memory_order_acq_rel, memory_order_acquire))
+            continue;
+        g_filum_threads[i].fn = fn;
+        g_filum_threads[i].f = f;
+        g_filum_threads[i].arg = arg;
+        g_filum_threads[i].res = 0;
+        int rc = pthread_create(&g_filum_threads[i].pt, NULL,
+                                exs_thread_trampoline, &g_filum_threads[i]);
+        if (rc != 0) {
+            atomic_store_explicit(&g_filum_threads[i].gs, ((uint64_t)gen << 32),
+                                  memory_order_release);
+            exs_adversum(ret, rc);
+            return;
+        }
+        uint64_t handle = ((uint64_t)gen << 32) | (uint64_t)(i + 1u);
+        exs_filum_ev_handle(ret, f, handle);
+        return;
+    }
+    exs_adversum(ret, ENOMEM);
+}
+
+void exsrt_operarius_iunge(unsigned char *ret, unsigned char *op)
+{
+    ExsFilumHandle h;
+    memcpy(&h, op, sizeof h);
+    uint32_t idx1 = (uint32_t)(h.id & 0xFFFFFFFFu);
+    uint32_t gen = (uint32_t)(h.id >> 32);
+    if (gen == 0 || idx1 == 0 || idx1 > EXS_FILUM_MAX_THREADS) {
+        exs_adversum(ret, EINVAL);
+        return;
+    }
+    ExsThreadSlot *s = &g_filum_threads[idx1 - 1u];
+    uint64_t expected = ((uint64_t)gen << 32) | 1u;
+    uint64_t joining = ((uint64_t)gen << 32) | 2u;
+    if (!atomic_compare_exchange_strong_explicit(
+            &s->gs, &expected, joining,
+            memory_order_acq_rel, memory_order_acquire)) {
+        exs_adversum(ret, EINVAL);
+        return;
+    }
+    pthread_join(s->pt, NULL);
+    uint64_t res = s->res;
+    uint32_t ngen = gen + 1u;
+    if (ngen == 0) ngen = 1u;
+    atomic_store_explicit(&s->gs, ((uint64_t)ngen << 32), memory_order_release);
+    exs_filum_ev_u64(ret, res);
+}
+
+/* ---- Atomicus (stdatomic.h) ---- */
+#define EXS_FILUM_MAX_ATOMICS 64
+typedef struct {
+    _Atomic uint64_t gs;   /* (gen << 32) | state; 0=FREE, 1=LIVE, 2=CLOSING */
+    _Atomic uint64_t val;
+} ExsAtomicSlot;
+
+static ExsAtomicSlot g_filum_atomics[EXS_FILUM_MAX_ATOMICS];
+
+static ExsAtomicSlot *exs_atomic_slot(uint64_t id)
+{
+    uint32_t idx1 = (uint32_t)(id & 0xFFFFFFFFu);
+    uint32_t gen = (uint32_t)(id >> 32);
+    if (gen == 0 || idx1 == 0 || idx1 > EXS_FILUM_MAX_ATOMICS) return NULL;
+    ExsAtomicSlot *s = &g_filum_atomics[idx1 - 1u];
+    uint64_t cur = atomic_load_explicit(&s->gs, memory_order_acquire);
+    if (cur != (((uint64_t)gen << 32) | 1u)) return NULL;
+    return s;
+}
+
+void exsrt_atomicus_crea(unsigned char *ret, unsigned char *f, uint64_t init)
+{
+    for (uint32_t i = 0; i < EXS_FILUM_MAX_ATOMICS; i++) {
+        uint64_t cur = atomic_load_explicit(&g_filum_atomics[i].gs, memory_order_acquire);
+        if ((cur & 0xFFFFFFFFu) != 0) continue;
+        uint32_t gen = (uint32_t)(cur >> 32) + 1u;
+        if (gen == 0) gen = 1u;
+        uint64_t next = ((uint64_t)gen << 32) | 1u;
+        if (!atomic_compare_exchange_strong_explicit(
+                &g_filum_atomics[i].gs, &cur, next,
+                memory_order_acq_rel, memory_order_acquire))
+            continue;
+        atomic_store_explicit(&g_filum_atomics[i].val, init, memory_order_seq_cst);
+        exs_filum_ev_handle(ret, f, ((uint64_t)gen << 32) | (uint64_t)(i + 1u));
+        return;
+    }
+    exs_adversum(ret, ENOMEM);
+}
+
+uint64_t exsrt_atomicus_clavis(unsigned char *ap)
+{
+    ExsFilumHandle h;
+    memcpy(&h, ap, sizeof h);
+    return h.id;
+}
+
+void exsrt_atomicus_aperi(unsigned char *ret, unsigned char *f, uint64_t k)
+{
+    if (!exs_atomic_slot(k)) { exs_adversum(ret, EINVAL); return; }
+    exs_filum_ev_handle(ret, f, k);
+}
+
+uint64_t exsrt_atomicus_lege(unsigned char *ap)
+{
+    ExsFilumHandle h;
+    memcpy(&h, ap, sizeof h);
+    ExsAtomicSlot *s = exs_atomic_slot(h.id);
+    if (!s) return 0;
+    return atomic_load_explicit(&s->val, memory_order_seq_cst);
+}
+
+void exsrt_atomicus_pone(unsigned char *ap, uint64_t v)
+{
+    ExsFilumHandle h;
+    memcpy(&h, ap, sizeof h);
+    ExsAtomicSlot *s = exs_atomic_slot(h.id);
+    if (!s) return;
+    atomic_store_explicit(&s->val, v, memory_order_seq_cst);
+}
+
+uint64_t exsrt_atomicus_adde(unsigned char *ap, uint64_t d)
+{
+    ExsFilumHandle h;
+    memcpy(&h, ap, sizeof h);
+    ExsAtomicSlot *s = exs_atomic_slot(h.id);
+    if (!s) return 0;
+    return atomic_fetch_add_explicit(&s->val, d, memory_order_seq_cst);
+}
+
+uint64_t exsrt_atomicus_commuta(unsigned char *ap, uint64_t expected, uint64_t desired)
+{
+    ExsFilumHandle h;
+    memcpy(&h, ap, sizeof h);
+    ExsAtomicSlot *s = exs_atomic_slot(h.id);
+    if (!s) return 0;
+    return atomic_compare_exchange_strong_explicit(
+        &s->val, &expected, desired, memory_order_seq_cst, memory_order_seq_cst) ? 1u : 0u;
+}
+
+void exsrt_atomicus_libera(unsigned char *ap)
+{
+    ExsFilumHandle h;
+    memcpy(&h, ap, sizeof h);
+    uint32_t idx1 = (uint32_t)(h.id & 0xFFFFFFFFu);
+    uint32_t gen = (uint32_t)(h.id >> 32);
+    if (gen == 0 || idx1 == 0 || idx1 > EXS_FILUM_MAX_ATOMICS) return;
+    ExsAtomicSlot *s = &g_filum_atomics[idx1 - 1u];
+    uint64_t expected = ((uint64_t)gen << 32) | 1u;
+    uint64_t closing = ((uint64_t)gen << 32) | 2u;
+    if (!atomic_compare_exchange_strong_explicit(
+            &s->gs, &expected, closing, memory_order_acq_rel, memory_order_acquire))
+        return;
+    uint32_t ngen = gen + 1u;
+    if (ngen == 0) ngen = 1u;
+    atomic_store_explicit(&s->gs, ((uint64_t)ngen << 32), memory_order_release);
+}
+
+/* ---- Claustrum (pthread_mutex_t for TSan clarity + parity) ---- */
+#define EXS_FILUM_MAX_CLAUSTRA 64
+typedef struct {
+    _Atomic uint64_t gs;
+    pthread_mutex_t  mtx;
+} ExsClaustrumSlot;
+
+static ExsClaustrumSlot g_filum_claustra[EXS_FILUM_MAX_CLAUSTRA];
+
+static ExsClaustrumSlot *exs_claustrum_slot(uint64_t id)
+{
+    uint32_t idx1 = (uint32_t)(id & 0xFFFFFFFFu);
+    uint32_t gen = (uint32_t)(id >> 32);
+    if (gen == 0 || idx1 == 0 || idx1 > EXS_FILUM_MAX_CLAUSTRA) return NULL;
+    ExsClaustrumSlot *s = &g_filum_claustra[idx1 - 1u];
+    uint64_t cur = atomic_load_explicit(&s->gs, memory_order_acquire);
+    if (cur != (((uint64_t)gen << 32) | 1u)) return NULL;
+    return s;
+}
+
+void exsrt_claustrum_crea(unsigned char *ret, unsigned char *f)
+{
+    for (uint32_t i = 0; i < EXS_FILUM_MAX_CLAUSTRA; i++) {
+        uint64_t cur = atomic_load_explicit(&g_filum_claustra[i].gs, memory_order_acquire);
+        if ((cur & 0xFFFFFFFFu) != 0) continue;
+        uint32_t gen = (uint32_t)(cur >> 32) + 1u;
+        if (gen == 0) gen = 1u;
+        uint64_t next = ((uint64_t)gen << 32) | 1u;
+        if (!atomic_compare_exchange_strong_explicit(
+                &g_filum_claustra[i].gs, &cur, next,
+                memory_order_acq_rel, memory_order_acquire))
+            continue;
+        pthread_mutex_init(&g_filum_claustra[i].mtx, NULL);
+        exs_filum_ev_handle(ret, f, ((uint64_t)gen << 32) | (uint64_t)(i + 1u));
+        return;
+    }
+    exs_adversum(ret, ENOMEM);
+}
+
+uint64_t exsrt_claustrum_clavis(unsigned char *cp)
+{
+    ExsFilumHandle h;
+    memcpy(&h, cp, sizeof h);
+    return h.id;
+}
+
+void exsrt_claustrum_aperi(unsigned char *ret, unsigned char *f, uint64_t k)
+{
+    if (!exs_claustrum_slot(k)) { exs_adversum(ret, EINVAL); return; }
+    exs_filum_ev_handle(ret, f, k);
+}
+
+void exsrt_claustrum_obsera(unsigned char *cp)
+{
+    ExsFilumHandle h;
+    memcpy(&h, cp, sizeof h);
+    ExsClaustrumSlot *s = exs_claustrum_slot(h.id);
+    if (!s) return;
+    pthread_mutex_lock(&s->mtx);
+}
+
+void exsrt_claustrum_resera(unsigned char *cp)
+{
+    ExsFilumHandle h;
+    memcpy(&h, cp, sizeof h);
+    ExsClaustrumSlot *s = exs_claustrum_slot(h.id);
+    if (!s) return;
+    pthread_mutex_unlock(&s->mtx);
+}
+
+void exsrt_claustrum_libera(unsigned char *cp)
+{
+    ExsFilumHandle h;
+    memcpy(&h, cp, sizeof h);
+    uint32_t idx1 = (uint32_t)(h.id & 0xFFFFFFFFu);
+    uint32_t gen = (uint32_t)(h.id >> 32);
+    if (gen == 0 || idx1 == 0 || idx1 > EXS_FILUM_MAX_CLAUSTRA) return;
+    ExsClaustrumSlot *s = &g_filum_claustra[idx1 - 1u];
+    uint64_t expected = ((uint64_t)gen << 32) | 1u;
+    uint64_t closing = ((uint64_t)gen << 32) | 2u;
+    if (!atomic_compare_exchange_strong_explicit(
+            &s->gs, &expected, closing, memory_order_acq_rel, memory_order_acquire))
+        return;
+    pthread_mutex_destroy(&s->mtx);
+    uint32_t ngen = gen + 1u;
+    if (ngen == 0) ngen = 1u;
+    atomic_store_explicit(&s->gs, ((uint64_t)ngen << 32), memory_order_release);
+}
+
+/* ---- Signum (eventfd2) ---- */
+#define EXS_FILUM_MAX_SIGNA 64
+typedef struct {
+    _Atomic uint64_t gs;
+    int              fd;
+} ExsSignumSlot;
+
+static ExsSignumSlot g_filum_signa[EXS_FILUM_MAX_SIGNA];
+
+static ExsSignumSlot *exs_signum_slot(uint64_t id)
+{
+    uint32_t idx1 = (uint32_t)(id & 0xFFFFFFFFu);
+    uint32_t gen = (uint32_t)(id >> 32);
+    if (gen == 0 || idx1 == 0 || idx1 > EXS_FILUM_MAX_SIGNA) return NULL;
+    ExsSignumSlot *s = &g_filum_signa[idx1 - 1u];
+    uint64_t cur = atomic_load_explicit(&s->gs, memory_order_acquire);
+    if (cur != (((uint64_t)gen << 32) | 1u)) return NULL;
+    return s;
+}
+
+void exsrt_signum_crea(unsigned char *ret, unsigned char *f)
+{
+    for (uint32_t i = 0; i < EXS_FILUM_MAX_SIGNA; i++) {
+        uint64_t cur = atomic_load_explicit(&g_filum_signa[i].gs, memory_order_acquire);
+        if ((cur & 0xFFFFFFFFu) != 0) continue;
+        uint32_t gen = (uint32_t)(cur >> 32) + 1u;
+        if (gen == 0) gen = 1u;
+        uint64_t next = ((uint64_t)gen << 32) | 1u;
+        if (!atomic_compare_exchange_strong_explicit(
+                &g_filum_signa[i].gs, &cur, next,
+                memory_order_acq_rel, memory_order_acquire))
+            continue;
+        int fd = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC);
+        if (fd < 0) {
+            int e = errno;
+            atomic_store_explicit(&g_filum_signa[i].gs, ((uint64_t)gen << 32),
+                                  memory_order_release);
+            exs_adversum(ret, e);
+            return;
+        }
+        g_filum_signa[i].fd = fd;
+        exs_filum_ev_handle(ret, f, ((uint64_t)gen << 32) | (uint64_t)(i + 1u));
+        return;
+    }
+    exs_adversum(ret, ENOMEM);
+}
+
+uint64_t exsrt_signum_clavis(unsigned char *sp)
+{
+    ExsFilumHandle h;
+    memcpy(&h, sp, sizeof h);
+    return h.id;
+}
+
+void exsrt_signum_aperi(unsigned char *ret, unsigned char *f, uint64_t k)
+{
+    if (!exs_signum_slot(k)) { exs_adversum(ret, EINVAL); return; }
+    exs_filum_ev_handle(ret, f, k);
+}
+
+void exsrt_signum_signa(unsigned char *ret, unsigned char *sp, uint64_t v)
+{
+    ExsFilumHandle h;
+    memcpy(&h, sp, sizeof h);
+    ExsSignumSlot *s = exs_signum_slot(h.id);
+    if (!s) { exs_adversum(ret, EBADF); return; }
+    for (;;) {
+        ssize_t w = write(s->fd, &v, sizeof v);
+        if (w < 0 && errno == EINTR) continue;
+        if (w < 0) { exs_adversum(ret, errno); return; }
+        exs_filum_ev_u64(ret, (uint64_t)w);
+        return;
+    }
+}
+
+void exsrt_signum_hauri(unsigned char *ret, unsigned char *sp)
+{
+    ExsFilumHandle h;
+    memcpy(&h, sp, sizeof h);
+    ExsSignumSlot *s = exs_signum_slot(h.id);
+    if (!s) { exs_adversum(ret, EBADF); return; }
+    uint64_t v = 0;
+    for (;;) {
+        ssize_t r = read(s->fd, &v, sizeof v);
+        if (r < 0 && errno == EINTR) continue;
+        if (r < 0 && errno == EAGAIN) { exs_filum_ev_u64(ret, 0); return; }
+        if (r < 0) { exs_adversum(ret, errno); return; }
+        exs_filum_ev_u64(ret, v);
+        return;
+    }
+}
+
+void exsrt_signum_claude(unsigned char *sp)
+{
+    ExsFilumHandle h;
+    memcpy(&h, sp, sizeof h);
+    uint32_t idx1 = (uint32_t)(h.id & 0xFFFFFFFFu);
+    uint32_t gen = (uint32_t)(h.id >> 32);
+    if (gen == 0 || idx1 == 0 || idx1 > EXS_FILUM_MAX_SIGNA) return;
+    ExsSignumSlot *s = &g_filum_signa[idx1 - 1u];
+    uint64_t expected = ((uint64_t)gen << 32) | 1u;
+    uint64_t closing = ((uint64_t)gen << 32) | 2u;
+    if (!atomic_compare_exchange_strong_explicit(
+            &s->gs, &expected, closing, memory_order_acq_rel, memory_order_acquire))
+        return;
+    int fd = s->fd;
+    s->fd = -1;
+    if (fd >= 0) close(fd);
+    uint32_t ngen = gen + 1u;
+    if (ngen == 0) ngen = 1u;
+    atomic_store_explicit(&s->gs, ((uint64_t)ngen << 32), memory_order_release);
+}
+
+/* ---- Reactor (epoll) ---- */
+#define EXS_FILUM_MAX_REACTORES 32
+typedef struct {
+    _Atomic uint64_t gs;
+    int              epfd;
+} ExsReactorSlot;
+
+static ExsReactorSlot g_filum_reactores[EXS_FILUM_MAX_REACTORES];
+
+static ExsReactorSlot *exs_reactor_slot(uint64_t id)
+{
+    uint32_t idx1 = (uint32_t)(id & 0xFFFFFFFFu);
+    uint32_t gen = (uint32_t)(id >> 32);
+    if (gen == 0 || idx1 == 0 || idx1 > EXS_FILUM_MAX_REACTORES) return NULL;
+    ExsReactorSlot *s = &g_filum_reactores[idx1 - 1u];
+    uint64_t cur = atomic_load_explicit(&s->gs, memory_order_acquire);
+    if (cur != (((uint64_t)gen << 32) | 1u)) return NULL;
+    return s;
+}
+
+void exsrt_reactor_crea(unsigned char *ret, unsigned char *f)
+{
+    for (uint32_t i = 0; i < EXS_FILUM_MAX_REACTORES; i++) {
+        uint64_t cur = atomic_load_explicit(&g_filum_reactores[i].gs, memory_order_acquire);
+        if ((cur & 0xFFFFFFFFu) != 0) continue;
+        uint32_t gen = (uint32_t)(cur >> 32) + 1u;
+        if (gen == 0) gen = 1u;
+        uint64_t next = ((uint64_t)gen << 32) | 1u;
+        if (!atomic_compare_exchange_strong_explicit(
+                &g_filum_reactores[i].gs, &cur, next,
+                memory_order_acq_rel, memory_order_acquire))
+            continue;
+        int epfd = epoll_create1(EPOLL_CLOEXEC);
+        if (epfd < 0) {
+            int e = errno;
+            atomic_store_explicit(&g_filum_reactores[i].gs, ((uint64_t)gen << 32),
+                                  memory_order_release);
+            exs_adversum(ret, e);
+            return;
+        }
+        g_filum_reactores[i].epfd = epfd;
+        exs_filum_ev_handle(ret, f, ((uint64_t)gen << 32) | (uint64_t)(i + 1u));
+        return;
+    }
+    exs_adversum(ret, ENOMEM);
+}
+
+void exsrt_reactor_inscribe(unsigned char *ret, unsigned char *rp,
+                            unsigned char *sp, uint64_t tag)
+{
+    if (tag == 0) { exs_adversum(ret, EINVAL); return; }
+    ExsFilumHandle rh, sh;
+    memcpy(&rh, rp, sizeof rh);
+    memcpy(&sh, sp, sizeof sh);
+    ExsReactorSlot *r = exs_reactor_slot(rh.id);
+    ExsSignumSlot *s = exs_signum_slot(sh.id);
+    if (!r || !s) { exs_adversum(ret, EBADF); return; }
+    struct epoll_event ev;
+    memset(&ev, 0, sizeof ev);
+    ev.events = EPOLLIN;
+    ev.data.u64 = tag;
+    if (epoll_ctl(r->epfd, EPOLL_CTL_ADD, s->fd, &ev) < 0) {
+        exs_adversum(ret, errno);
+        return;
+    }
+    exs_filum_ev_u64(ret, tag);
+}
+
+void exsrt_reactor_exime(unsigned char *ret, unsigned char *rp, unsigned char *sp)
+{
+    ExsFilumHandle rh, sh;
+    memcpy(&rh, rp, sizeof rh);
+    memcpy(&sh, sp, sizeof sh);
+    ExsReactorSlot *r = exs_reactor_slot(rh.id);
+    ExsSignumSlot *s = exs_signum_slot(sh.id);
+    if (!r || !s) { exs_adversum(ret, EBADF); return; }
+    if (epoll_ctl(r->epfd, EPOLL_CTL_DEL, s->fd, NULL) < 0) {
+        exs_adversum(ret, errno);
+        return;
+    }
+    exs_filum_ev_u64(ret, 1u);
+}
+
+void exsrt_reactor_expecta(unsigned char *ret, unsigned char *rp, uint64_t timeout_ms)
+{
+    ExsFilumHandle rh;
+    memcpy(&rh, rp, sizeof rh);
+    ExsReactorSlot *r = exs_reactor_slot(rh.id);
+    if (!r) { exs_adversum(ret, EBADF); return; }
+    int ms = (int)(int32_t)(uint32_t)timeout_ms;
+    struct epoll_event ev;
+    for (;;) {
+        int n = epoll_wait(r->epfd, &ev, 1, ms);
+        if (n < 0 && errno == EINTR) continue;
+        if (n < 0) { exs_adversum(ret, errno); return; }
+        if (n == 0) { exs_filum_ev_u64(ret, 0); return; }
+        exs_filum_ev_u64(ret, ev.data.u64);
+        return;
+    }
+}
+
+void exsrt_reactor_claude(unsigned char *rp)
+{
+    ExsFilumHandle rh;
+    memcpy(&rh, rp, sizeof rh);
+    uint32_t idx1 = (uint32_t)(rh.id & 0xFFFFFFFFu);
+    uint32_t gen = (uint32_t)(rh.id >> 32);
+    if (gen == 0 || idx1 == 0 || idx1 > EXS_FILUM_MAX_REACTORES) return;
+    ExsReactorSlot *r = &g_filum_reactores[idx1 - 1u];
+    uint64_t expected = ((uint64_t)gen << 32) | 1u;
+    uint64_t closing = ((uint64_t)gen << 32) | 2u;
+    if (!atomic_compare_exchange_strong_explicit(
+            &r->gs, &expected, closing, memory_order_acq_rel, memory_order_acquire))
+        return;
+    int epfd = r->epfd;
+    r->epfd = -1;
+    if (epfd >= 0) close(epfd);
+    uint32_t ngen = gen + 1u;
+    if (ngen == 0) ngen = 1u;
+    atomic_store_explicit(&r->gs, ((uint64_t)ngen << 32), memory_order_release);
+}
+

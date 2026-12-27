@@ -512,11 +512,19 @@
       guardSyscallName = {
         "0" = "read";
         "1" = "write";
+        "3" = "close";
         "9" = "mmap";
         "11" = "munmap";
         "35" = "nanosleep";
+        "56" = "clone";
+        "60" = "exit";
+        "202" = "futex";
         "228" = "clock_gettime";
         "231" = "exit_group";
+        "232" = "epoll_wait";
+        "233" = "epoll_ctl";
+        "290" = "eventfd2";
+        "291" = "epoll_create1";
         "318" = "getrandom";
       };
       guardCore = [ 231 ];
@@ -529,7 +537,7 @@
         archivum = [ ];
         fortuna = [ 318 ];
         ambitus = [ 0 1 ];
-        Filum = [ ];
+        Filum = [ 0 1 3 9 11 56 60 202 232 233 290 291 ];
         machina = [ ];
         Crudum = [ ];
       };

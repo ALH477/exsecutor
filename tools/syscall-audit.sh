@@ -363,7 +363,10 @@ POTESTATES_TABLE = {
     'rete':       {3: 'close', 7: 'poll'},  # plus SOCKET_FAMILY via rete_named (ADR 0025)
     'fortuna':    {318: 'getrandom'},
     'ambitus':    {0: 'read', 1: 'write'},  # read: exsrt_lector_lege_octeto
-    'Filum':      {},
+    'Filum':      {0: 'read', 1: 'write', 3: 'close', 9: 'mmap', 11: 'munmap',
+                   56: 'clone', 60: 'exit', 202: 'futex',
+                   232: 'epoll_wait', 233: 'epoll_ctl',
+                   290: 'eventfd2', 291: 'epoll_create1'},
     'machina':    {},
     'Crudum':     {},
 }
@@ -845,6 +848,9 @@ def classify_potestates(f, admitted, rete_named, atoms, segs, bin_path):
             # either way, exactly as ambitus' does.
             return 'PASS', '1', 'write', (
                 "admitted: 'archivum' is named -- write(1) to any fd")
+        if 'Filum' in atoms:
+            return 'PASS', '1', 'write', (
+                "admitted: 'Filum' is named -- eventfd2 write(1)")
         if fd == 2:
             return 'PASS', '1', 'write', (
                 "admitted: core row -- fd resolves to 2, the unconditional "

@@ -2706,6 +2706,7 @@ SILENT_BY_DESIGN=(
   horologium_escalatio             # exsc-exit=1, refusal path
   horologium_sine_potestate        # exsc-exit=1, refusal path
   integri_minimi                   # integer test, exit-code only
+  filum_sine_potestate             # exsc-exit=1 (ADR 0027 capability bypass)
   lector_campus_occultus           # expect-exit=1, refusal path
   lector_numerus                   # expect-exit=41, refusal path
   module_const_agg                 # expect-exit=0, K2.4: five checks, exit-code

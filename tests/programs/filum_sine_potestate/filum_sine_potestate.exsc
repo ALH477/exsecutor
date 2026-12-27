@@ -1,0 +1,24 @@
+// ADR 0023 negative test: capability bypass without `poscit Filum` MUST be
+// rejected at compile time (EXS-E0421).
+
+functio opifex_nudus(f: Filum, x: u64) -> u64 {
+    redde x;
+}
+
+functio sine_filo() -> u8 poscit {} {
+    discerne Operarius.parere(Filum, opifex_nudus, 1) {
+        casus prosperum(t) { redde 0; }
+        casus adversum(e) { redde 1; }
+    }
+}
+
+functio sine_reactore() -> u8 poscit {} {
+    discerne Reactor.crea_reactorem(Filum) {
+        casus prosperum(r) { redde 0; }
+        casus adversum(e) { redde 1; }
+    }
+}
+
+publica functio initium(m: Mundus) -> u8 {
+    redde sine_filo() + sine_reactore();
+}

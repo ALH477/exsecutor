@@ -2344,6 +2344,30 @@ endp
 ; 47: read-only, the reference's `segment readable`) is discarded by an
 ; explicit integer round-trip rather than by a cast C would warn about. A
 ; `store` through a `gaddr` is a wrong program in BOTH backends.
+; __bfc_emit_faddr(ctx, module, func, instid) -- `vK = (unsigned char *)(uintptr_t)&exs_f;`
+proc __bfc_emit_faddr, ctx, module, func, instid
+	locals
+		slot fnid, dd
+	endl
+	mov	rdi, [func]
+	mov	esi, [instid]
+	call	bfa_inst_ptr
+	mov	ecx, [rax + BfaInst.a]
+	mov	[fnid], ecx
+	mov	rdi, [ctx]
+	mov	rsi, [func]
+	mov	edx, [instid]
+	call	__bfc_emit_result
+	__bfc_emtxt "(unsigned char *)(uintptr_t)&"
+	mov	rdi, [ctx]
+	mov	rsi, [module]
+	mov	edx, [fnid]
+	call	__bfc_emit_calleename
+	mov	rdi, [ctx]
+	call	__bfc_semi
+	return
+endp
+
 proc __bfc_emit_gaddr, ctx, func, instid
 	locals
 		slot gn, dd
@@ -5351,6 +5375,15 @@ proc __bfc_emit_inst, ctx, module, func, instid
 	call	__bfc_emit_gaddr
 	return
   .n_gaddr:
+	cmp	dword [op], BFA_OP_FADDR
+	jne	.n_faddr
+	mov	rdi, [ctx]
+	mov	rsi, [module]
+	mov	rdx, [func]
+	mov	ecx, [instid]
+	call	__bfc_emit_faddr
+	return
+  .n_faddr:
 	cmp	dword [op], BFA_OP_ADDR
 	jne	.n_addr
 	mov	rdi, [ctx]

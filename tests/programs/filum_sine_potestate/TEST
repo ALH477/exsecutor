@@ -1,0 +1,2 @@
+# ADR 0023 negative test: capability bypass without `poscit Filum` is rejected (EXS-E0421).
+TEST: exsc-exit=1
