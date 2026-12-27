@@ -1,0 +1,20 @@
+# The date of Pascha (Easter) by the Gregorian computus of Meeus, Jones
+# and Butcher: the first Sunday after the paschal full moon on or after
+# the vernal equinox (21 Martii). examples/pascha/pascha.exsc is the
+# program; the computus is pure arithmetic, the printing is declared
+# (poscit sicut s on Pascha_tabulam), and initium draws ambitus once at
+# the boundary. The self-test (probati) checks seven known dates
+# in-program; exit 1 means the first wrong one.
+#
+# The golden expected.out is 273 bytes, 14 lines: the Exsultet's opening
+# (Exsultet iam angelica turba caelorum), the seven dates 2024-2030 in
+# ecclesiastical Latin (Martii/Aprilis, genitive), Psalm 118:24 (Haec
+# dies quam fecit Dominus), and the paschal greeting (Christus
+# resurrexit. Alleluia.). Produced by running the compiled program, not
+# by hand; the computus values were verified independently against the
+# published Easter dates for 2024-2030.
+#
+# cross=yes: the computus is u64 throughout and mensura appears only for
+# byte counts and loop indices, so the 32-bit-mensura big-endian run
+# computes the same dates -- the same argument numerus_decimalis/ makes.
+TEST: expect-exit=0 sources=examples/pascha/pascha.exsc cross=yes

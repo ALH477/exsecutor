@@ -190,7 +190,9 @@ IR_FIXTURE_FLOOR="${IR_FIXTURE_FLOOR:-78}"
 # is its gate. Declared-ineligible does NOT raise DIFFERENTIAL_PROGRAM_FLOOR.
 # 195 -> 196 on 2026-10-11: module_const_agg/ (K2 item 4: module-scope
 # constant aggregates read through gaddr; five exit-code checks).
-PROGRAM_FIXTURE_FLOOR="${PROGRAM_FIXTURE_FLOOR:-196}"
+# 196 -> 197 on 2026-10-14: pascha/ (the Gregorian computus of Easter,
+# examples/pascha/pascha.exsc; one new running program directory).
+PROGRAM_FIXTURE_FLOOR="${PROGRAM_FIXTURE_FLOOR:-197}"
 
 # The differential phase (run_differential_tests, below), which compiles the
 # C backend's emitted units and runs them against the same expectations the
@@ -280,15 +282,15 @@ DIFFERENTIAL_BUILD_FLOOR="${DIFFERENTIAL_BUILD_FLOOR:-236}"
 #     leave a hole in these numbers, it leaves a FAILING check -- which is
 #     what the phase reported the moment the lowering landed, and is why this
 #     floor moves in that commit and not a later one.
-DIFFERENTIAL_PROGRAM_FLOOR="${DIFFERENTIAL_PROGRAM_FLOOR:-119}"
-DIFFERENTIAL_PROGRAM_BUILD_FLOOR="${DIFFERENTIAL_PROGRAM_BUILD_FLOOR:-476}"
+DIFFERENTIAL_PROGRAM_FLOOR="${DIFFERENTIAL_PROGRAM_FLOOR:-120}"
+DIFFERENTIAL_PROGRAM_BUILD_FLOOR="${DIFFERENTIAL_PROGRAM_BUILD_FLOOR:-480}"
 # DISTINCT program UNITS whose generated header (`--emitte h`,
 # c-backend.md D9) compiles, force-included, against the unit it describes
 # under gcc and clang. Counted once per distinct unit, not per directory:
 # directories sharing a `sources=` share one unit and one face. Set to the
 # count measured when the face landed: 45, 2026-10-02; it moves with
 # the eligible corpus, in the commit that moves it.
-DIFFERENTIAL_FACE_FLOOR="${DIFFERENTIAL_FACE_FLOOR:-83}"
+DIFFERENTIAL_FACE_FLOOR="${DIFFERENTIAL_FACE_FLOOR:-84}"
 
 # The cross phase's own floor, deliberately NOT folded into the differential
 # numbers above: a cross-compiled, emulated run of a 32-bit-`mensura` unit is
@@ -323,7 +325,7 @@ DIFFERENTIAL_FACE_FLOOR="${DIFFERENTIAL_FACE_FLOOR:-83}"
 # re-baseline, which is the drift this tree's convention licenses -- a floor
 # rises when someone raises it, never automatically. Whoever re-baselines the
 # two nobody bumped for should do it as its own change and say so.
-CROSS_PROGRAM_FLOOR="${CROSS_PROGRAM_FLOOR:-17}"
+CROSS_PROGRAM_FLOOR="${CROSS_PROGRAM_FLOOR:-18}"
 
 # The device phase's floor (Stage 6 G2): programs carrying `device=amdgcn`,
 # each built as one translation unit with tests/c/exsrt_shim_amdgpu.c and

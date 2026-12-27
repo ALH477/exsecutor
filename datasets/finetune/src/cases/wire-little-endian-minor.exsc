@@ -5,7 +5,7 @@
 //! explain: `:minor` is little-endian and `:maior` big-endian; both are contextual words. Each multi-byte field names its order, and the struct is packed with no padding, so this header is seven bytes on the wire: 2 + 1 + 4.
 
 @transitus
-publica structura Cabecera {
+publica structura Caput {
     magia:  u16:minor
     genus:  u8
     onus:   u32:minor

@@ -75,7 +75,7 @@
 LEX_ROOT_COUNT = 18
 LEX_SUFFIX_COUNT = 6
 LEX_PREFIX_COUNT = 8
-LEX_LOAN_COUNT = 167
+LEX_LOAN_COUNT = 168
 
 ; ---- prefix-law codes -------------------------------------------------------
 ; 0 is never a real law (NONE is not emitted by any table row); a law field
@@ -331,6 +331,7 @@ lex_loan_text:
 	db	11,'revertendum'
 	db	4,'alea'
 	db	5,'summa'
+	db	6,'Pascha'
 	db	7,'titulus'
 	db	6,'subest'
 	db	6,'tangit'
@@ -501,6 +502,7 @@ lex_loan_kind:
 	db	LEXKIND_FN	; revertendum
 	db	LEXKIND_FN	; alea
 	db	LEXKIND_FN	; summa
+	db	LEXKIND_FN	; Pascha
 	db	LEXKIND_FN	; titulus
 	db	LEXKIND_FN	; subest
 	db	LEXKIND_FN	; tangit

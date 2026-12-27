@@ -6,12 +6,12 @@
 
 mutabilis contor: u64 = 0;
 
-publica functio f() -> u64 {
+publica functio numera() -> u64 {
     redde contor;
 }
 //@ fixed
 firma CONTOR: u64 = 0;
 
-publica functio f() -> u64 {
+publica functio summa() -> u64 {
     redde CONTOR;
 }

@@ -1,11 +1,11 @@
 {
   "by_evidence": {
     "compiler-measured": 2,
-    "editorial": 69,
-    "exsc-check": 196,
+    "editorial": 91,
+    "exsc-check": 176,
     "exsc-diagnostic": 25,
     "exsc-run": 37,
-    "spec-table": 161,
+    "spec-table": 167,
     "spec-text": 73
   },
   "by_task": {
@@ -13,25 +13,25 @@
     "diagnose": 1,
     "explain": 59,
     "fix": 24,
-    "lexicon": 340,
+    "lexicon": 348,
     "trace": 12,
     "translate": 8,
     "write": 83
   },
   "cases": 92,
   "inputs_sha256": {
-    "datasets/finetune/src/cases": "a8ada6249bd4d8cd27368ae90af6dbf742bd3b9013c4b821c8cc493c120f9e1b",
-    "datasets/finetune/src/keywords.json": "afd351d773d1c093d7956fd03c57ecd18686e76a4ec5afd354c572f733aeb26c",
+    "datasets/finetune/src/cases": "d7242109c8c430862c93c59af397e99dfac1375ce575c2617a98eab9317d2e7c",
+    "datasets/finetune/src/keywords.json": "53dbecc825c8b6a02c76340689b03d0789f36141226259ec32eb9d154cb7ec23",
     "datasets/finetune/src/qa.json": "8300274587730cfbe7ca0628312329ead6ee0f21414eba297c8068a2c5ab57f8",
-    "docs/spec/exsecutor-spec-v0.4.md": "2aca15f001a962ffb4d0d69a9618abb00caacf232572796df2d5f62d1de4665f"
+    "docs/spec/exsecutor-spec-v0.4.md": "d319df85f380c12300352fe9f1784dbae91539e9ff1b0fe511142e5334f00caf"
   },
   "outputs_sha256": {
-    "all.jsonl": "3d0ee38c6d8672a371558f065cd5c98a58ea678c723617f544dafda21e951180",
-    "lexicon.json": "ce0416719734f90bd3521652ed8f2d0e24ed8f9dd36cb174106181523a03a7fd",
-    "train.jsonl": "931a4aee0b3a65179c50d6d27f66331453e1688567f11260c259889c5e33cf8d",
-    "validation.jsonl": "f7df081e09e19108181ff39c902436b37ab12e1a1aa32a4530bca1c6389075de"
+    "all.jsonl": "fa7f22d111150f04edcae2cd5dfa4a31e27cb9b5678474b5a1d882ac474e72e1",
+    "lexicon.json": "250c1be7c15663cc2fdac8308474f9e7701a59290a70e67ee8dc9c4d7e571e34",
+    "train.jsonl": "53e96dd18a8ba762871388a74e4e2eea825cdc44ec84ea1fd01ac5cf5b0cbfdb",
+    "validation.jsonl": "3c83a973115bbf4926131ddb610e34c8d8808af80c9700938467a39556f20960"
   },
-  "records": 563,
-  "train": 507,
+  "records": 571,
+  "train": 515,
   "validation": 56
 }

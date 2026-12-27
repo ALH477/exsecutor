@@ -12,6 +12,6 @@ functio duplica(x: u32) -> u32 {
     redde x * 2;
 }
 
-publica functio usus() -> u32 {
+publica functio tene() -> u32 {
     redde applica(21, duplica);
 }

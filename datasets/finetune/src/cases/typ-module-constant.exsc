@@ -6,7 +6,7 @@
 
 firma LIMES: u64 = 3;
 
-publica functio clausum(x: u64) -> u64 {
+publica functio tene(x: u64) -> u64 {
     si x gt LIMES { redde LIMES; }
     redde x;
 }

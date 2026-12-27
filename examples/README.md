@@ -1,6 +1,6 @@
 # examples/
 
-Exsecutor source, ten programs, all compiled and run by `tests/run.sh`:
+Exsecutor source, eleven programs, all compiled and run by `tests/run.sh`:
 
 - **the hello world** — `saluta.exsc`, `imprime.exsc`, `initium.exsc`,
   below; `tests/programs/saluta/` and `tools/publish-gate.sh` run it;
@@ -112,6 +112,14 @@ Exsecutor source, ten programs, all compiled and run by `tests/run.sh`:
   `prototypes/onus_oracle.py`'s, which sorts absolute-time events instead.
   It passes on the reference backend and under all four C builds
   (`onus/README.md`). Oligarchy's FAUST orchestra performs the file.
+- **`pascha/`, the Easter computus** — the date of the Resurrection by
+  the Gregorian computus of Meeus, Jones and Butcher: pure `u64`
+  arithmetic, no clock and no table, printing a seven-year table in
+  ecclesiastical Latin. `pascha.exsc` is the whole program — the computus
+  `Pascha_computa` is public, `Pascha_tabulam` writes the table through a
+  declared writer, and a self-test checks seven known dates in-program.
+  `tests/programs/pascha/` holds its 273 bytes on the reference backend,
+  all four C builds, and the big-endian cross run.
 
 And one more, in the "all compiled and run" count above since 2026-09-27:
 **`somnium/`, the screensaver engine** — one

@@ -6,7 +6,7 @@
 
 typus Color = casus ruber, casus viridis, casus caeruleus;
 
-publica functio index(c: Color) -> u8 {
+publica functio ordina(c: Color) -> u8 {
     discerne c {
         casus ruber     { redde 0; }
         casus viridis   { redde 1; }

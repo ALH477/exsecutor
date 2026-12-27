@@ -8,7 +8,7 @@ functio suma(a: u8, b: u8) -> u8 {
     redde a + b;
 }
 
-publica functio f() -> u8 {
+publica functio numera() -> u8 {
     redde suma(1);
 }
 //@ fixed
@@ -16,6 +16,6 @@ functio suma(a: u8, b: u8) -> u8 {
     redde a + b;
 }
 
-publica functio f() -> u8 {
+publica functio summa() -> u8 {
     redde suma(1, 2);
 }

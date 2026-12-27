@@ -128,13 +128,13 @@ def ticks(s):
 
 
 def parse_reserved(spec):
-    blk = section(spec, r"^\*\*1\. Reserved words\*\*", r"^Thirty words\.")
+    blk = section(spec, r"^\*\*1\. Reserved words\*\*", r"^Thirty-one words\.")
     out = []
     for cells in table_rows(blk):
         for w in ticks(cells[1]):
             out.append((cells[0], w))
-    if len(out) != 30:
-        die("§8.4 reserved set is %d words, expected 30" % len(out))
+    if len(out) != 31:
+        die("§8.4 reserved set is %d words, expected 31 (§5.4 added `radix_quadrata`)" % len(out))
     return out
 
 
