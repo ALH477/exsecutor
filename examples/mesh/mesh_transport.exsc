@@ -1,0 +1,81 @@
+// examples/mesh/mesh_transport.exsc
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 DeMoD LLC
+//
+// Exsecutor capability-gated facade and self-test for the multi-peer Noise_KK
+// SessionManager, strict numeric-only address/DNS policy, authenticated UDP
+// roaming, and revocation lifecycle (exsc_mesh_session.c / exsc_mesh_net.c).
+
+publica structura tentor {
+    sigillum: u64
+    fons: u64
+}
+
+externus("C", abi: sysv_amd64) {
+    functio exsc_crypto_init(cap: &mutabilis tentor, fons: u64) -> u64
+    functio exsc_crypto_revoke(cap: &mutabilis tentor) -> u64
+    functio exsc_mesh_abi_check_addr(cap: &tentor, host: &acies<u8, 32>, host_len: u64, port: u64, policy: u64, flags: u64) -> u64
+    functio exsc_mesh_abi_selftest_lifecycle(cap: &tentor) -> u64
+}
+
+// ---- Public capability-bearing Exsecutor facade ----
+
+publica functio cape_custodiam(cap: &mutabilis tentor, fons: u64) -> u64 {
+    redde exsc_crypto_init(cap, fons);
+}
+
+publica functio solve_custodiam(cap: &mutabilis tentor) -> u64 {
+    redde exsc_crypto_revoke(cap);
+}
+
+publica functio lege_signum(cap: &tentor, host: &acies<u8, 32>, host_len: u64, port: u64, flags: u64) -> u64 {
+    // Policy 0 == EXSC_ADDR_POLICY_NUMERIC_ONLY (strictly inet_pton, zero DNS)
+    redde exsc_mesh_abi_check_addr(cap, host, host_len, port, 0, flags);
+}
+
+// ---- End-to-end Exsecutor verification suite ----
+
+publica functio applica_probas() -> u64 {
+    mutabilis cap = tentor { sigillum: 0, fons: 0 };
+    si cape_custodiam(cap, 1) ne 0 { redde 1; }
+
+    // 1. Valid IPv4 loopback literal "127.0.0.1" on port 40001 must pass (0)
+    mutabilis ipv4: acies<u8, 32> = [0; 32];
+    ipv4[0] = 0x31; ipv4[1] = 0x32; ipv4[2] = 0x37; ipv4[3] = 0x2e;
+    ipv4[4] = 0x30; ipv4[5] = 0x2e; ipv4[6] = 0x30; ipv4[7] = 0x2e;
+    ipv4[8] = 0x31;
+    si lege_signum(cap, ipv4, 9, 40001, 0) ne 0 { redde 2; }
+
+    // 2. Valid IPv6 loopback literal "::1" on port 40001 must pass (0)
+    mutabilis ipv6: acies<u8, 32> = [0; 32];
+    ipv6[0] = 0x3a; ipv6[1] = 0x3a; ipv6[2] = 0x31;
+    si lege_signum(cap, ipv6, 3, 40001, 0) ne 0 { redde 3; }
+
+    // 3. Hostname "localhost" MUST be denied under default NUMERIC_ONLY (3 == EXSC_MESH_ERR_DNS_DENIED)
+    mutabilis dns: acies<u8, 32> = [0; 32];
+    dns[0] = 0x6c; dns[1] = 0x6f; dns[2] = 0x63; dns[3] = 0x61;
+    dns[4] = 0x6c; dns[5] = 0x68; dns[6] = 0x6f; dns[7] = 0x73;
+    dns[8] = 0x74;
+    si lege_signum(cap, dns, 9, 40001, 0) ne 3 { redde 4; }
+
+    // 4. Embedded NUL in IPv4 string must fail with EXSC_MESH_ERR_ADDR_FORMAT (4)
+    mutabilis nul_addr: acies<u8, 32> = [0; 32];
+    nul_addr[0] = 0x31; nul_addr[1] = 0x32; nul_addr[2] = 0x37; nul_addr[3] = 0x00;
+    nul_addr[4] = 0x30; nul_addr[5] = 0x2e; nul_addr[6] = 0x30; nul_addr[7] = 0x2e;
+    nul_addr[8] = 0x31;
+    si lege_signum(cap, nul_addr, 9, 40001, 0) ne 4 { redde 5; }
+
+    // 5. Port 0 must fail under default flags (5 == EXSC_MESH_ERR_ADDR_POLICY)
+    si lege_signum(cap, ipv4, 9, 0, 0) ne 5 { redde 6; }
+
+    // 6. Port 0 with EXSC_ADDR_FLAG_ALLOW_PORT_ZERO (1) must succeed (0)
+    si lege_signum(cap, ipv4, 9, 0, 1) ne 0 { redde 7; }
+
+    // 7. Full SessionManager lifecycle (handshake, tamper-roam rejection, auth roam, revocation)
+    si exsc_mesh_abi_selftest_lifecycle(cap) ne 0 { redde 8; }
+
+    // 8. Revoke crypto capability
+    si solve_custodiam(cap) ne 0 { redde 9; }
+
+    redde 0;
+}
