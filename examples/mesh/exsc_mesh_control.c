@@ -921,7 +921,7 @@ static uint64_t apply_peermap_internal(exsc_mesh_node_t *node, const exsc_peerma
     }
 
     node->state.peer_map_epoch = map->epoch;
-    if (exsc_mesh_store_commit(node->dir_path, node->db_path, &node->state) != EXSC_STORE_OK) {
+    if (exsc_mesh_store_commit_with_backend(node->store_backend, node->dir_path, node->db_path, &node->state) != EXSC_STORE_OK) {
         return EXSC_CTRL_ERR_STORE;
     }
     return EXSC_CTRL_OK;
@@ -936,23 +936,44 @@ uint64_t exsc_mesh_node_start_from_disk(
     const exsc_endpoint_t *bind_ep,
     const exsc_mesh_config_t *cfg)
 {
+    return exsc_mesh_node_start_from_disk_with_backend(
+        node, crypto_cap, dir_path, kek32, create_if_missing,
+        EXSC_MESH_STORE_STREAMDB, bind_ep, cfg);
+}
+
+uint64_t exsc_mesh_node_start_from_disk_with_backend(
+    exsc_mesh_node_t *node,
+    unsigned char *crypto_cap,
+    const char *dir_path,
+    const uint8_t kek32[32],
+    int create_if_missing,
+    exsc_mesh_store_backend_t backend,
+    const exsc_endpoint_t *bind_ep,
+    const exsc_mesh_config_t *cfg)
+{
     uint64_t rc;
     uint32_t i;
     int n1, n2;
+    const char *db_file;
 
     if (node == NULL || crypto_cap == NULL || dir_path == NULL ||
         kek32 == NULL || bind_ep == NULL) {
         return EXSC_CTRL_ERR_ARG;
     }
+    if (backend != EXSC_MESH_STORE_STREAMDB && backend != EXSC_MESH_STORE_BLOCKCARD) {
+        return EXSC_CTRL_ERR_ARG;
+    }
     memset(node, 0, sizeof(*node));
     node->crypto_cap = crypto_cap;
+    node->store_backend = backend;
 
     if (strlen(dir_path) >= sizeof(node->dir_path)) {
         return EXSC_CTRL_ERR_ARG;
     }
     strcpy(node->dir_path, dir_path);
+    db_file = (backend == EXSC_MESH_STORE_BLOCKCARD) ? "mesh.card" : "mesh.streamdb";
     n1 = snprintf(node->key_path, sizeof(node->key_path), "%s/node.exsk", dir_path);
-    n2 = snprintf(node->db_path, sizeof(node->db_path), "%s/mesh.streamdb", dir_path);
+    n2 = snprintf(node->db_path, sizeof(node->db_path), "%s/%s", dir_path, db_file);
     if (n1 <= 0 || (size_t)n1 >= sizeof(node->key_path) ||
         n2 <= 0 || (size_t)n2 >= sizeof(node->db_path)) {
         return EXSC_CTRL_ERR_ARG;
@@ -978,10 +999,10 @@ uint64_t exsc_mesh_node_start_from_disk(
         }
     }
 
-    /* Open StreamDB v3 and atomically bump restart_generation before accepting traffic */
-    rc = exsc_mesh_store_open_and_bump(dir_path, node->db_path,
-                                       node->key.pub_key, node->key.generation,
-                                       &node->state);
+    /* Open persistent store (StreamDB v3 or BlockCard) and atomically bump restart_generation */
+    rc = exsc_mesh_store_open_with_backend(backend, dir_path, node->db_path,
+                                           node->key.pub_key, node->key.generation,
+                                           &node->state);
     if (rc != EXSC_STORE_OK) {
         exsc_mesh_key_destroy(&node->key);
         return EXSC_CTRL_ERR_STORE;
@@ -1070,7 +1091,7 @@ uint64_t exsc_mesh_node_revoke_peer_durable(
     if (rc != EXSC_STORE_OK) {
         return EXSC_CTRL_ERR_STORE;
     }
-    if (exsc_mesh_store_commit(node->dir_path, node->db_path, &node->state) != EXSC_STORE_OK) {
+    if (exsc_mesh_store_commit_with_backend(node->store_backend, node->dir_path, node->db_path, &node->state) != EXSC_STORE_OK) {
         return EXSC_CTRL_ERR_STORE;
     }
     return EXSC_CTRL_OK;

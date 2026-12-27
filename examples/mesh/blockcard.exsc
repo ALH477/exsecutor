@@ -1,0 +1,200 @@
+// examples/mesh/blockcard.exsc -- Pure Exsecutor core for fixed-block
+// memory-card persistent storage (GameCube/Wii-style uniform block grid).
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 DeMoD LLC
+//
+// PURE: no `poscit`, no `initium`, no capability, no allocation, no I/O.
+// Implements deterministic block-rounding, dual A/B slot selection,
+// FAT invariant checking (reserved system blocks, bad-block lockout,
+// cycle detection), and chain validation.
+
+publica firma bc_max_blocks: mensura = 1024;
+publica firma bc_system_blocks: mensura = 5;
+publica firma bc_fat_free: u16 = 0;
+publica firma bc_fat_system: u16 = 65533;
+publica firma bc_fat_bad: u16 = 65534;
+publica firma bc_fat_eof: u16 = 65535;
+
+// Strict rounding-up rule: ceil(byte_len / payload_per_block).
+// Any non-zero payload (even 1 byte or 10 bytes) consumes at least 1 full block.
+publica functio tabula_truncos_computa(byte_len: u64, payload_per_block: u64) -> u64 {
+    si payload_per_block eq 0 {
+        redde 0;
+    }
+    si byte_len eq 0 {
+        redde 0;
+    }
+    redde ((byte_len - 1) / payload_per_block) + 1;
+}
+
+// Dual A/B slot selection policy:
+// Returns 1 for Slot A, 2 for Slot B, or 0 if neither slot is valid.
+// When both slots are valid, selects the strictly higher commit_gen
+// (ties break toward Slot A).
+publica functio tabula_eligere_locum(a_valid: u64, a_gen: u64, b_valid: u64, b_gen: u64) -> u64 {
+    si a_valid ne 0 et b_valid ne 0 {
+        si a_gen ge b_gen {
+            redde 1;
+        }
+        redde 2;
+    }
+    si a_valid ne 0 {
+        redde 1;
+    }
+    si b_valid ne 0 {
+        redde 2;
+    }
+    redde 0;
+}
+
+// Count FREE (0x0000) user blocks in [5, total_blocks).
+publica functio tabula_numera_liberos(fat: acies<u16, 1024>, total_blocks: mensura) -> u64 {
+    si total_blocks lt bc_system_blocks vel total_blocks gt bc_max_blocks {
+        redde 0;
+    }
+    mutabilis n: u64 = 0;
+    per i in bc_system_blocks..total_blocks {
+        si fat[i] eq bc_fat_free {
+            n = n + 1;
+        }
+    }
+    redde n;
+}
+
+// Count CORRUPTED / BAD (0xFFFE) user blocks in [5, total_blocks).
+publica functio tabula_numera_malos(fat: acies<u16, 1024>, total_blocks: mensura) -> u64 {
+    si total_blocks lt bc_system_blocks vel total_blocks gt bc_max_blocks {
+        redde 0;
+    }
+    mutabilis n: u64 = 0;
+    per i in bc_system_blocks..total_blocks {
+        si fat[i] eq bc_fat_bad {
+            n = n + 1;
+        }
+    }
+    redde n;
+}
+
+// Validate entire FAT table:
+//   0 = valid
+//   1 = invalid total_blocks or reserved system blocks [0..5) tampered
+//   2 = out-of-range, system-pointing, or self-loop FAT entry in user region
+//   3 = broken chain or cycle detected
+publica functio tabula_fat_proba(fat: acies<u16, 1024>, total_blocks: mensura) -> u64 {
+    si total_blocks lt bc_system_blocks vel total_blocks gt bc_max_blocks {
+        redde 1;
+    }
+
+    // Blocks 0..4 MUST be marked RESERVED_SYSTEM (0xFFFD).
+    per s in 0..bc_system_blocks {
+        si fat[s] ne bc_fat_system {
+            redde 1;
+        }
+    }
+
+    // Validate every user-region entry value.
+    per i in bc_system_blocks..total_blocks {
+        firma v: u16 = fat[i];
+        si v eq bc_fat_free vel v eq bc_fat_bad vel v eq bc_fat_eof {
+            // valid sentinel
+        } aliter {
+            firma nxt: mensura = v sicut mensura;
+            si nxt lt bc_system_blocks vel nxt ge total_blocks {
+                redde 2;
+            }
+            si nxt eq i {
+                redde 2;
+            }
+        }
+    }
+
+    // Cycle & chain-integrity check for every allocated block.
+    per start in bc_system_blocks..total_blocks {
+        firma v0: u16 = fat[start];
+        si v0 ne bc_fat_free et v0 ne bc_fat_bad {
+            mutabilis cur: mensura = start;
+            mutabilis steps: mensura = 0;
+            mutabilis done: u64 = 0;
+            dum steps lt total_blocks et done eq 0 {
+                firma val: u16 = fat[cur];
+                si val eq bc_fat_eof {
+                    done = 1;
+                } aliter {
+                    si val eq bc_fat_free vel val eq bc_fat_bad vel val eq bc_fat_system {
+                        redde 3;
+                    }
+                    firma nxt2: mensura = val sicut mensura;
+                    si nxt2 lt bc_system_blocks vel nxt2 ge total_blocks {
+                        redde 3;
+                    }
+                    cur = nxt2;
+                    steps = steps + 1;
+                }
+            }
+            si done eq 0 {
+                redde 3;
+            }
+        }
+    }
+
+    redde 0;
+}
+
+// Validate a single entry's block chain starting at `head` with exact length
+// `expected_blocks`. Uses a visited bitmap to reject cycles and verifies no
+// block is FREE, BAD, or SYSTEM.
+// Returns 0 on success, non-zero on error.
+publica functio tabula_catena_proba(
+    fat: acies<u16, 1024>,
+    total_blocks: mensura,
+    head: mensura,
+    expected_blocks: mensura
+) -> u64 {
+    si total_blocks lt bc_system_blocks vel total_blocks gt bc_max_blocks {
+        redde 1;
+    }
+    si expected_blocks eq 0 {
+        si head eq 65535 {
+            redde 0;
+        }
+        redde 2;
+    }
+    si head lt bc_system_blocks vel head ge total_blocks {
+        redde 3;
+    }
+
+    mutabilis visus: acies<u8, 1024> = [0; 1024];
+    mutabilis cur: mensura = head;
+    mutabilis count: mensura = 0;
+
+    dum count lt expected_blocks {
+        si cur lt bc_system_blocks vel cur ge total_blocks {
+            redde 4;
+        }
+        si visus[cur] ne 0 {
+            redde 5;
+        }
+        visus[cur] = 1;
+
+        firma val: u16 = fat[cur];
+        si val eq bc_fat_free vel val eq bc_fat_bad vel val eq bc_fat_system {
+            redde 6;
+        }
+
+        count = count + 1;
+        si count eq expected_blocks {
+            si val ne bc_fat_eof {
+                redde 7;
+            }
+            redde 0;
+        }
+
+        si val eq bc_fat_eof {
+            redde 8;
+        }
+        cur = val sicut mensura;
+    }
+
+    redde 9;
+}

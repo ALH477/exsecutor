@@ -72,6 +72,29 @@ fi
 "$exsc" aedifica --hospes x86_64-linux --emitte h "$streamdb_dir/lector_streamdb.exsc" -o "$work/lector_streamdb.h" >/dev/null 2>&1
 echo "  [ok]   examples/streamdb/lector_streamdb.exsc emitted to C11 ($(wc -c < "$work/lector_streamdb.c") bytes)"
 
+# ---- 3b. Deterministic --emitte c and --emitte h for blockcard.exsc ----
+"$exsc" aedifica --hospes x86_64-linux --emitte c "$here/blockcard.exsc" -o "$work/blockcard.c" >/dev/null 2>&1
+"$exsc" aedifica --hospes x86_64-linux --emitte c "$here/blockcard.exsc" -o "$work/blockcard.2.c" >/dev/null 2>&1
+if cmp -s "$work/blockcard.c" "$work/blockcard.2.c"; then
+  echo "  [ok]   blockcard --emitte c emitted twice, byte-identical ($(wc -c < "$work/blockcard.c") bytes)"
+else
+  echo "  [FAIL] blockcard --emitte c not deterministic"; fail=1
+fi
+
+"$exsc" aedifica --hospes x86_64-linux --emitte h "$here/blockcard.exsc" -o "$work/blockcard.h" >/dev/null 2>&1
+"$exsc" aedifica --hospes x86_64-linux --emitte h "$here/blockcard.exsc" -o "$work/blockcard.2.h" >/dev/null 2>&1
+if cmp -s "$work/blockcard.h" "$work/blockcard.2.h"; then
+  echo "  [ok]   blockcard --emitte h emitted twice, byte-identical ($(wc -c < "$work/blockcard.h") bytes)"
+else
+  echo "  [FAIL] blockcard --emitte h not deterministic"; fail=1
+fi
+
+if cmp -s "$work/blockcard.h" "$here/blockcard.h"; then
+  echo "  [ok]   blockcard.h matches fresh --emitte h byte-for-byte"
+else
+  echo "  [FAIL] blockcard.h drifted from --emitte h"; fail=1
+fi
+
 # ---- 4. Compile & run under ASan+UBSan (-O0, -O2) and TSan (-O2) ----
 probe_san() {
   local cc="$1" san="$2"
@@ -102,9 +125,27 @@ srcs_p3=(
   "$here/exsc_mesh_session.c"
   "$here/exsc_mesh_worker.c"
   "$here/exsc_mesh_keystore.c"
+  "$here/exsc_blockcard.c"
+  "$work/blockcard.c"
   "$here/exsc_mesh_store.c"
   "$here/exsc_mesh_control.c"
   "$here/proba_control.c"
+)
+
+srcs_p4=(
+  "$crypto_dir/exsc_crypto_openssl.c"
+  "$noise_dir/exsc_noise_kk.c"
+  "$here/exsc_mesh_net.c"
+  "$here/exsc_mesh_session.c"
+  "$here/exsc_mesh_worker.c"
+  "$here/exsc_mesh_keystore.c"
+  "$here/exsc_blockcard.c"
+  "$work/blockcard.c"
+  "$here/exsc_mesh_store.c"
+  "$here/exsc_mesh_control.c"
+  "$work/lector_streamdb.c"
+  "$work/mesh_control.c"
+  "$here/proba_blockcard.c"
 )
 
 incs=(-I "$work" -I "$here" -I "$noise_dir" -I "$crypto_dir")
@@ -136,6 +177,17 @@ for cc in "${ccs[@]}"; do
     else
       echo "  [FAIL] [control]   $cc $opt [$san_label]"; cat "$work/run3.out" 2>/dev/null || true; fail=1
     fi
+
+    out4="$work/proba_bc_$(basename "$cc")_${opt#-}"
+    if "$cc" -std=c11 "$opt" -pthread \
+         -Wall -Wextra -Werror -Wno-unused-function -Wno-unused-parameter \
+         "${san_flags[@]}" "${incs[@]}" "${srcs_p4[@]}" \
+         -lcrypto -o "$out4" \
+       && "$out4" >"$work/run4.out" 2>&1; then
+      echo "  [ok]   [blockcard] $cc $opt [$san_label]: $(cat "$work/run4.out")"
+    else
+      echo "  [FAIL] [blockcard] $cc $opt [$san_label]"; cat "$work/run4.out" 2>/dev/null || true; fail=1
+    fi
   done
 
   if probe_san "$cc" "-fsanitize=thread"; then
@@ -151,6 +203,18 @@ for cc in "${ccs[@]}"; do
       echo "  [ok]   [control]   $cc -O2 [tsan]: $(cat "$work/tsan3.out")"
     else
       echo "  [FAIL] [control]   $cc -O2 [tsan]"; cat "$work/tsan3.out" 2>/dev/null || true; fail=1
+    fi
+
+    tsan4="$work/proba_bc_tsan_$(basename "$cc")"
+    if "$cc" -std=c11 -O2 -pthread \
+         -Wall -Wextra -Werror -Wno-unused-function -Wno-unused-parameter \
+         -fsanitize=thread -fno-sanitize-recover=all -fno-omit-frame-pointer \
+         "${incs[@]}" "${srcs_p4[@]}" \
+         -lcrypto -o "$tsan4" \
+       && TSAN_OPTIONS="halt_on_error=1:second_deadlock_stack=1" "$tsan4" >"$work/tsan4.out" 2>&1; then
+      echo "  [ok]   [blockcard] $cc -O2 [tsan]: $(cat "$work/tsan4.out")"
+    else
+      echo "  [FAIL] [blockcard] $cc -O2 [tsan]"; cat "$work/tsan4.out" 2>/dev/null || true; fail=1
     fi
   else
     echo "  [skip] $cc -O2 [tsan] (libtsan not usable)"
