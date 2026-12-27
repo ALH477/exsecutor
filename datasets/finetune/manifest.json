@@ -5,7 +5,7 @@
     "exsc-check": 176,
     "exsc-diagnostic": 25,
     "exsc-run": 37,
-    "spec-table": 163,
+    "spec-table": 167,
     "spec-text": 73
   },
   "by_task": {
@@ -13,7 +13,7 @@
     "diagnose": 1,
     "explain": 59,
     "fix": 24,
-    "lexicon": 344,
+    "lexicon": 348,
     "trace": 12,
     "translate": 8,
     "write": 83
@@ -23,15 +23,15 @@
     "datasets/finetune/src/cases": "d7242109c8c430862c93c59af397e99dfac1375ce575c2617a98eab9317d2e7c",
     "datasets/finetune/src/keywords.json": "53dbecc825c8b6a02c76340689b03d0789f36141226259ec32eb9d154cb7ec23",
     "datasets/finetune/src/qa.json": "8300274587730cfbe7ca0628312329ead6ee0f21414eba297c8068a2c5ab57f8",
-    "docs/spec/exsecutor-spec-v0.4.md": "455ff6c33fc4d20c0eb92aacd6382a55cdd96a5bc730cbddfa6483ceb9d223f7"
+    "docs/spec/exsecutor-spec-v0.4.md": "d319df85f380c12300352fe9f1784dbae91539e9ff1b0fe511142e5334f00caf"
   },
   "outputs_sha256": {
-    "all.jsonl": "cb95ee1b76d155da21b9b9be12527464f5702700d53ce0b64ea8d5e8138eda72",
-    "lexicon.json": "a8eed9a526021bffc6fb5b0d0a16806d4ef472ade45198115c70ffcb9cba92a0",
-    "train.jsonl": "28436353d006d221cfd48aed377de3c516abd02d392c3a678878cdad1c172d2b",
+    "all.jsonl": "fa7f22d111150f04edcae2cd5dfa4a31e27cb9b5678474b5a1d882ac474e72e1",
+    "lexicon.json": "250c1be7c15663cc2fdac8308474f9e7701a59290a70e67ee8dc9c4d7e571e34",
+    "train.jsonl": "53e96dd18a8ba762871388a74e4e2eea825cdc44ec84ea1fd01ac5cf5b0cbfdb",
     "validation.jsonl": "3c83a973115bbf4926131ddb610e34c8d8808af80c9700938467a39556f20960"
   },
-  "records": 567,
-  "train": 511,
+  "records": 571,
+  "train": 515,
   "validation": 56
 }

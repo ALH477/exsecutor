@@ -34,7 +34,7 @@
     },
     {
       "atom": "Filum",
-      "gloss": "threads"
+      "gloss": "threads, atomics, futex mutexes, and non-blocking `epoll`/`eventfd2` event-loop reactor — ADR 0027, `docs/decisions/0027-threading-and-async.md`, `compiler/x86_64/prelude/filum.asm`"
     },
     {
       "atom": "machina",
@@ -686,6 +686,35 @@
       "meaning": "quotient — float since the float wave, integer since 2026-09-25 (`PUN_SLASH`, `compiler/x86_64/lexer/token.inc`)",
       "tokens": [
         "/"
+      ]
+    },
+    {
+      "first_shown": "§5.4",
+      "meaning": "remainder — exact alias of `residuum` (level 4)",
+      "tokens": [
+        "%"
+      ]
+    },
+    {
+      "first_shown": "§5.4",
+      "meaning": "bitwise or — exact alias of `sive` (level 5b)",
+      "tokens": [
+        "|"
+      ]
+    },
+    {
+      "first_shown": "§5.4",
+      "meaning": "bitwise xor — exact alias of `aut` (level 5b)",
+      "tokens": [
+        "^"
+      ]
+    },
+    {
+      "first_shown": "§5.4",
+      "meaning": "shifts — exact aliases of `sursum` and `deorsum` (level 5a; `>>` splits in generic-argument context)",
+      "tokens": [
+        "<<",
+        ">>"
       ]
     },
     {
