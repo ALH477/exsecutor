@@ -82,6 +82,12 @@ proc __chk_ty_pre_assoc, chkt_kv
 	je	.yes
 	cmp	rax, CHK_TY_PRE_MURALE
 	je	.yes
+	cmp	rax, CHK_TY_PRE_AUSCULTA
+	je	.yes
+	cmp	rax, CHK_TY_PRE_CONNECTE
+	je	.yes
+	cmp	rax, CHK_TY_PRE_LIGA
+	je	.yes
 	xor	eax, eax
 	return
   .yes:
@@ -213,6 +219,8 @@ proc __chk_ty_pre_member, chkt_wPM, chkt_tPM, chkt_mPM
 	cmp	r13, CHK_TY_PRE_HOROLOGIUM_ATOM	; `m.horologium()`, spec 4.7: total
 	je	.yes
 	cmp	r13, CHK_TY_PRE_FORTUNA	; `m.fortuna()`, spec 4.6/4.7 (ADR 0024)
+	je	.yes
+	cmp	r13, CHK_TY_PRE_RETE		; `m.rete()`, spec 4.7: total
 	je	.yes
 	jmp	.no
 
@@ -390,7 +398,7 @@ proc __chk_ty_pre_member, chkt_wPM, chkt_tPM, chkt_mPM
 	mov	rsi, AST_CAP_FORTUNA
 	call	__chk_ty_atom
 	cmp	rax, r12
-	jne	.no
+	jne	.auscultator
 	cmp	r13, CHK_TY_PRE_IMPLE_OCTS
 	je	.yes
 	cmp	r13, CHK_TY_PRE_ALEA_U64
@@ -398,6 +406,74 @@ proc __chk_ty_pre_member, chkt_wPM, chkt_tPM, chkt_mPM
 	cmp	r13, CHK_TY_PRE_ALEA_U32
 	je	.yes
 	jmp	.no
+  .auscultator:
+	mov	rdi, rbx
+	mov	rsi, CHK_TY_PRE_AUSCULTATOR
+	call	chk_ty_prelude_type
+	cmp	rax, r12
+	jne	.connexio
+	cmp	r13, CHK_TY_PRE_AUSCULTA
+	je	.yes
+	cmp	r13, CHK_TY_PRE_AUSC_PORTUS
+	je	.yes
+	cmp	r13, CHK_TY_PRE_ACCIPE
+	je	.yes
+	cmp	r13, CHK_TY_PRE_AUSC_PARATUS
+	je	.yes
+	cmp	r13, CHK_TY_PRE_AUSC_CLAUDE
+	je	.yes
+	jmp	.no
+  .connexio:
+	mov	rdi, rbx
+	mov	rsi, CHK_TY_PRE_CONNEXIO
+	call	chk_ty_prelude_type
+	cmp	rax, r12
+	jne	.datagramma
+	cmp	r13, CHK_TY_PRE_CONNECTE
+	je	.yes
+	cmp	r13, CHK_TY_PRE_MITTE
+	je	.yes
+	cmp	r13, CHK_TY_PRE_RECIPE
+	je	.yes
+	cmp	r13, CHK_TY_PRE_AUSC_PARATUS
+	je	.conn_paratus
+	cmp	r13, CHK_TY_PRE_AUSC_CLAUDE
+	je	.conn_claude
+	jmp	.no
+  .conn_paratus:
+	mov	r13, CHK_TY_PRE_CONN_PARATUS
+	jmp	.yes
+  .conn_claude:
+	mov	r13, CHK_TY_PRE_CONN_CLAUDE
+	jmp	.yes
+  .datagramma:
+	mov	rdi, rbx
+	mov	rsi, CHK_TY_PRE_DATAGRAMMA
+	call	chk_ty_prelude_type
+	cmp	rax, r12
+	jne	.no
+	cmp	r13, CHK_TY_PRE_LIGA
+	je	.yes
+	cmp	r13, CHK_TY_PRE_MITTE_AD
+	je	.yes
+	cmp	r13, CHK_TY_PRE_RECIPE_EX
+	je	.yes
+	cmp	r13, CHK_TY_PRE_AUSC_PORTUS
+	je	.data_portus
+	cmp	r13, CHK_TY_PRE_AUSC_PARATUS
+	je	.data_paratus
+	cmp	r13, CHK_TY_PRE_AUSC_CLAUDE
+	je	.data_claude
+	jmp	.no
+  .data_portus:
+	mov	r13, CHK_TY_PRE_DATA_PORTUS
+	jmp	.yes
+  .data_paratus:
+	mov	r13, CHK_TY_PRE_DATA_PARATUS
+	jmp	.yes
+  .data_claude:
+	mov	r13, CHK_TY_PRE_DATA_CLAUDE
+	jmp	.yes
   .yes:
 	mov	rax, r13
 	return

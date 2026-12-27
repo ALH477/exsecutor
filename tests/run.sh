@@ -2694,6 +2694,8 @@ SILENT_BY_DESIGN=(
   float_constants                  # expect-exit=100, device=amdgcn
   float_division                   # expect-exit=100, device=amdgcn
   forma                            # expect-exit=0, cross=yes, no stdout by design
+  rete_adversaria                  # expect-exit=0, ADR 0025 networking (no ambitus/stdout)
+  rete_loopback                    # expect-exit=0, ADR 0025 networking (no ambitus/stdout)
   fortuna_ficta                    # exsc-exit=1, refusal path (ADR 0024)
   fortuna_propagatio               # exsc-exit=1, refusal path (ADR 0024)
   fortuna_sine_facultate           # exsc-exit=1, refusal path (ADR 0024)

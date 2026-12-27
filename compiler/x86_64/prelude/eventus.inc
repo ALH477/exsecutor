@@ -84,6 +84,9 @@ ast_pre_names:
 	db 9,'Lectorium'
 	db 11,'Scriptorium'
 	db 7,'fortuna'
+	db 11,'Auscultator'
+	db 8,'Connexio'
+	db 10,'Datagramma'
 AST_PRE_NAMES_LEN = $ - ast_pre_names
 AST_PRE_N_EVENTUS	= 1
 AST_PRE_N_T		= 2
@@ -95,13 +98,12 @@ AST_PRE_N_NUMERUS	= 7
 AST_PRE_N_DIRECTORIUM	= 8	; ADR 0017's three prelude types: never
 AST_PRE_N_LECTORIUM	= 9	; interned by `ast_prelude_push`, only LOOKED
 AST_PRE_N_SCRIPTORIUM	= 10	; for, as triggers
-AST_PRE_N_FORTUNA	= 11	; ADR 0023: `imple_octetos` returns `eventus`
-; the eight that trigger materialization are names 1, 4, 5, 6 -- and 8, 9,
-; 10, 11: a module that names `Directorium`, `Lectorium`, `Scriptorium` or
-; `fortuna` reaches prelude rows whose results are `eventus<_, erratum>`
-; (checker/types/prim.inc's `__chk_ty_pre_eventus`), so it needs the two
-; declarations even if it never spells `eventus` itself.
-AST_PRE_TRIGGERS	= 8
+AST_PRE_N_FORTUNA	= 11	; ADR 0024: `imple_octetos` returns `eventus`
+AST_PRE_N_AUSCULTATOR	= 12	; ADR 0025's three `rete` prelude types
+AST_PRE_N_CONNEXIO	= 13
+AST_PRE_N_DATAGRAMMA	= 14
+; the eleven that trigger materialization are names 1, 4, 5, 6, 8..14.
+AST_PRE_TRIGGERS	= 11
 
 ; `__ast_pre_name(tree, k, intern)` -> rax = name `k`'s interner id. With
 ; `intern` 0 it only LOOKS -- `map_get` on the interner's own map, no insert --
@@ -176,6 +178,21 @@ proc ast_prelude_wanted, tree
 	xor	edx, edx
 	call	__ast_pre_name
 	mov	[apw_ids + 28], eax
+	mov	rdi, rbx
+	mov	rsi, AST_PRE_N_AUSCULTATOR
+	xor	edx, edx
+	call	__ast_pre_name
+	mov	[apw_ids + 32], eax
+	mov	rdi, rbx
+	mov	rsi, AST_PRE_N_CONNEXIO
+	xor	edx, edx
+	call	__ast_pre_name
+	mov	[apw_ids + 36], eax
+	mov	rdi, rbx
+	mov	rsi, AST_PRE_N_DATAGRAMMA
+	xor	edx, edx
+	call	__ast_pre_name
+	mov	[apw_ids + 40], eax
 	mov	r13, [rbx + Ast.nodes.len]
 	mov	r12, 1
   .scan:

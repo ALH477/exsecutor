@@ -76,6 +76,7 @@ EXS_IFACE_CAP_MUNDUS	= 1
 EXS_IFACE_CAP_ALLOC	= 2
 EXS_IFACE_CAP_HOROLOGIUM = 4
 EXS_IFACE_CAP_ARCHIVUM	= 5
+EXS_IFACE_CAP_RETE	= 6
 EXS_IFACE_CAP_FORTUNA	= 7
 EXS_IFACE_CAP_AMBITUS	= 8
 EXS_IFACE_CAP_NONE	= 0
@@ -199,6 +200,14 @@ EXS_IFACE_HOROLOGIUM_MURALE_H		= 0	; mirrors horologium.asm EXS_HOROLOGIUM_MURAL
 EXS_IFACE_HOROLOGIUM_MURALE_ID		= 8	; mirrors horologium.asm EXS_HOROLOGIUM_MURALE_ID
 EXS_IFACE_HOROLOGIUM_MURALE_SIZE	= 16	; mirrors horologium.asm EXS_HOROLOGIUM_MURALE_SIZE
 EXS_IFACE_HOROLOGIUM_MURALE_ALIGN	= 8
+
+; ---- Auscultator, Connexio, Datagramma -- ADR 0025 (`rete`) -----------------
+EXS_IFACE_AUSCULTATOR_SIZE		= 16	; mirrors rete.asm EXS_RETE_SIZE
+EXS_IFACE_AUSCULTATOR_ALIGN		= 8
+EXS_IFACE_CONNEXIO_SIZE			= 16	; mirrors rete.asm EXS_RETE_SIZE
+EXS_IFACE_CONNEXIO_ALIGN		= 8
+EXS_IFACE_DATAGRAMMA_SIZE		= 16	; mirrors rete.asm EXS_RETE_SIZE
+EXS_IFACE_DATAGRAMMA_ALIGN		= 8
 
 ; ---- an `eventus<T, erratum>` written by the prelude ------------------------
 ; docs/design/sum-types.md D6's layout, which checker/rows/layout.inc's
@@ -335,6 +344,7 @@ if defined AST_D_FN
 	assert EXS_IFACE_CAP_AMBITUS = AST_CAP_AMBITUS
 	assert EXS_IFACE_CAP_HOROLOGIUM = AST_CAP_HOROLOGIUM
 	assert EXS_IFACE_CAP_ARCHIVUM = AST_CAP_ARCHIVUM
+	assert EXS_IFACE_CAP_RETE = AST_CAP_RETE
 	assert EXS_IFACE_CAP_FORTUNA = AST_CAP_FORTUNA
 end if
 
@@ -419,7 +429,28 @@ EXS_IFACE_D_MUNDUS_FORTUNA	= 32
 EXS_IFACE_D_IMPLE_OCTETOS	= 33
 EXS_IFACE_D_ALEA_U64		= 34
 EXS_IFACE_D_ALEA_U32		= 35
-EXS_IFACE_DECL_COUNT		= 36
+; ADR 0025: native IPv4 networking capability (`rete`), APPENDED in one block.
+EXS_IFACE_D_MUNDUS_RETE		= 36
+EXS_IFACE_D_AUSCULTATOR		= 37
+EXS_IFACE_D_AUSCULTA		= 38
+EXS_IFACE_D_AUSC_PORTUS		= 39
+EXS_IFACE_D_ACCIPE		= 40
+EXS_IFACE_D_AUSC_PARATUS	= 41
+EXS_IFACE_D_AUSC_CLAUDE		= 42
+EXS_IFACE_D_CONNEXIO		= 43
+EXS_IFACE_D_CONNECTE		= 44
+EXS_IFACE_D_MITTE		= 45
+EXS_IFACE_D_RECIPE		= 46
+EXS_IFACE_D_CONN_PARATUS	= 47
+EXS_IFACE_D_CONN_CLAUDE		= 48
+EXS_IFACE_D_DATAGRAMMA		= 49
+EXS_IFACE_D_LIGA		= 50
+EXS_IFACE_D_DATA_PORTUS		= 51
+EXS_IFACE_D_MITTE_AD		= 52
+EXS_IFACE_D_RECIPE_EX		= 53
+EXS_IFACE_D_DATA_PARATUS	= 54
+EXS_IFACE_D_DATA_CLAUDE		= 55
+EXS_IFACE_DECL_COUNT		= 56
 
 if defined EXS_IFACE_EMIT_DECLS
 
@@ -622,6 +653,89 @@ exsrt_iface_nomina:
   .sym_alea_u32		= $ - exsrt_iface_nomina
 	db 'exsrt_fortuna_alea_u32'
   .sym_alea_u32_len	= $ - exsrt_iface_nomina - .sym_alea_u32
+  ; ADR 0023: `rete` names.
+  .rete			= $ - exsrt_iface_nomina
+	db 'rete'
+  .rete_len		= $ - exsrt_iface_nomina - .rete
+  .Auscultator		= $ - exsrt_iface_nomina
+	db 'Auscultator'
+  .Auscultator_len	= $ - exsrt_iface_nomina - .Auscultator
+  .ausculta		= $ - exsrt_iface_nomina
+	db 'ausculta'
+  .ausculta_len		= $ - exsrt_iface_nomina - .ausculta
+  .portus		= $ - exsrt_iface_nomina
+	db 'portus'
+  .portus_len		= $ - exsrt_iface_nomina - .portus
+  .accipe		= $ - exsrt_iface_nomina
+	db 'accipe'
+  .accipe_len		= $ - exsrt_iface_nomina - .accipe
+  .paratus		= $ - exsrt_iface_nomina
+	db 'paratus'
+  .paratus_len		= $ - exsrt_iface_nomina - .paratus
+  .claude		= $ - exsrt_iface_nomina
+	db 'claude'
+  .claude_len		= $ - exsrt_iface_nomina - .claude
+  .Connexio		= $ - exsrt_iface_nomina
+	db 'Connexio'
+  .Connexio_len		= $ - exsrt_iface_nomina - .Connexio
+  .connecte		= $ - exsrt_iface_nomina
+	db 'connecte'
+  .connecte_len		= $ - exsrt_iface_nomina - .connecte
+  .mitte		= $ - exsrt_iface_nomina
+	db 'mitte'
+  .mitte_len		= $ - exsrt_iface_nomina - .mitte
+  .recipe		= $ - exsrt_iface_nomina
+	db 'recipe'
+  .recipe_len		= $ - exsrt_iface_nomina - .recipe
+  .Datagramma		= $ - exsrt_iface_nomina
+	db 'Datagramma'
+  .Datagramma_len	= $ - exsrt_iface_nomina - .Datagramma
+  .liga			= $ - exsrt_iface_nomina
+	db 'liga'
+  .liga_len		= $ - exsrt_iface_nomina - .liga
+  .mitte_ad		= $ - exsrt_iface_nomina
+	db 'mitte_ad'
+  .mitte_ad_len		= $ - exsrt_iface_nomina - .mitte_ad
+  .recipe_ex		= $ - exsrt_iface_nomina
+	db 'recipe_ex'
+  .recipe_ex_len	= $ - exsrt_iface_nomina - .recipe_ex
+  ; ADR 0023: `rete` prelude symbols.
+  .sym_mundus_rete	= $ - exsrt_iface_nomina
+	db 'exsrt_mundus_rete'
+  .sym_mundus_rete_len	= $ - exsrt_iface_nomina - .sym_mundus_rete
+  .sym_ausculta		= $ - exsrt_iface_nomina
+	db 'exsrt_auscultator_ausculta'
+  .sym_ausculta_len	= $ - exsrt_iface_nomina - .sym_ausculta
+  .sym_rete_portus	= $ - exsrt_iface_nomina
+	db 'exsrt_rete_portus'
+  .sym_rete_portus_len	= $ - exsrt_iface_nomina - .sym_rete_portus
+  .sym_accipe		= $ - exsrt_iface_nomina
+	db 'exsrt_auscultator_accipe'
+  .sym_accipe_len	= $ - exsrt_iface_nomina - .sym_accipe
+  .sym_rete_paratus	= $ - exsrt_iface_nomina
+	db 'exsrt_rete_paratus'
+  .sym_rete_paratus_len	= $ - exsrt_iface_nomina - .sym_rete_paratus
+  .sym_rete_claude	= $ - exsrt_iface_nomina
+	db 'exsrt_rete_claude'
+  .sym_rete_claude_len	= $ - exsrt_iface_nomina - .sym_rete_claude
+  .sym_connecte		= $ - exsrt_iface_nomina
+	db 'exsrt_connexio_connecte'
+  .sym_connecte_len	= $ - exsrt_iface_nomina - .sym_connecte
+  .sym_mitte		= $ - exsrt_iface_nomina
+	db 'exsrt_connexio_mitte'
+  .sym_mitte_len	= $ - exsrt_iface_nomina - .sym_mitte
+  .sym_recipe		= $ - exsrt_iface_nomina
+	db 'exsrt_connexio_recipe'
+  .sym_recipe_len	= $ - exsrt_iface_nomina - .sym_recipe
+  .sym_liga		= $ - exsrt_iface_nomina
+	db 'exsrt_datagramma_liga'
+  .sym_liga_len		= $ - exsrt_iface_nomina - .sym_liga
+  .sym_mitte_ad		= $ - exsrt_iface_nomina
+	db 'exsrt_datagramma_mitte_ad'
+  .sym_mitte_ad_len	= $ - exsrt_iface_nomina - .sym_mitte_ad
+  .sym_recipe_ex	= $ - exsrt_iface_nomina
+	db 'exsrt_datagramma_recipe_ex'
+  .sym_recipe_ex_len	= $ - exsrt_iface_nomina - .sym_recipe_ex
 EXS_IFACE_NOMINA_LEN = $ - exsrt_iface_nomina
 
 ; ---- signature pool ---------------------------------------------------------
@@ -703,6 +817,24 @@ exsrt_iface_signa:
 	db 1, EXS_IFACE_T_U64, EXS_IFACE_T_PTR			; (ptr) -> u64
   .alea_u32		= $ - exsrt_iface_signa
 	db 1, EXS_IFACE_T_U32, EXS_IFACE_T_PTR			; (ptr) -> u32
+  ; ADR 0023: `rete` signatures.
+  .mundus_rete		= $ - exsrt_iface_signa
+	db 1, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR			; (ptr) -> ptr
+  .rete_addr		= $ - exsrt_iface_signa			; ausculta, connecte, liga
+	db 4, EXS_IFACE_T_VOID, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR, EXS_IFACE_T_U32, EXS_IFACE_T_U16
+								; (ret r ip portus) -> void
+  .rete_unary		= $ - exsrt_iface_signa			; portus, accipe, claude
+	db 2, EXS_IFACE_T_VOID, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR
+								; (ret h) -> void
+  .rete_paratus		= $ - exsrt_iface_signa			; paratus
+	db 3, EXS_IFACE_T_VOID, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR, EXS_IFACE_T_U32
+								; (ret h ms) -> void
+  .rete_buf		= $ - exsrt_iface_signa			; mitte, recipe, recipe_ex
+	db 4, EXS_IFACE_T_VOID, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR, EXS_IFACE_T_U64
+								; (ret h buf len) -> void
+  .rete_buf_addr	= $ - exsrt_iface_signa			; mitte_ad
+	db 6, EXS_IFACE_T_VOID, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR, EXS_IFACE_T_U64, EXS_IFACE_T_U32, EXS_IFACE_T_U16
+								; (ret u buf len ip portus) -> void
 EXS_IFACE_SIGNA_LEN = $ - exsrt_iface_signa
 
 ; ---- the declarations -------------------------------------------------------
@@ -1119,6 +1251,188 @@ exsrt_iface_decls:
 	dd EXS_IFACE_NULLUS
 	dd exsrt_iface_signa.alea_u32
 	dd 0, 0
+
+; ---- ADR 0023: native IPv4 networking capability (`rete`) -------------------
+; 36: functio rete(m: Mundus) -> rete
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
+	db EXS_IFACE_CAP_RETE, 0
+	dd exsrt_iface_nomina.rete, exsrt_iface_nomina.rete_len
+	dd exsrt_iface_nomina.sym_mundus_rete, exsrt_iface_nomina.sym_mundus_rete_len
+	dd EXS_IFACE_NULLUS
+	dd exsrt_iface_signa.mundus_rete
+	dd 0, 0
+
+; 37: structura Auscultator
+	db EXS_IFACE_K_STRUCT, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_CAPBEARING or EXS_IFACE_F_APERTUM
+	db EXS_IFACE_CAP_RETE, 0
+	dd exsrt_iface_nomina.Auscultator, exsrt_iface_nomina.Auscultator_len
+	dd 0, 0
+	dd EXS_IFACE_NULLUS
+	dd EXS_IFACE_NULLUS
+	dd EXS_IFACE_AUSCULTATOR_SIZE, EXS_IFACE_AUSCULTATOR_ALIGN
+
+; 38: functio ausculta(r: rete, ip: u32, portus: u16) -> eventus<Auscultator, erratum>
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_ASSOCIATA or EXS_IFACE_F_APERTUM
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.ausculta, exsrt_iface_nomina.ausculta_len
+	dd exsrt_iface_nomina.sym_ausculta, exsrt_iface_nomina.sym_ausculta_len
+	dd EXS_IFACE_D_AUSCULTATOR
+	dd exsrt_iface_signa.rete_addr
+	dd 0, 0
+
+; 39: functio portus(l: Auscultator) -> eventus<u16, erratum>
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_APERTUM
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.portus, exsrt_iface_nomina.portus_len
+	dd exsrt_iface_nomina.sym_rete_portus, exsrt_iface_nomina.sym_rete_portus_len
+	dd EXS_IFACE_D_AUSCULTATOR
+	dd exsrt_iface_signa.rete_unary
+	dd 0, 0
+
+; 40: functio accipe(l: Auscultator) -> eventus<Connexio, erratum>
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_APERTUM
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.accipe, exsrt_iface_nomina.accipe_len
+	dd exsrt_iface_nomina.sym_accipe, exsrt_iface_nomina.sym_accipe_len
+	dd EXS_IFACE_D_AUSCULTATOR
+	dd exsrt_iface_signa.rete_unary
+	dd 0, 0
+
+; 41: functio paratus(l: Auscultator, ms: u32) -> eventus<u8, erratum>
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_APERTUM
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.paratus, exsrt_iface_nomina.paratus_len
+	dd exsrt_iface_nomina.sym_rete_paratus, exsrt_iface_nomina.sym_rete_paratus_len
+	dd EXS_IFACE_D_AUSCULTATOR
+	dd exsrt_iface_signa.rete_paratus
+	dd 0, 0
+
+; 42: functio claude(l: Auscultator) -> eventus<u8, erratum>
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_APERTUM
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.claude, exsrt_iface_nomina.claude_len
+	dd exsrt_iface_nomina.sym_rete_claude, exsrt_iface_nomina.sym_rete_claude_len
+	dd EXS_IFACE_D_AUSCULTATOR
+	dd exsrt_iface_signa.rete_unary
+	dd 0, 0
+
+; 43: structura Connexio
+	db EXS_IFACE_K_STRUCT, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_CAPBEARING or EXS_IFACE_F_APERTUM
+	db EXS_IFACE_CAP_RETE, 0
+	dd exsrt_iface_nomina.Connexio, exsrt_iface_nomina.Connexio_len
+	dd 0, 0
+	dd EXS_IFACE_NULLUS
+	dd EXS_IFACE_NULLUS
+	dd EXS_IFACE_CONNEXIO_SIZE, EXS_IFACE_CONNEXIO_ALIGN
+
+; 44: functio connecte(r: rete, ip: u32, portus: u16) -> eventus<Connexio, erratum>
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_ASSOCIATA or EXS_IFACE_F_APERTUM
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.connecte, exsrt_iface_nomina.connecte_len
+	dd exsrt_iface_nomina.sym_connecte, exsrt_iface_nomina.sym_connecte_len
+	dd EXS_IFACE_D_CONNEXIO
+	dd exsrt_iface_signa.rete_addr
+	dd 0, 0
+
+; 45: functio mitte(c: Connexio, b: &acies<u8, 0>, n: mensura) -> eventus<mensura, erratum>
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_APERTUM
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.mitte, exsrt_iface_nomina.mitte_len
+	dd exsrt_iface_nomina.sym_mitte, exsrt_iface_nomina.sym_mitte_len
+	dd EXS_IFACE_D_CONNEXIO
+	dd exsrt_iface_signa.rete_buf
+	dd 0, 0
+
+; 46: functio recipe(c: Connexio, b: &mutabilis acies<u8, 0>, n: mensura) -> eventus<mensura, erratum>
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_APERTUM
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.recipe, exsrt_iface_nomina.recipe_len
+	dd exsrt_iface_nomina.sym_recipe, exsrt_iface_nomina.sym_recipe_len
+	dd EXS_IFACE_D_CONNEXIO
+	dd exsrt_iface_signa.rete_buf
+	dd 0, 0
+
+; 47: functio paratus(c: Connexio, ms: u32) -> eventus<u8, erratum>
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_APERTUM
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.paratus, exsrt_iface_nomina.paratus_len
+	dd exsrt_iface_nomina.sym_rete_paratus, exsrt_iface_nomina.sym_rete_paratus_len
+	dd EXS_IFACE_D_CONNEXIO
+	dd exsrt_iface_signa.rete_paratus
+	dd 0, 0
+
+; 48: functio claude(c: Connexio) -> eventus<u8, erratum>
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_APERTUM
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.claude, exsrt_iface_nomina.claude_len
+	dd exsrt_iface_nomina.sym_rete_claude, exsrt_iface_nomina.sym_rete_claude_len
+	dd EXS_IFACE_D_CONNEXIO
+	dd exsrt_iface_signa.rete_unary
+	dd 0, 0
+
+; 49: structura Datagramma
+	db EXS_IFACE_K_STRUCT, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_CAPBEARING or EXS_IFACE_F_APERTUM
+	db EXS_IFACE_CAP_RETE, 0
+	dd exsrt_iface_nomina.Datagramma, exsrt_iface_nomina.Datagramma_len
+	dd 0, 0
+	dd EXS_IFACE_NULLUS
+	dd EXS_IFACE_NULLUS
+	dd EXS_IFACE_DATAGRAMMA_SIZE, EXS_IFACE_DATAGRAMMA_ALIGN
+
+; 50: functio liga(r: rete, ip: u32, portus: u16) -> eventus<Datagramma, erratum>
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_ASSOCIATA or EXS_IFACE_F_APERTUM
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.liga, exsrt_iface_nomina.liga_len
+	dd exsrt_iface_nomina.sym_liga, exsrt_iface_nomina.sym_liga_len
+	dd EXS_IFACE_D_DATAGRAMMA
+	dd exsrt_iface_signa.rete_addr
+	dd 0, 0
+
+; 51: functio portus(u: Datagramma) -> eventus<u16, erratum>
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_APERTUM
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.portus, exsrt_iface_nomina.portus_len
+	dd exsrt_iface_nomina.sym_rete_portus, exsrt_iface_nomina.sym_rete_portus_len
+	dd EXS_IFACE_D_DATAGRAMMA
+	dd exsrt_iface_signa.rete_unary
+	dd 0, 0
+
+; 52: functio mitte_ad(u: Datagramma, b: &acies<u8, 0>, n: mensura, ip: u32, portus: u16) -> eventus<mensura, erratum>
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_APERTUM
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.mitte_ad, exsrt_iface_nomina.mitte_ad_len
+	dd exsrt_iface_nomina.sym_mitte_ad, exsrt_iface_nomina.sym_mitte_ad_len
+	dd EXS_IFACE_D_DATAGRAMMA
+	dd exsrt_iface_signa.rete_buf_addr
+	dd 0, 0
+
+; 53: functio recipe_ex(u: Datagramma, b: &mutabilis acies<u8, 0>, n: mensura) -> eventus<mensura, erratum>
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_APERTUM
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.recipe_ex, exsrt_iface_nomina.recipe_ex_len
+	dd exsrt_iface_nomina.sym_recipe_ex, exsrt_iface_nomina.sym_recipe_ex_len
+	dd EXS_IFACE_D_DATAGRAMMA
+	dd exsrt_iface_signa.rete_buf
+	dd 0, 0
+
+; 54: functio paratus(u: Datagramma, ms: u32) -> eventus<u8, erratum>
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_APERTUM
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.paratus, exsrt_iface_nomina.paratus_len
+	dd exsrt_iface_nomina.sym_rete_paratus, exsrt_iface_nomina.sym_rete_paratus_len
+	dd EXS_IFACE_D_DATAGRAMMA
+	dd exsrt_iface_signa.rete_paratus
+	dd 0, 0
+
+; 55: functio claude(u: Datagramma) -> eventus<u8, erratum>
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_APERTUM
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.claude, exsrt_iface_nomina.claude_len
+	dd exsrt_iface_nomina.sym_rete_claude, exsrt_iface_nomina.sym_rete_claude_len
+	dd EXS_IFACE_D_DATAGRAMMA
+	dd exsrt_iface_signa.rete_unary
+	dd 0, 0
+
 
 assert $ - exsrt_iface_decls = EXS_IFACE_DECL_COUNT * EXS_IFACE_DECL_SIZE
 

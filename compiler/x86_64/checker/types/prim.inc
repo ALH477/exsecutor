@@ -206,6 +206,27 @@ CHK_TY_PRE_FORTUNA	= EXS_IFACE_D_MUNDUS_FORTUNA + 1
 CHK_TY_PRE_IMPLE_OCTS	= EXS_IFACE_D_IMPLE_OCTETOS + 1
 CHK_TY_PRE_ALEA_U64	= EXS_IFACE_D_ALEA_U64 + 1
 CHK_TY_PRE_ALEA_U32	= EXS_IFACE_D_ALEA_U32 + 1
+; ADR 0023 -- native IPv4 networking (`rete`)
+CHK_TY_PRE_RETE		= EXS_IFACE_D_MUNDUS_RETE + 1
+CHK_TY_PRE_AUSCULTATOR	= EXS_IFACE_D_AUSCULTATOR + 1
+CHK_TY_PRE_AUSCULTA	= EXS_IFACE_D_AUSCULTA + 1
+CHK_TY_PRE_AUSC_PORTUS	= EXS_IFACE_D_AUSC_PORTUS + 1
+CHK_TY_PRE_ACCIPE	= EXS_IFACE_D_ACCIPE + 1
+CHK_TY_PRE_AUSC_PARATUS	= EXS_IFACE_D_AUSC_PARATUS + 1
+CHK_TY_PRE_AUSC_CLAUDE	= EXS_IFACE_D_AUSC_CLAUDE + 1
+CHK_TY_PRE_CONNEXIO	= EXS_IFACE_D_CONNEXIO + 1
+CHK_TY_PRE_CONNECTE	= EXS_IFACE_D_CONNECTE + 1
+CHK_TY_PRE_MITTE	= EXS_IFACE_D_MITTE + 1
+CHK_TY_PRE_RECIPE	= EXS_IFACE_D_RECIPE + 1
+CHK_TY_PRE_CONN_PARATUS	= EXS_IFACE_D_CONN_PARATUS + 1
+CHK_TY_PRE_CONN_CLAUDE	= EXS_IFACE_D_CONN_CLAUDE + 1
+CHK_TY_PRE_DATAGRAMMA	= EXS_IFACE_D_DATAGRAMMA + 1
+CHK_TY_PRE_LIGA		= EXS_IFACE_D_LIGA + 1
+CHK_TY_PRE_DATA_PORTUS	= EXS_IFACE_D_DATA_PORTUS + 1
+CHK_TY_PRE_MITTE_AD	= EXS_IFACE_D_MITTE_AD + 1
+CHK_TY_PRE_RECIPE_EX	= EXS_IFACE_D_RECIPE_EX + 1
+CHK_TY_PRE_DATA_PARATUS	= EXS_IFACE_D_DATA_PARATUS + 1
+CHK_TY_PRE_DATA_CLAUDE	= EXS_IFACE_D_DATA_CLAUDE + 1
 CHK_TY_PRE_COUNT	= EXS_IFACE_DECL_COUNT
 
 ; ---- the §5.1 TEXT-VIEW rows, which `prelude/interface.inc` DOES NOT HAVE ----
@@ -397,6 +418,26 @@ chk_ty_pre_names:
 	db 13,'imple_octetos'
 	db 8,'alea_u64'
 	db 8,'alea_u32'
+	db 4,'rete'
+	db 11,'Auscultator'
+	db 8,'ausculta'
+	db 6,'portus'
+	db 6,'accipe'
+	db 7,'paratus'
+	db 6,'claude'
+	db 8,'Connexio'
+	db 8,'connecte'
+	db 5,'mitte'
+	db 6,'recipe'
+	db 7,'paratus'
+	db 6,'claude'
+	db 10,'Datagramma'
+	db 4,'liga'
+	db 6,'portus'
+	db 8,'mitte_ad'
+	db 9,'recipe_ex'
+	db 7,'paratus'
+	db 6,'claude'
 	db 13,'plica_unicode'
 	db 13,'plica_sermone'
 	db 6,'octeti'
@@ -413,8 +454,8 @@ assert CHK_TY_PRE_FORTUNA = 33
 assert CHK_TY_PRE_IMPLE_OCTS = 34
 assert CHK_TY_PRE_ALEA_U64 = 35
 assert CHK_TY_PRE_ALEA_U32 = 36
-assert CHK_TY_PRE_COUNT = 36
-assert CHK_TY_PRE_NUMERUS = 40
+assert CHK_TY_PRE_COUNT = 56
+assert CHK_TY_PRE_NUMERUS = 60
 
 ; `arborea` and `ordinata` -- spec §5.4's two reduction shapes, §8.6's
 ; `['forma' IDENT [INT]]`. Not keywords (lexer/keywords.inc does not know
@@ -663,6 +704,12 @@ proc __chk_ty_pre_is_type, chkt_kpt
 	cmp	rax, CHK_TY_PRE_HOROLOGIUM
 	je	.yes
 	cmp	rax, CHK_TY_PRE_HOROLOGIUM_MURALE
+	je	.yes
+	cmp	rax, CHK_TY_PRE_AUSCULTATOR
+	je	.yes
+	cmp	rax, CHK_TY_PRE_CONNEXIO
+	je	.yes
+	cmp	rax, CHK_TY_PRE_DATAGRAMMA
 	je	.yes
 	xor	eax, eax
 	return
@@ -1151,6 +1198,46 @@ proc chk_ty_prelude_type, chkt_wp, chkt_kp
 	je	.fn_alea_u64
 	cmp	r12, CHK_TY_PRE_ALEA_U32
 	je	.fn_alea_u32
+	cmp	r12, CHK_TY_PRE_RETE
+	je	.fn_rete
+	cmp	r12, CHK_TY_PRE_AUSCULTATOR
+	je	.struct_pre
+	cmp	r12, CHK_TY_PRE_CONNEXIO
+	je	.struct_pre
+	cmp	r12, CHK_TY_PRE_DATAGRAMMA
+	je	.struct_pre
+	cmp	r12, CHK_TY_PRE_AUSCULTA
+	je	.fn_ausculta
+	cmp	r12, CHK_TY_PRE_AUSC_PORTUS
+	je	.fn_ausc_portus
+	cmp	r12, CHK_TY_PRE_ACCIPE
+	je	.fn_accipe
+	cmp	r12, CHK_TY_PRE_AUSC_PARATUS
+	je	.fn_ausc_paratus
+	cmp	r12, CHK_TY_PRE_AUSC_CLAUDE
+	je	.fn_ausc_claude
+	cmp	r12, CHK_TY_PRE_CONNECTE
+	je	.fn_connecte
+	cmp	r12, CHK_TY_PRE_MITTE
+	je	.fn_mitte
+	cmp	r12, CHK_TY_PRE_RECIPE
+	je	.fn_recipe
+	cmp	r12, CHK_TY_PRE_CONN_PARATUS
+	je	.fn_conn_paratus
+	cmp	r12, CHK_TY_PRE_CONN_CLAUDE
+	je	.fn_conn_claude
+	cmp	r12, CHK_TY_PRE_LIGA
+	je	.fn_liga
+	cmp	r12, CHK_TY_PRE_DATA_PORTUS
+	je	.fn_data_portus
+	cmp	r12, CHK_TY_PRE_MITTE_AD
+	je	.fn_mitte_ad
+	cmp	r12, CHK_TY_PRE_RECIPE_EX
+	je	.fn_recipe_ex
+	cmp	r12, CHK_TY_PRE_DATA_PARATUS
+	je	.fn_data_paratus
+	cmp	r12, CHK_TY_PRE_DATA_CLAUDE
+	je	.fn_data_claude
 	cmp	r12, CHK_TY_PRE_PLICA_UNI
 	je	.fn_plica_uni
 	cmp	r12, CHK_TY_PRE_PLICA_SERM
@@ -2018,6 +2105,324 @@ proc chk_ty_prelude_type, chkt_wp, chkt_kp
 	mov	rdx, 1
 	call	__chk_ty_fn_empty
 	return
+
+  ; ---- ADR 0023: native IPv4 networking (`rete`) ----------------------------
+  .fn_rete:
+	; functio rete(m: Mundus) -> rete
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, rbx
+	mov	rsi, AST_CAP_MUNDUS
+	call	__chk_ty_atom
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, rbx
+	mov	rsi, AST_CAP_RETE
+	call	__chk_ty_atom
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	[chkt_ep], rax
+	mov	rdi, rbx
+	mov	rsi, [chkt_ep]
+	mov	rdx, 1
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_ausculta:
+	mov	rsi, CHK_TY_PRE_AUSCULTATOR
+	jmp	.rete_ctor
+  .fn_connecte:
+	mov	rsi, CHK_TY_PRE_CONNEXIO
+	jmp	.rete_ctor
+  .fn_liga:
+	mov	rsi, CHK_TY_PRE_DATAGRAMMA
+  .rete_ctor:
+	; functio ctor(r: rete, ip: u32, portus: u16) -> eventus<Handle, erratum>
+	mov	rdi, rbx
+	call	chk_ty_prelude_type
+	mov	rdi, rbx
+	mov	rsi, rax
+	call	__chk_ty_pre_eventus
+	mov	[chkt_rp], rax
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, rbx
+	mov	rsi, AST_CAP_RETE
+	call	__chk_ty_atom
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, AST_SIGN_U
+	mov	rdx, 32
+	mov	rcx, AST_ORD_NATIVUS
+	call	ast_type_int
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, AST_SIGN_U
+	mov	rdx, 16
+	mov	rcx, AST_ORD_NATIVUS
+	call	ast_type_int
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_rp]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	[chkt_ep], rax
+	mov	rdi, rbx
+	mov	rsi, [chkt_ep]
+	mov	rdx, 3
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_ausc_portus:
+	mov	rsi, CHK_TY_PRE_AUSCULTATOR
+	jmp	.rete_portus
+  .fn_data_portus:
+	mov	rsi, CHK_TY_PRE_DATAGRAMMA
+  .rete_portus:
+	; functio portus(h: Handle) -> eventus<u16, erratum>
+	mov	[chkt_ap], rsi
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, AST_SIGN_U
+	mov	rdx, 16
+	mov	rcx, AST_ORD_NATIVUS
+	call	ast_type_int
+	mov	rdi, rbx
+	mov	rsi, rax
+	call	__chk_ty_pre_eventus
+	mov	[chkt_rp], rax
+	jmp	.rete_unary_emit
+
+  .fn_accipe:
+	; functio accipe(l: Auscultator) -> eventus<Connexio, erratum>
+	mov	qword [chkt_ap], CHK_TY_PRE_AUSCULTATOR
+	mov	rdi, rbx
+	mov	rsi, CHK_TY_PRE_CONNEXIO
+	call	chk_ty_prelude_type
+	mov	rdi, rbx
+	mov	rsi, rax
+	call	__chk_ty_pre_eventus
+	mov	[chkt_rp], rax
+	jmp	.rete_unary_emit
+
+  .fn_ausc_claude:
+	mov	rsi, CHK_TY_PRE_AUSCULTATOR
+	jmp	.rete_claude
+  .fn_conn_claude:
+	mov	rsi, CHK_TY_PRE_CONNEXIO
+	jmp	.rete_claude
+  .fn_data_claude:
+	mov	rsi, CHK_TY_PRE_DATAGRAMMA
+  .rete_claude:
+	; functio claude(h: Handle) -> eventus<u8, erratum>
+	mov	[chkt_ap], rsi
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, AST_SIGN_U
+	mov	rdx, 8
+	mov	rcx, AST_ORD_NATIVUS
+	call	ast_type_int
+	mov	rdi, rbx
+	mov	rsi, rax
+	call	__chk_ty_pre_eventus
+	mov	[chkt_rp], rax
+  .rete_unary_emit:
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, rbx
+	mov	rsi, [chkt_ap]
+	call	chk_ty_prelude_type
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_rp]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	[chkt_ep], rax
+	mov	rdi, rbx
+	mov	rsi, [chkt_ep]
+	mov	rdx, 1
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_ausc_paratus:
+	mov	rsi, CHK_TY_PRE_AUSCULTATOR
+	jmp	.rete_paratus
+  .fn_conn_paratus:
+	mov	rsi, CHK_TY_PRE_CONNEXIO
+	jmp	.rete_paratus
+  .fn_data_paratus:
+	mov	rsi, CHK_TY_PRE_DATAGRAMMA
+  .rete_paratus:
+	; functio paratus(h: Handle, ms: u32) -> eventus<u8, erratum>
+	mov	[chkt_ap], rsi
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, AST_SIGN_U
+	mov	rdx, 8
+	mov	rcx, AST_ORD_NATIVUS
+	call	ast_type_int
+	mov	rdi, rbx
+	mov	rsi, rax
+	call	__chk_ty_pre_eventus
+	mov	[chkt_rp], rax
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, rbx
+	mov	rsi, [chkt_ap]
+	call	chk_ty_prelude_type
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, AST_SIGN_U
+	mov	rdx, 32
+	mov	rcx, AST_ORD_NATIVUS
+	call	ast_type_int
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_rp]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	[chkt_ep], rax
+	mov	rdi, rbx
+	mov	rsi, [chkt_ep]
+	mov	rdx, 2
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_mitte:
+	; functio mitte(c: Connexio, b: &acies<u8, 0>, n: mensura) -> eventus<mensura, erratum>
+	mov	qword [chkt_ap], CHK_TY_PRE_CONNEXIO
+	xor	esi, esi			; mut = 0
+	jmp	.rete_buf_emit
+  .fn_recipe:
+	; functio recipe(c: Connexio, b: &mutabilis acies<u8, 0>, n: mensura) -> eventus<mensura, erratum>
+	mov	qword [chkt_ap], CHK_TY_PRE_CONNEXIO
+	mov	esi, 1				; mut = 1
+	jmp	.rete_buf_emit
+  .fn_recipe_ex:
+	; functio recipe_ex(u: Datagramma, b: &mutabilis acies<u8, 0>, n: mensura) -> eventus<mensura, erratum>
+	mov	qword [chkt_ap], CHK_TY_PRE_DATAGRAMMA
+	mov	esi, 1				; mut = 1
+  .rete_buf_emit:
+	mov	rdi, rbx
+	call	__chk_ty_bulkbuf
+	mov	[chkt_ep], rax			; temp save bulkbuf type
+	mov	rdi, rbx
+	call	__chk_ty_mensura
+	mov	rdi, rbx
+	mov	rsi, rax
+	call	__chk_ty_pre_eventus
+	mov	[chkt_rp], rax
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, rbx
+	mov	rsi, [chkt_ap]
+	call	chk_ty_prelude_type
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_ep]
+	call	ast_list_push
+	mov	rdi, rbx
+	call	__chk_ty_mensura
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_rp]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	[chkt_ep], rax
+	mov	rdi, rbx
+	mov	rsi, [chkt_ep]
+	mov	rdx, 3
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_mitte_ad:
+	; functio mitte_ad(u: Datagramma, b: &acies<u8, 0>, n: mensura, ip: u32, portus: u16) -> eventus<mensura, erratum>
+	mov	rdi, rbx
+	call	__chk_ty_mensura
+	mov	rdi, rbx
+	mov	rsi, rax
+	call	__chk_ty_pre_eventus
+	mov	[chkt_rp], rax
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, rbx
+	mov	rsi, CHK_TY_PRE_DATAGRAMMA
+	call	chk_ty_prelude_type
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, rbx
+	xor	esi, esi			; mut = 0
+	call	__chk_ty_bulkbuf
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, rbx
+	call	__chk_ty_mensura
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, AST_SIGN_U
+	mov	rdx, 32
+	mov	rcx, AST_ORD_NATIVUS
+	call	ast_type_int
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, AST_SIGN_U
+	mov	rdx, 16
+	mov	rcx, AST_ORD_NATIVUS
+	call	ast_type_int
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_rp]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	[chkt_ep], rax
+	mov	rdi, rbx
+	mov	rsi, [chkt_ep]
+	mov	rdx, 5
+	call	__chk_ty_fn_empty
+	return
+
 
   .fn_plica_uni:
 	; functio plica_unicode(t: textus) -> textus

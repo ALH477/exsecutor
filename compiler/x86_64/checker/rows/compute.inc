@@ -763,6 +763,27 @@ chk_row_pre_marks:
 	db 0			; 34 `functio imple_octetos(f: fortuna, …)`
 	db 0			; 35 `functio alea_u64(f: fortuna) -> u64`
 	db 0			; 36 `functio alea_u32(f: fortuna) -> u32`
+	; ADR 0025: native IPv4 networking (`rete`)
+	db 0			; 37 `functio rete(m: Mundus) -> rete`
+	db AST_CAP_RETE		; 38 `structura Auscultator` -- mark {rete}
+	db 0			; 39 `functio ausculta(r: rete, ip: u32, portus: u16)`
+	db 0			; 40 `functio portus(l: Auscultator)`
+	db 0			; 41 `functio accipe(l: Auscultator)`
+	db 0			; 42 `functio paratus(l: Auscultator, ms: u32)`
+	db 0			; 43 `functio claude(l: Auscultator)`
+	db AST_CAP_RETE		; 44 `structura Connexio` -- mark {rete}
+	db 0			; 45 `functio connecte(r: rete, ip: u32, portus: u16)`
+	db 0			; 46 `functio mitte(c: Connexio, b: &acies<u8, 0>, n: mensura)`
+	db 0			; 47 `functio recipe(c: Connexio, b: &mutabilis acies<u8, 0>, n: mensura)`
+	db 0			; 48 `functio paratus(c: Connexio, ms: u32)`
+	db 0			; 49 `functio claude(c: Connexio)`
+	db AST_CAP_RETE		; 50 `structura Datagramma` -- mark {rete}
+	db 0			; 51 `functio liga(r: rete, ip: u32, portus: u16)`
+	db 0			; 52 `functio portus(u: Datagramma)`
+	db 0			; 53 `functio mitte_ad(u: Datagramma, b: &acies<u8, 0>, n: mensura, ip: u32, portus: u16)`
+	db 0			; 54 `functio recipe_ex(u: Datagramma, b: &mutabilis acies<u8, 0>, n: mensura)`
+	db 0			; 55 `functio paratus(u: Datagramma, ms: u32)`
+	db 0			; 56 `functio claude(u: Datagramma)`
 assert $ - chk_row_pre_marks = CHK_TY_PRE_COUNT
 
 ; ---- spec §4.3: the atoms a TYPE bears -------------------------------------
