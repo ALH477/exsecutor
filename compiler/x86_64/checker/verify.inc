@@ -217,8 +217,14 @@ proc __chk_v_path, chk_t, chk_n, chk_ss
 	test	r13, r13
 	jz	.unresolved
 	btr	r13, 31			; bit 31 = a PRELUDE declaration, not an `Ast.decls` index (checker/types/prim.inc)
+	jc	.prelude_decl
 	mov	rdi, rbx
 	call	ast_decl_count
+	rassert	r13 le rax
+	jmp	.out
+  .prelude_decl:
+	mov	rax, CHK_TY_PRE_COUNT
+	rassert	r13 ge 1
 	rassert	r13 le rax
 	jmp	.out
 

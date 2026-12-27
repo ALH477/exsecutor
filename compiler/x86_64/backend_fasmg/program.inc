@@ -181,6 +181,12 @@ __bfa_archivum_rodata:
 	file	'../prelude/archivum_rodata.asm'
 __bfa_archivum_rodata_end:
 
+; ---- ADR 0023: horologium.asm, carried only when the atom is ----------------
+	jmp	__bfa_horologium_text_end
+__bfa_horologium_text:
+	file	'../prelude/horologium.asm'
+__bfa_horologium_text_end:
+
 ; __bfa_prog_hexnib(ctx, nib) -- one UPPERCASE hex digit. print.inc's own
 ; nibble printer emits lowercase for the IR's `data $N HEXBYTES` text; the
 ; emitted `db 0x41` lines use uppercase, matching every hand-written
@@ -504,6 +510,15 @@ proc bfa_emit_program, module, arena, potestates, mxcsr
 	mov	rdx, __bfa_archivum_text_end - __bfa_archivum_text
 	call	__bfa_out_bytes
   .no_archivum_text:
+
+	; horologium.asm, when the atom is in the program (ADR 0023)
+	test	qword [potestates], BFA_POTESTAS_HOROLOGIUM
+	jz	.no_horologium_text
+	mov	rdi, [ctx]
+	lea	rsi, [__bfa_horologium_text]
+	mov	rdx, __bfa_horologium_text_end - __bfa_horologium_text
+	call	__bfa_out_bytes
+  .no_horologium_text:
 
 	mov	rdi, [module]
 	mov	rsi, [arena]

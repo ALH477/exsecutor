@@ -57,6 +57,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <errno.h>
+#include <time.h>
 
 /* ---- interface.inc part A, mirrored ------------------------------------ */
 /* ExsAmbitus: in/out/err at 0/4/8 (32-bit descriptors), argc 16, argv 24,
@@ -460,6 +461,70 @@ void exsrt_scriptorium_inscribe_octeto(unsigned char *ret, unsigned char *wp, ui
     unsigned char one = (unsigned char)(b & 0xFFu);
     memcpy(&w, wp, sizeof w);
     exs_mensura(ret, exs_inscribe(w.descriptor, &one, 1));
+}
+
+
+/* ---- `horologium` explicit clocks (ADR 0023) --------------------------- */
+/* Mirrors compiler/x86_64/prelude/horologium.asm routine for routine.
+ * Horologium (CLOCK_MONOTONIC) and HorologiumMurale (CLOCK_REALTIME) are
+ * distinct 16-byte records { h: ptr, id: i32, pad: i32 }; each read entry
+ * point hardcodes its clockid so a monotonic clock can never query wall time
+ * and vice versa. */
+typedef struct { void *h; int32_t id; int32_t pad; } ExsHorologium;
+_Static_assert(sizeof(ExsHorologium) == 16, "shim: Horologium is 16 bytes");
+_Static_assert(offsetof(ExsHorologium, id) == 8, "shim: Horologium.id at 8");
+
+unsigned char *exsrt_mundus_horologium(unsigned char *m)
+{
+    return m;
+}
+
+void exsrt_horologium_monotonicum(unsigned char *ret, unsigned char *h)
+{
+    ExsHorologium c;
+    c.h = h;
+    c.id = CLOCK_MONOTONIC;
+    c.pad = 0;
+    memcpy(ret, &c, sizeof c);
+}
+
+void exsrt_horologium_murale(unsigned char *ret, unsigned char *h)
+{
+    ExsHorologium w;
+    w.h = h;
+    w.id = CLOCK_REALTIME;
+    w.pad = 0;
+    memcpy(ret, &w, sizeof w);
+}
+
+uint64_t exsrt_horologium_nunc_ns(unsigned char *cp)
+{
+    struct timespec ts;
+    (void)cp;
+    if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0 || ts.tv_sec < 0) return 0;
+    return (uint64_t)ts.tv_sec * UINT64_C(1000000000) + (uint64_t)ts.tv_nsec;
+}
+
+uint64_t exsrt_horologium_epocha_ns(unsigned char *wp)
+{
+    struct timespec ts;
+    (void)wp;
+    if (clock_gettime(CLOCK_REALTIME, &ts) != 0 || ts.tv_sec < 0) return 0;
+    return (uint64_t)ts.tv_sec * UINT64_C(1000000000) + (uint64_t)ts.tv_nsec;
+}
+
+uint64_t exsrt_horologium_dormi_ns(unsigned char *cp, uint64_t ns)
+{
+    struct timespec req, rem;
+    (void)cp;
+    if (ns == 0) return 0;
+    req.tv_sec = (time_t)(ns / UINT64_C(1000000000));
+    req.tv_nsec = (long)(ns % UINT64_C(1000000000));
+    for (;;) {
+        if (nanosleep(&req, &rem) == 0) return 0;
+        if (errno == EINTR) { req = rem; continue; }
+        return (uint64_t)req.tv_sec * UINT64_C(1000000000) + (uint64_t)req.tv_nsec;
+    }
 }
 
 /* ---- the entry point --------------------------------------------------- */

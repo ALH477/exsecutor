@@ -78,6 +78,10 @@ proc __chk_ty_pre_assoc, chkt_kv
 	je	.yes
 	cmp	rax, CHK_TY_PRE_AD_RADICEM
 	je	.yes
+	cmp	rax, CHK_TY_PRE_MONOTONICUM
+	je	.yes
+	cmp	rax, CHK_TY_PRE_MURALE
+	je	.yes
 	xor	eax, eax
 	return
   .yes:
@@ -205,6 +209,8 @@ proc __chk_ty_pre_member, chkt_wPM, chkt_tPM, chkt_mPM
 	cmp	r13, CHK_TY_PRE_AMBITUS
 	je	.yes
 	cmp	r13, CHK_TY_PRE_ARCHIVUM	; `m.archivum()`, spec 4.7: total
+	je	.yes
+	cmp	r13, CHK_TY_PRE_HOROLOGIUM_ATOM	; `m.horologium()`, spec 4.7: total
 	je	.yes
 	jmp	.no
 
@@ -347,10 +353,34 @@ proc __chk_ty_pre_member, chkt_wPM, chkt_tPM, chkt_mPM
 	mov	rsi, CHK_TY_PRE_SCRIPTORIUM
 	call	chk_ty_prelude_type
 	cmp	rax, r12
-	jne	.no
+	jne	.horologium
 	cmp	r13, CHK_TY_PRE_INSCRIBE
 	je	.yes
 	cmp	r13, CHK_TY_PRE_INSCRIBE_OCT
+	je	.yes
+	jmp	.no
+  .horologium:
+	mov	rdi, rbx
+	mov	rsi, CHK_TY_PRE_HOROLOGIUM
+	call	chk_ty_prelude_type
+	cmp	rax, r12
+	jne	.horologium_murale
+	cmp	r13, CHK_TY_PRE_MONOTONICUM
+	je	.yes
+	cmp	r13, CHK_TY_PRE_NUNC_NS
+	je	.yes
+	cmp	r13, CHK_TY_PRE_DORMI_NS
+	je	.yes
+	jmp	.no
+  .horologium_murale:
+	mov	rdi, rbx
+	mov	rsi, CHK_TY_PRE_HOROLOGIUM_MURALE
+	call	chk_ty_prelude_type
+	cmp	rax, r12
+	jne	.no
+	cmp	r13, CHK_TY_PRE_MURALE
+	je	.yes
+	cmp	r13, CHK_TY_PRE_EPOCHA_NS
 	je	.yes
 	jmp	.no
   .yes:

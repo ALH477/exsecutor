@@ -657,7 +657,7 @@ can be told the atoms and compute the same union:
 | `ambitus` | `write(1)`, `read(0)` | yes |
 | `alloc` | `mmap(9)`, `munmap(11)` | no |
 | `archivum` | `openat2(437)`, `close(3)`, `fstat(5)`, `lseek(8)`, `read(0)`, `write(1)` to any fd — **not** `openat(257)` (ADR 0017); each `openat2` site must pass the audit's rules W, A1–A6 | no |
-| `horologium` | `clock_gettime(228)` `[OPEN]` | no |
+| `horologium` | `clock_gettime(228)`, `nanosleep(35)` (ADR 0023; `compiler/x86_64/prelude/horologium.asm`) | no |
 | `fortuna` | `getrandom(318)` `[OPEN]` | no |
 | `rete` | the socket family `[OPEN]` | no |
 | `Filum`, `machina`, `sermo`, `Crudum` | `[OPEN]` | no |

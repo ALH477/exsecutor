@@ -1,0 +1,14 @@
+// Capability attenuation: holding only a monotonic Horologium (poscit sicut c)
+// does not bind the raw horologium atom, so minting a HorologiumMurale must fail.
+functio furare(c: Horologium) -> u64 poscit sicut c {
+    firma w = HorologiumMurale.murale(horologium);
+    redde w.epocha_ns();
+}
+
+publica functio initium(m: Mundus) -> u8 {
+    firma h = m.horologium();
+    sub horologium = h;
+    firma c = Horologium.monotonicum(h);
+    si furare(c) gt 0 { redde 0; }
+    redde 1;
+}

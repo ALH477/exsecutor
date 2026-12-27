@@ -357,7 +357,7 @@ POTESTATES_TABLE = {
     'Mundus':     {},
     'alloc':      {9: 'mmap', 11: 'munmap'},
     'sermo':      {},
-    'horologium': {},
+    'horologium': {35: 'nanosleep', 228: 'clock_gettime'},
     'archivum':   {437: 'openat2', 3: 'close', 5: 'fstat', 8: 'lseek',
                    0: 'read', 1: 'write'},
     'rete':       {},   # special-cased in classify_potestates -- see below
@@ -374,9 +374,6 @@ POTESTATES_TABLE = {
 # archivum's entry was deleted when ADR 0017 was implemented: runtime.md,
 # the README and this table now carry the same row.
 POTESTATES_DISAGREEMENT = {
-    'horologium': "runtime.md tabulates clock_gettime(228) [OPEN] for "
-                  "horologium; the README lists no routine ('none') -- "
-                  "using the README (admits nothing)",
     'fortuna':    "runtime.md tabulates getrandom(318) [OPEN] for "
                   "fortuna; the README lists no routine ('none') -- "
                   "using the README (admits nothing)",

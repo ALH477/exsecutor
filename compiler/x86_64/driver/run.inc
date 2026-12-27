@@ -654,9 +654,16 @@ proc __drv_cap_of_ty, drp_t2, drp_ty, drp_base
 	je	.archivum
 	cmp	ecx, CHK_TY_PRE_SCRIPTORIUM
 	je	.archivum
+	cmp	ecx, CHK_TY_PRE_HOROLOGIUM
+	je	.horologium
+	cmp	ecx, CHK_TY_PRE_HOROLOGIUM_MURALE
+	je	.horologium
 	jmp	.none
   .archivum:
 	mov	eax, 1 shl (AST_CAP_ARCHIVUM - 1)
+	return
+  .horologium:
+	mov	eax, 1 shl (AST_CAP_HOROLOGIUM - 1)
 	return
   .cap:
 	; `AstType.a` is the atom's own declaration (ast/kinds.inc, AST_TY_CAP),

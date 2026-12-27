@@ -1,0 +1,2 @@
+# ADR 0023: a sicut c helper cannot obtain the raw horologium atom to mint a HorologiumMurale (EXS-E0421).
+TEST: exsc-exit=1

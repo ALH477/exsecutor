@@ -482,6 +482,8 @@
         "1" = "write";
         "9" = "mmap";
         "11" = "munmap";
+        "35" = "nanosleep";
+        "228" = "clock_gettime";
         "231" = "exit_group";
       };
       guardCore = [ 231 ];
@@ -490,7 +492,7 @@
         Mundus = [ ];
         alloc = [ 9 11 ];
         sermo = [ ];
-        horologium = [ ];
+        horologium = [ 35 228 ];
         archivum = [ ];
         fortuna = [ ];
         ambitus = [ 0 1 ];

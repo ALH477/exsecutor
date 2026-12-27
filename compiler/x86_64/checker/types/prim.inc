@@ -194,6 +194,14 @@ CHK_TY_PRE_INSCRIBE	= EXS_IFACE_D_INSCRIBE + 1
 CHK_TY_PRE_INSCRIBE_OCT	= EXS_IFACE_D_INSCRIBE_OCTETO + 1
 CHK_TY_PRE_SCRIBE_OCTS	= EXS_IFACE_D_SCRIBE_OCTETOS + 1
 CHK_TY_PRE_LEGE_OCTS	= EXS_IFACE_D_LEGE_OCTETOS + 1
+CHK_TY_PRE_HOROLOGIUM_ATOM = EXS_IFACE_D_MUNDUS_HOROLOGIUM + 1
+CHK_TY_PRE_HOROLOGIUM	= EXS_IFACE_D_HOROLOGIUM + 1
+CHK_TY_PRE_MONOTONICUM	= EXS_IFACE_D_MONOTONICUM + 1
+CHK_TY_PRE_NUNC_NS	= EXS_IFACE_D_NUNC_NS + 1
+CHK_TY_PRE_DORMI_NS	= EXS_IFACE_D_DORMI_NS + 1
+CHK_TY_PRE_HOROLOGIUM_MURALE = EXS_IFACE_D_HOROLOGIUM_MURALE + 1
+CHK_TY_PRE_MURALE	= EXS_IFACE_D_MURALE + 1
+CHK_TY_PRE_EPOCHA_NS	= EXS_IFACE_D_EPOCHA_NS + 1
 CHK_TY_PRE_COUNT	= EXS_IFACE_DECL_COUNT
 
 ; ---- the §5.1 TEXT-VIEW rows, which `prelude/interface.inc` DOES NOT HAVE ----
@@ -373,6 +381,14 @@ chk_ty_pre_names:
 	db 15,'inscribe_octeto'
 	db 14,'scribe_octetos'
 	db 12,'lege_octetos'
+	db 10,'horologium'
+	db 10,'Horologium'
+	db 11,'monotonicum'
+	db 7,'nunc_ns'
+	db 8,'dormi_ns'
+	db 16,'HorologiumMurale'
+	db 6,'murale'
+	db 9,'epocha_ns'
 	db 13,'plica_unicode'
 	db 13,'plica_sermone'
 	db 6,'octeti'
@@ -384,8 +400,9 @@ assert CHK_TY_PRE_LEGE_OCT = 11
 assert CHK_TY_PRE_INSCRIBE_OCT = 22
 assert CHK_TY_PRE_SCRIBE_OCTS = 23
 assert CHK_TY_PRE_LEGE_OCTS = 24
-assert CHK_TY_PRE_COUNT = 24
-assert CHK_TY_PRE_NUMERUS = 28
+assert CHK_TY_PRE_EPOCHA_NS = 32
+assert CHK_TY_PRE_COUNT = 32
+assert CHK_TY_PRE_NUMERUS = 36
 
 ; `arborea` and `ordinata` -- spec §5.4's two reduction shapes, §8.6's
 ; `['forma' IDENT [INT]]`. Not keywords (lexer/keywords.inc does not know
@@ -630,6 +647,10 @@ proc __chk_ty_pre_is_type, chkt_kpt
 	cmp	rax, CHK_TY_PRE_LECTORIUM
 	je	.yes
 	cmp	rax, CHK_TY_PRE_SCRIPTORIUM
+	je	.yes
+	cmp	rax, CHK_TY_PRE_HOROLOGIUM
+	je	.yes
+	cmp	rax, CHK_TY_PRE_HOROLOGIUM_MURALE
 	je	.yes
 	xor	eax, eax
 	return
@@ -1094,6 +1115,22 @@ proc chk_ty_prelude_type, chkt_wp, chkt_kp
 	je	.fn_scribe_octs
 	cmp	r12, CHK_TY_PRE_LEGE_OCTS
 	je	.fn_lege_octs
+	cmp	r12, CHK_TY_PRE_HOROLOGIUM_ATOM
+	je	.fn_horologium
+	cmp	r12, CHK_TY_PRE_HOROLOGIUM
+	je	.struct_pre
+	cmp	r12, CHK_TY_PRE_MONOTONICUM
+	je	.fn_monotonicum
+	cmp	r12, CHK_TY_PRE_NUNC_NS
+	je	.fn_nunc_ns
+	cmp	r12, CHK_TY_PRE_DORMI_NS
+	je	.fn_dormi_ns
+	cmp	r12, CHK_TY_PRE_HOROLOGIUM_MURALE
+	je	.struct_pre
+	cmp	r12, CHK_TY_PRE_MURALE
+	je	.fn_murale
+	cmp	r12, CHK_TY_PRE_EPOCHA_NS
+	je	.fn_epocha_ns
 	cmp	r12, CHK_TY_PRE_PLICA_UNI
 	je	.fn_plica_uni
 	cmp	r12, CHK_TY_PRE_PLICA_SERM
@@ -1657,6 +1694,183 @@ proc chk_ty_prelude_type, chkt_wp, chkt_kp
 	mov	rdi, rbx
 	mov	rsi, [chkt_ep]
 	mov	rdx, 3
+	call	__chk_ty_fn_empty
+	return
+
+  ; ---- ADR 0023: explicit clocks (horologium) ------------------------------
+  .fn_horologium:
+	; functio horologium(m: Mundus) -> horologium
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, rbx
+	mov	rsi, AST_CAP_MUNDUS
+	call	__chk_ty_atom
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, rbx
+	mov	rsi, AST_CAP_HOROLOGIUM
+	call	__chk_ty_atom
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	[chkt_ep], rax
+	mov	rdi, rbx
+	mov	rsi, [chkt_ep]
+	mov	rdx, 1
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_monotonicum:
+	; functio monotonicum(h: horologium) -> Horologium (associated)
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, rbx
+	mov	rsi, AST_CAP_HOROLOGIUM
+	call	__chk_ty_atom
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, rbx
+	mov	rsi, CHK_TY_PRE_HOROLOGIUM
+	call	chk_ty_prelude_type
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	[chkt_ep], rax
+	mov	rdi, rbx
+	mov	rsi, [chkt_ep]
+	mov	rdx, 1
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_nunc_ns:
+	; functio nunc_ns(c: Horologium) -> u64
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, rbx
+	mov	rsi, CHK_TY_PRE_HOROLOGIUM
+	call	chk_ty_prelude_type
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, AST_SIGN_U
+	mov	rdx, 64
+	mov	rcx, AST_ORD_NATIVUS
+	call	ast_type_int
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	[chkt_ep], rax
+	mov	rdi, rbx
+	mov	rsi, [chkt_ep]
+	mov	rdx, 1
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_dormi_ns:
+	; functio dormi_ns(c: Horologium, ns: u64) -> u64
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, rbx
+	mov	rsi, CHK_TY_PRE_HOROLOGIUM
+	call	chk_ty_prelude_type
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, AST_SIGN_U
+	mov	rdx, 64
+	mov	rcx, AST_ORD_NATIVUS
+	call	ast_type_int
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, AST_SIGN_U
+	mov	rdx, 64
+	mov	rcx, AST_ORD_NATIVUS
+	call	ast_type_int
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	[chkt_ep], rax
+	mov	rdi, rbx
+	mov	rsi, [chkt_ep]
+	mov	rdx, 2
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_murale:
+	; functio murale(h: horologium) -> HorologiumMurale (associated)
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, rbx
+	mov	rsi, AST_CAP_HOROLOGIUM
+	call	__chk_ty_atom
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, rbx
+	mov	rsi, CHK_TY_PRE_HOROLOGIUM_MURALE
+	call	chk_ty_prelude_type
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	[chkt_ep], rax
+	mov	rdi, rbx
+	mov	rsi, [chkt_ep]
+	mov	rdx, 1
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_epocha_ns:
+	; functio epocha_ns(w: HorologiumMurale) -> u64
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, rbx
+	mov	rsi, CHK_TY_PRE_HOROLOGIUM_MURALE
+	call	chk_ty_prelude_type
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, AST_SIGN_U
+	mov	rdx, 64
+	mov	rcx, AST_ORD_NATIVUS
+	call	ast_type_int
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	[chkt_ep], rax
+	mov	rdi, rbx
+	mov	rsi, [chkt_ep]
+	mov	rdx, 1
 	call	__chk_ty_fn_empty
 	return
 

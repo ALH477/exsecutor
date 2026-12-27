@@ -751,6 +751,14 @@ chk_row_pre_marks:
 				;   The mirror: the authority is the
 				;   RECEIVER's mark, drawn through
 				;   `Lector`'s row 9.
+	db 0			; 25 `functio horologium(m: Mundus) -> horologium`
+	db AST_CAP_HOROLOGIUM	; 26 `structura Horologium` -- mark {horologium} (ADR 0023)
+	db 0			; 27 `functio monotonicum(h: horologium) -> Horologium`
+	db 0			; 28 `functio nunc_ns(c: Horologium) -> u64`
+	db 0			; 29 `functio dormi_ns(c: Horologium, ns: u64) -> u64`
+	db AST_CAP_HOROLOGIUM	; 30 `structura HorologiumMurale` -- mark {horologium} (ADR 0023)
+	db 0			; 31 `functio murale(h: horologium) -> HorologiumMurale`
+	db 0			; 32 `functio epocha_ns(w: HorologiumMurale) -> u64`
 assert $ - chk_row_pre_marks = CHK_TY_PRE_COUNT
 
 ; ---- spec §4.3: the atoms a TYPE bears -------------------------------------

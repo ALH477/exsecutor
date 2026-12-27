@@ -225,6 +225,10 @@ proc __chk_lay_ty, chkl_wk, chkl_ty, chkl_dp
 	je	.prelectorium
 	cmp	r12d, CHK_TY_PRE_SCRIPTORIUM
 	je	.prescriptorium
+	cmp	r12d, CHK_TY_PRE_HOROLOGIUM
+	je	.prehorologium
+	cmp	r12d, CHK_TY_PRE_HOROLOGIUM_MURALE
+	je	.prehorologium_murale
 	rassert	r12 eq CHK_TY_PRE_SCRIPTOR
 	mov	eax, EXS_IFACE_SCRIPTOR_SIZE * 8
 	xor	edx, edx
@@ -245,6 +249,14 @@ proc __chk_lay_ty, chkl_wk, chkl_ty, chkl_dp
 	return
   .prescriptorium:
 	mov	eax, EXS_IFACE_SCRIPTORIUM_SIZE * 8
+	xor	edx, edx
+	return
+  .prehorologium:
+	mov	eax, EXS_IFACE_HOROLOGIUM_SIZE * 8
+	xor	edx, edx
+	return
+  .prehorologium_murale:
+	mov	eax, EXS_IFACE_HOROLOGIUM_MURALE_SIZE * 8
 	xor	edx, edx
 	return
   .acies:

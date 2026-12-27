@@ -2694,6 +2694,11 @@ SILENT_BY_DESIGN=(
   float_constants                  # expect-exit=100, device=amdgcn
   float_division                   # expect-exit=100, device=amdgcn
   forma                            # expect-exit=0, cross=yes, no stdout by design
+  horologium                       # expect-exit=0, ADR 0023 clocks (no ambitus/stdout)
+  horologium_campus_occultus       # exsc-exit=1, refusal path
+  horologium_confusum              # exsc-exit=1, refusal path
+  horologium_escalatio             # exsc-exit=1, refusal path
+  horologium_sine_potestate        # exsc-exit=1, refusal path
   integri_minimi                   # integer test, exit-code only
   lector_campus_occultus           # expect-exit=1, refusal path
   lector_numerus                   # expect-exit=41, refusal path
