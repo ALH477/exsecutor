@@ -198,6 +198,17 @@ __bfa_rete_text:
 	file	'../prelude/rete.asm'
 __bfa_rete_text_end:
 
+; ---- ADR 0027's Filum blobs, carried ONLY when BFA_POTESTAS_FILUM is set ----
+	jmp	__bfa_filum_text_end
+__bfa_filum_text:
+	file	'../prelude/filum.asm'
+__bfa_filum_text_end:
+
+	jmp	__bfa_filum_data_end
+__bfa_filum_data:
+	file	'../prelude/filum_data.asm'
+__bfa_filum_data_end:
+
 ; __bfa_prog_hexnib(ctx, nib) -- one UPPERCASE hex digit. print.inc's own
 ; nibble printer emits lowercase for the IR's `data $N HEXBYTES` text; the
 ; emitted `db 0x41` lines use uppercase, matching every hand-written
@@ -549,6 +560,15 @@ proc bfa_emit_program, module, arena, potestates, mxcsr
 	call	__bfa_out_bytes
   .no_rete_text:
 
+	; filum.asm, when Filum is in the program (ADR 0027)
+	test	qword [potestates], BFA_POTESTAS_FILUM
+	jz	.no_filum_text
+	mov	rdi, [ctx]
+	lea	rsi, [__bfa_filum_text]
+	mov	rdx, __bfa_filum_text_end - __bfa_filum_text
+	call	__bfa_out_bytes
+  .no_filum_text:
+
 	mov	rdi, [module]
 	mov	rsi, [arena]
 	call	bfa_emit_module
@@ -614,6 +634,15 @@ proc bfa_emit_program, module, arena, potestates, mxcsr
 	lea	rsi, [__bfa_prelude_data]
 	mov	rdx, __bfa_prelude_data_end - __bfa_prelude_data
 	call	__bfa_out_bytes
+
+	; filum_data.asm, when Filum is in the program (ADR 0023)
+	test	qword [potestates], BFA_POTESTAS_FILUM
+	jz	.no_filum_data
+	mov	rdi, [ctx]
+	lea	rsi, [__bfa_filum_data]
+	mov	rdx, __bfa_filum_data_end - __bfa_filum_data
+	call	__bfa_out_bytes
+  .no_filum_data:
 
 	mov	rdi, [ctx]
 	mov	rdi, [rdi + BfaPrintCtx.obuf]

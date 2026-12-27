@@ -616,6 +616,25 @@ proc __lwr_path, lwrsp, lwrn
 	call	lwr_read_var
 	return
   .notatom:
+	; A top-level function named in value position (e.g. passed to Operarius.parere):
+	; emit `faddr @f` returning its address as `ptr` (ADR 0023).
+	mov	rdi, [rbx + LwrState.tree]
+	mov	esi, [lwrd]
+	call	ast_decl_at
+	cmp	byte [rax + AstDecl.kind], AST_D_FN
+	jne	.notfn
+	mov	rdi, rbx
+	mov	esi, [lwrd]
+	call	__lwr_func_index
+	mov	r8d, eax
+	mov	rdi, rbx
+	mov	esi, BFA_OP_FADDR
+	xor	rdx, rdx
+	mov	ecx, [rbx + LwrState.tptr]
+	xor	r9, r9
+	call	lwr_emit
+	return
+  .notfn:
 	mov	rdi, rbx
 	mov	esi, [lwrn]
 	call	__lwr_nty

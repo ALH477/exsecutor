@@ -118,6 +118,8 @@ __bfa_op_shape_tab:
 	db	BFA_SH_BIN		; 62 VSUB
 	db	BFA_SH_BIN		; 63 VMUL
 	db	BFA_SH_BIN		; 64 VDIV
+	db	BFA_SH_UN		; 65 FSQRT
+	db	BFA_SH_FADDR		; 66 FADDR
 __bfa_op_shape_tab_end:
 
 ; __bfa_op_shape(op) -> eax = BFA_SH_*.
@@ -487,6 +489,7 @@ proc __bfa_print_opname, ctx, op, aux
 	__bfa_opname_case op, BFA_OP_ADDR, 'addr'
 	__bfa_opname_case op, BFA_OP_INDEX, 'index'
 	__bfa_opname_case op, BFA_OP_GADDR, 'gaddr'
+	__bfa_opname_case op, BFA_OP_FADDR, 'faddr'
 	__bfa_opname_case op, BFA_OP_CHK, 'chk'
 	__bfa_opname_case op, BFA_OP_RETAIN, 'retain'
 	__bfa_opname_case op, BFA_OP_RELEASE, 'release'
@@ -819,6 +822,8 @@ proc __bfa_print_operands, ctx, func, instptr
 	je	.dINDEX
 	cmp	dword [shp], BFA_SH_GADDR
 	je	.dGADDR
+	cmp	dword [shp], BFA_SH_FADDR
+	je	.dFADDR
 	cmp	dword [shp], BFA_SH_CHK
 	je	.dCHK
 	cmp	dword [shp], BFA_SH_RETAIN
@@ -1222,6 +1227,29 @@ proc __bfa_print_operands, ctx, func, instptr
 	mov	rdi, [ctx]
 	mov	esi, [av]
 	call	__bfa_out_u64
+	return
+
+  .dFADDR:
+	mov	rdi, [ctx]
+	mov	esi, '@'
+	call	__bfa_out_byte
+	mov	rdi, [ctx]
+	mov	rdi, [rdi + BfaPrintCtx.module]
+	mov	rdi, [rdi + BfaModule.funcs]
+	mov	esi, [av]
+	dec	esi
+	call	vec_get
+	mov	rax, [rax]
+	mov	eax, [rax + BfaFunc.name]
+	mov	[tmp], eax
+	mov	rdi, [ctx]
+	mov	rdi, [rdi + BfaPrintCtx.module]
+	mov	rdi, [rdi + BfaModule.names]
+	mov	esi, [tmp]
+	call	intern_bytes
+	mov	rdi, [ctx]
+	mov	rsi, rax
+	call	__bfa_out_lit
 	return
 
   .dCHK:

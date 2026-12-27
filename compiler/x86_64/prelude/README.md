@@ -201,11 +201,11 @@ audit a property of the artifact.
 | core (always) | `exit_group(231)`; `write(1)` to fd 2 | `exsrt_start`, `exsrt_abort` |
 | `ambitus` | `write(1)`, `read(0)` | `exsrt_scriptor_scribe`, `exsrt_scriptor_scribe_octeto`; `exsrt_lector_lege_octeto` is the `read` — the row's other half, tabulated since the blob was written and `[UNIMPLEMENTED]` until it landed |
 | `alloc` | `mmap(9)`, `munmap(11)` | `exsrt_alloc_novum`, `exsrt_alloc_dimitte` |
-| `archivum` | `openat2(437)`, `close(3)`, `fstat(5)`, `lseek(8)`, `read(0)`, `write(1)` | `archivum.asm` (ADR 0017) |
-| `horologium` | `clock_gettime(228)`, `nanosleep(35)` | `exsrt_horologium_nunc_ns`, `exsrt_horologium_epocha_ns`, `exsrt_horologium_dormi_ns` (`horologium.asm`, ADR 0023) |
+| `horologium` | `nanosleep(35)`, `clock_gettime(228)` | `horologium.asm`: `exsrt_mundus_horologium`, `exsrt_horologium_monotonicum`, `exsrt_horologium_nunc_ns`, `exsrt_horologium_dormi_ns`, `exsrt_horologium_murale`, `exsrt_horologium_murale_epocha_ns` (ADR 0023) |
 | `fortuna` | `getrandom(318)` | `fortuna.asm`: `exsrt_mundus_fortuna`, `exsrt_fortuna_imple_octetos`, `exsrt_fortuna_alea_u64`, `exsrt_fortuna_alea_u32` (ADR 0024) |
 | `rete` | `socket(41)`, `connect(42)`, `sendto(44)`, `recvfrom(45)`, `bind(49)`, `listen(50)`, `getsockname(51)`, `setsockopt(54)`, `accept4(288)`, `close(3)`, `poll(7)` | `rete.asm` (ADR 0025) |
-| `Filum` `machina` `sermo` `Crudum` | `[OPEN]` | none |
+| `Filum` | `read(0)`, `write(1)`, `close(3)`, `mmap(9)`, `munmap(11)`, `clone(56)`, `exit(60)`, `futex(202)`, `epoll_wait(232)`, `epoll_ctl(233)`, `eventfd2(290)`, `epoll_create1(291)` | `compiler/x86_64/prelude/filum.asm` (`Operarius`, `Atomicus`, `Claustrum`, `Signum`, `Reactor`; ADR 0027) |
+| `machina` `sermo` `Crudum` | `[OPEN]` | none |
 
 Measured, not asserted — `tools/syscall-audit.sh` on each fixture binary:
 

@@ -189,6 +189,7 @@ BFA_OP_VDIV     = 64
 ; all over this backend, so a new opcode goes on the end. §5.4's square root
 ; (`radix`), the twelfth scalar float opcode.
 BFA_OP_FSQRT    = 65
+BFA_OP_FADDR    = 66	; function address: %v = faddr @f -> ptr (ADR 0023)
 
 ; ---- operand shapes (drives parse.inc's tokenizer AND print.inc's
 ; re-emission -- one interpreter for both directions, never two).
@@ -226,6 +227,7 @@ BFA_SH_ICONST    = 31	; T imm                  (extra: 2 words, lo/hi -- section
 				; call-out: "more than two operands (phi, call,
 				; 64-bit immediates) sets a to an extra index")
 BFA_SH_FCONST    = 32	; F bits                 (extra: 2 words, lo/hi)
+BFA_SH_FADDR     = 33	; @f                     (inline a=func id 1-based; ty=ptr)
 
 ; ---- BfaType -- 8 bytes, exactly docs/design/ssa-ir.md section 2.2's
 ; `TypeNode { kind u8, sign u8, width u16, ref u32 }`.
@@ -1339,6 +1341,8 @@ __bfa_opd_tab:
 	db	BFA_OPD_A or BFA_OPD_B		; 62 VSUB
 	db	BFA_OPD_A or BFA_OPD_B		; 63 VMUL
 	db	BFA_OPD_A or BFA_OPD_B		; 64 VDIV
+	db	BFA_OPD_A			; 65 FSQRT
+	db	0				; 66 FADDR    a=func id
 __bfa_opd_tab_end:
 
 ; __bfa_opd_of(func, valueid) -> eax = the descriptor byte for this

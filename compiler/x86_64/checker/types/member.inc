@@ -88,6 +88,22 @@ proc __chk_ty_pre_assoc, chkt_kv
 	je	.yes
 	cmp	rax, CHK_TY_PRE_LIGA
 	je	.yes
+	cmp	rax, CHK_TY_PRE_PARERE
+	je	.yes
+	cmp	rax, CHK_TY_PRE_CREA_ATM
+	je	.yes
+	cmp	rax, CHK_TY_PRE_APERI_ATM
+	je	.yes
+	cmp	rax, CHK_TY_PRE_CREA_CLS
+	je	.yes
+	cmp	rax, CHK_TY_PRE_APERI_CLS
+	je	.yes
+	cmp	rax, CHK_TY_PRE_CREA_SIG
+	je	.yes
+	cmp	rax, CHK_TY_PRE_APERI_SIG
+	je	.yes
+	cmp	rax, CHK_TY_PRE_CREA_RCT
+	je	.yes
 	xor	eax, eax
 	return
   .yes:
@@ -221,6 +237,8 @@ proc __chk_ty_pre_member, chkt_wPM, chkt_tPM, chkt_mPM
 	cmp	r13, CHK_TY_PRE_FORTUNA	; `m.fortuna()`, spec 4.6/4.7 (ADR 0024)
 	je	.yes
 	cmp	r13, CHK_TY_PRE_RETE		; `m.rete()`, spec 4.7: total
+	je	.yes
+	cmp	r13, CHK_TY_PRE_FILUM	; `m.filum()`, ADR 0027
 	je	.yes
 	jmp	.no
 
@@ -451,7 +469,7 @@ proc __chk_ty_pre_member, chkt_wPM, chkt_tPM, chkt_mPM
 	mov	rsi, CHK_TY_PRE_DATAGRAMMA
 	call	chk_ty_prelude_type
 	cmp	rax, r12
-	jne	.no
+	jne	.operarius
 	cmp	r13, CHK_TY_PRE_LIGA
 	je	.yes
 	cmp	r13, CHK_TY_PRE_MITTE_AD
@@ -474,6 +492,95 @@ proc __chk_ty_pre_member, chkt_wPM, chkt_tPM, chkt_mPM
   .data_claude:
 	mov	r13, CHK_TY_PRE_DATA_CLAUDE
 	jmp	.yes
+  .operarius:
+	mov	rdi, rbx
+	mov	rsi, CHK_TY_PRE_OPERARIUS
+	call	chk_ty_prelude_type
+	cmp	rax, r12
+	jne	.atomicus
+	cmp	r13, CHK_TY_PRE_PARERE
+	je	.yes
+	cmp	r13, CHK_TY_PRE_IUNGE
+	je	.yes
+	jmp	.no
+  .atomicus:
+	mov	rdi, rbx
+	mov	rsi, CHK_TY_PRE_ATOMICUS
+	call	chk_ty_prelude_type
+	cmp	rax, r12
+	jne	.claustrum
+	cmp	r13, CHK_TY_PRE_CREA_ATM
+	je	.yes
+	cmp	r13, CHK_TY_PRE_CLAVIS_ATM
+	je	.yes
+	cmp	r13, CHK_TY_PRE_APERI_ATM
+	je	.yes
+	cmp	r13, CHK_TY_PRE_LEGE_ATM
+	je	.yes
+	cmp	r13, CHK_TY_PRE_PONE_ATM
+	je	.yes
+	cmp	r13, CHK_TY_PRE_ADDE_ATM
+	je	.yes
+	cmp	r13, CHK_TY_PRE_COMMUTA_ATM
+	je	.yes
+	cmp	r13, CHK_TY_PRE_LIBERA_ATM
+	je	.yes
+	jmp	.no
+  .claustrum:
+	mov	rdi, rbx
+	mov	rsi, CHK_TY_PRE_CLAUSTRUM
+	call	chk_ty_prelude_type
+	cmp	rax, r12
+	jne	.signum
+	cmp	r13, CHK_TY_PRE_CREA_CLS
+	je	.yes
+	cmp	r13, CHK_TY_PRE_CLAVIS_CLS
+	je	.yes
+	cmp	r13, CHK_TY_PRE_APERI_CLS
+	je	.yes
+	cmp	r13, CHK_TY_PRE_OBSERA
+	je	.yes
+	cmp	r13, CHK_TY_PRE_RESERA
+	je	.yes
+	cmp	r13, CHK_TY_PRE_LIBERA_CLS
+	je	.yes
+	jmp	.no
+  .signum:
+	mov	rdi, rbx
+	mov	rsi, CHK_TY_PRE_SIGNUM
+	call	chk_ty_prelude_type
+	cmp	rax, r12
+	jne	.reactor
+	cmp	r13, CHK_TY_PRE_CREA_SIG
+	je	.yes
+	cmp	r13, CHK_TY_PRE_CLAVIS_SIG
+	je	.yes
+	cmp	r13, CHK_TY_PRE_APERI_SIG
+	je	.yes
+	cmp	r13, CHK_TY_PRE_SIGNA
+	je	.yes
+	cmp	r13, CHK_TY_PRE_HAURI
+	je	.yes
+	cmp	r13, CHK_TY_PRE_CLAUDE_SIG
+	je	.yes
+	jmp	.no
+  .reactor:
+	mov	rdi, rbx
+	mov	rsi, CHK_TY_PRE_REACTOR
+	call	chk_ty_prelude_type
+	cmp	rax, r12
+	jne	.no
+	cmp	r13, CHK_TY_PRE_CREA_RCT
+	je	.yes
+	cmp	r13, CHK_TY_PRE_INSCRIBE_SIG
+	je	.yes
+	cmp	r13, CHK_TY_PRE_EXIME_SIG
+	je	.yes
+	cmp	r13, CHK_TY_PRE_EXPECTA
+	je	.yes
+	cmp	r13, CHK_TY_PRE_CLAUDE_RCT
+	je	.yes
+	jmp	.no
   .yes:
 	mov	rax, r13
 	return

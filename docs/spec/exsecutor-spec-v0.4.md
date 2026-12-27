@@ -493,7 +493,7 @@ potestas Hospes = { alloc, archivum, horologium, ambitus }
 
 ## 4.6 The capability set
 
-`Mundus` (root), `alloc`, `sermo` (human language), `horologium` (clock), `archivum` (filesystem), `rete` (network), `fortuna` (randomness), `ambitus` (process environment), `Filum` (threads), `machina` (a separate compute device — §5.5), `Crudum` (raw pointers, unchecked casts, manual lifetimes).
+`Mundus` (root), `alloc`, `sermo` (human language), `horologium` (clock), `archivum` (filesystem), `rete` (network), `fortuna` (randomness), `ambitus` (process environment), `Filum` (threads, atomics, futex mutexes, and non-blocking `epoll`/`eventfd2` event-loop reactor — ADR 0027, `docs/decisions/0027-threading-and-async.md`, `compiler/x86_64/prelude/filum.asm`), `machina` (a separate compute device — §5.5), `Crudum` (raw pointers, unchecked casts, manual lifetimes).
 
 `alloc` appears in roughly 70% of non-kernel `poscit` clauses and therefore carries little signal; the audit view suppresses it by default (§10.3).
 

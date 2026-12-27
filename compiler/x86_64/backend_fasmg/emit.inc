@@ -3996,6 +3996,44 @@ endp
 ; the data segment label `bfausr_gN`. The label name is this file's half of
 ; a two-sided convention: `bfa_emit_program` (program.inc) emits the
 ; matching `bfausr_g<id>:` in `segment readable`, in global id order.
+; __bfa_emit_faddr(ctx, module, func, instid) -- `%v = faddr @f` -> ptr
+proc __bfa_emit_faddr, ctx, module, func, instid
+	locals
+		slot fnid, dd
+	endl
+	mov	rdi, [func]
+	mov	esi, [instid]
+	call	bfa_inst_ptr
+	mov	ecx, [rax + BfaInst.a]
+	mov	[fnid], ecx
+
+	mov	rdi, [ctx]
+	jmp	.after_lea
+  .lit_lea db "	lea	rax, ["
+  .after_lea:
+	lea	rsi, [.lit_lea]
+	mov	rdx, .after_lea - .lit_lea
+	call	__bfa_out_lit
+
+	mov	rdi, [ctx]
+	mov	rsi, [module]
+	mov	edx, [fnid]
+	call	__bfa_emit_callee_label
+
+	mov	rdi, [ctx]
+	jmp	.after_close
+  .lit_close db "]", 10
+  .after_close:
+	lea	rsi, [.lit_close]
+	mov	rdx, .after_close - .lit_close
+	call	__bfa_out_lit
+
+	mov	rdi, [ctx]
+	mov	esi, [instid]
+	call	__bfa_out_movq_slot_rax
+	return
+endp
+
 proc __bfa_emit_gaddr, ctx, func, instid
 	locals
 		slot gn, dd
@@ -7399,6 +7437,15 @@ proc __bfa_emit_inst, ctx, module, func, instid, lblptr, lbllen
 	call	__bfa_emit_gaddr
 	return
   .notgaddr:
+	cmp	dword [op], BFA_OP_FADDR
+	jne	.notfaddr
+	mov	rdi, [ctx]
+	mov	rsi, [module]
+	mov	rdx, [func]
+	mov	ecx, [instid]
+	call	__bfa_emit_faddr
+	return
+  .notfaddr:
 	cmp	dword [op], BFA_OP_LOAD
 	jne	.notload
 	mov	rdi, [ctx]

@@ -1,0 +1,141 @@
+// ADR 0023: explicit non-blocking Reactor + Signum event loop, cooperative
+// state-machine tasks, cross-thread wakeup, and edge-case audit.
+
+functio opifex_signator(f: Filum, ks: u64) -> u64 {
+    discerne Signum.aperi_signum(f, ks) {
+        casus prosperum(s) {
+            discerne s.signa(7) {
+                casus prosperum(n) { redde n; }
+                casus adversum(e) { redde 0; }
+            }
+        }
+        casus adversum(e) { redde 0; }
+    }
+}
+
+publica functio initium(m: Mundus) -> u8 {
+    firma f = m.filum();
+    firma amb = m.ambitus();
+    firma out = Scriptor.ad_exitum(amb);
+
+    discerne Reactor.crea_reactorem(f) {
+        casus prosperum(r) {
+        discerne Signum.crea_signum(f) {
+            casus prosperum(s1) {
+            discerne Signum.crea_signum(f) {
+                casus prosperum(s2) {
+                    // Edge case 1: empty poll with zero timeout -> prosperum(0)
+                    discerne r.expecta(0) {
+                        casus prosperum(tag) { si tag ne 0 { redde 1; } }
+                        casus adversum(e) { redde 1; }
+                    }
+                    // Edge case 2: invalid tag 0 rejected with EINVAL (22)
+                    discerne r.inscribe_signum(s1, 0) {
+                        casus prosperum(v) { redde 2; }
+                        casus adversum(e) { si e.numerus ne 22 { redde 2; } }
+                    }
+                    // Edge case 3: non-blocking drain of unsignaled Signum -> prosperum(0)
+                    discerne s1.hauri() {
+                        casus prosperum(v) { si v ne 0 { redde 3; } }
+                        casus adversum(e) { redde 3; }
+                    }
+
+                    // Register both Signum sources
+                    discerne r.inscribe_signum(s1, 101) {
+                        casus prosperum(v) { si v ne 101 { redde 4; } }
+                        casus adversum(e) { redde 4; }
+                    }
+                    discerne r.inscribe_signum(s2, 202) {
+                        casus prosperum(v) { si v ne 202 { redde 5; } }
+                        casus adversum(e) { redde 5; }
+                    }
+
+                    // Cooperative 2-task state machine: alternate s1 (101) and s2 (202) for 3 rounds
+                    mutabilis state_a: u64 = 0;
+                    mutabilis state_b: u64 = 0;
+                    discerne s1.signa(1) { casus prosperum(n) {} casus adversum(e) { redde 6; } }
+                    mutabilis steps: u64 = 0;
+                    dum steps lt 6 {
+                        discerne r.expecta(0) {
+                            casus prosperum(tag) {
+                                si tag eq 101 {
+                                    discerne s1.hauri() { casus prosperum(v) { state_a = state_a + v; } casus adversum(e) { redde 7; } }
+                                    discerne s2.signa(2) { casus prosperum(n) {} casus adversum(e) { redde 8; } }
+                                } aliter si tag eq 202 {
+                                    discerne s2.hauri() { casus prosperum(v) { state_b = state_b + v; } casus adversum(e) { redde 9; } }
+                                    si steps lt 5 {
+                                        discerne s1.signa(1) { casus prosperum(n) {} casus adversum(e) { redde 10; } }
+                                    }
+                                } aliter {
+                                    redde 11;
+                                }
+                            }
+                            casus adversum(e) { redde 12; }
+                        }
+                        steps = steps + 1;
+                    }
+                    si state_a ne 3 { redde 13; }
+                    si state_b ne 6 { redde 14; }
+
+                    // Cross-thread async wakeup: worker signals s1(7), main blocks in expecta(5000)
+                    discerne Operarius.parere(f, opifex_signator, s1.clavis_signi()) {
+                        casus prosperum(t) {
+                            discerne r.expecta(5000) {
+                                casus prosperum(tag) { si tag ne 101 { redde 15; } }
+                                casus adversum(e) { redde 15; }
+                            }
+                            discerne s1.hauri() {
+                                casus prosperum(v) { si v ne 7 { redde 16; } }
+                                casus adversum(e) { redde 16; }
+                            }
+                            discerne t.iunge() {
+                                casus prosperum(v) { si v ne 8 { redde 17; } }
+                                casus adversum(e) { redde 17; }
+                            }
+                        }
+                        casus adversum(e) { redde 18; }
+                    }
+
+                    // Deregister s2, signal s2, poll(0) must return 0 (timeout)
+                    discerne r.exime_signum(s2) {
+                        casus prosperum(v) {}
+                        casus adversum(e) { redde 19; }
+                    }
+                    discerne s2.signa(1) { casus prosperum(n) {} casus adversum(e) { redde 20; } }
+                    discerne r.expecta(0) {
+                        casus prosperum(tag) { si tag ne 0 { redde 21; } }
+                        casus adversum(e) { redde 21; }
+                    }
+
+                    // Closed FD + double-close idempotency
+                    s1.claude_signum();
+                    s1.claude_signum();
+                    discerne s1.signa(1) {
+                        casus prosperum(v) { redde 22; }
+                        casus adversum(e) { si e.numerus ne 9 { redde 22; } }
+                    }
+                    discerne s1.hauri() {
+                        casus prosperum(v) { redde 23; }
+                        casus adversum(e) { si e.numerus ne 9 { redde 23; } }
+                    }
+                    s2.claude_signum();
+
+                    r.claude_reactorem();
+                    r.claude_reactorem();
+                    discerne r.expecta(0) {
+                        casus prosperum(v) { redde 24; }
+                        casus adversum(e) { si e.numerus ne 9 { redde 24; } }
+                    }
+                }
+                casus adversum(e) { redde 30; }
+            }
+            }
+            casus adversum(e) { redde 31; }
+        }
+        }
+        casus adversum(e) { redde 32; }
+    }
+
+    out.scribe("reactor:ok\n");
+    redde 0;
+}

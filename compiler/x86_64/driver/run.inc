@@ -664,6 +664,16 @@ proc __drv_cap_of_ty, drp_t2, drp_ty, drp_base
 	je	.rete
 	cmp	ecx, CHK_TY_PRE_DATAGRAMMA
 	je	.rete
+	cmp	ecx, CHK_TY_PRE_OPERARIUS
+	je	.filum
+	cmp	ecx, CHK_TY_PRE_ATOMICUS
+	je	.filum
+	cmp	ecx, CHK_TY_PRE_CLAUSTRUM
+	je	.filum
+	cmp	ecx, CHK_TY_PRE_SIGNUM
+	je	.filum
+	cmp	ecx, CHK_TY_PRE_REACTOR
+	je	.filum
 	jmp	.none
   .archivum:
 	mov	eax, 1 shl (AST_CAP_ARCHIVUM - 1)
@@ -673,6 +683,9 @@ proc __drv_cap_of_ty, drp_t2, drp_ty, drp_base
 	return
   .rete:
 	mov	eax, 1 shl (AST_CAP_RETE - 1)
+	return
+  .filum:
+	mov	eax, 1 shl (AST_CAP_FILUM - 1)
 	return
   .cap:
 	; `AstType.a` is the atom's own declaration (ast/kinds.inc, AST_TY_CAP),

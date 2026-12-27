@@ -235,6 +235,16 @@ proc __chk_lay_ty, chkl_wk, chkl_ty, chkl_dp
 	je	.prerete
 	cmp	r12d, CHK_TY_PRE_DATAGRAMMA
 	je	.prerete
+	cmp	r12d, CHK_TY_PRE_OPERARIUS
+	je	.prefilum
+	cmp	r12d, CHK_TY_PRE_ATOMICUS
+	je	.prefilum
+	cmp	r12d, CHK_TY_PRE_CLAUSTRUM
+	je	.prefilum
+	cmp	r12d, CHK_TY_PRE_SIGNUM
+	je	.prefilum
+	cmp	r12d, CHK_TY_PRE_REACTOR
+	je	.prefilum
 	rassert	r12 eq CHK_TY_PRE_SCRIPTOR
 	mov	eax, EXS_IFACE_SCRIPTOR_SIZE * 8
 	xor	edx, edx
@@ -267,6 +277,10 @@ proc __chk_lay_ty, chkl_wk, chkl_ty, chkl_dp
 	return
   .prerete:
 	mov	eax, EXS_IFACE_AUSCULTATOR_SIZE * 8
+	xor	edx, edx
+	return
+  .prefilum:
+	mov	eax, EXS_IFACE_FILUM_HANDLE_SIZE * 8
 	xor	edx, edx
 	return
   .acies:

@@ -1288,22 +1288,74 @@ proc __chk_ty_want, chkt_wW, chkt_nW, chkt_tW
 endp
 
 ; __chk_ty_same(w, got, want, n) -> rax = `got`; `EXS-E0303` at `n` when the
-; two interned ids differ and neither is the error type.
+; two interned ids differ and neither is the error type. Function types
+; (`AST_TY_FN`) are compared structurally on (width, row, params+result) because
+; `AstType.a` is an `Ast.extra` offset and two identical signatures intern at
+; different offsets.
 proc __chk_ty_same, chkt_wY, chkt_gY, chkt_tY, chkt_nY
-	uses	rbx, r12
+	uses	rbx, r12, r13, r14
 	locals
+		slot chkt_a1Y, dd
+		slot chkt_a2Y, dd
+		slot chkt_n1Y, dd
+		slot chkt_r1Y, dd
+		slot chkt_iY,  dd
 	endl
 	mov	rbx, [chkt_wY]
 	mov	r12, [chkt_gY]
-	mov	rax, [chkt_tY]
-	cmp	r12, rax
+	mov	r13, [chkt_tY]
+	cmp	r12, r13
 	je	.out
 	cmp	r12, 1
 	je	.out			; AST_TY_ERROR: already diagnosed
-	cmp	rax, 1
+	cmp	r13, 1
 	je	.out
-	test	rax, rax
+	test	r13, r13
 	jz	.out
+	; Structural check for two AST_TY_FN types (same width, row, params+result)
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, r12
+	call	ast_type_at
+	cmp	byte [rax + AstType.kind], AST_TY_FN
+	jne	.mismatch
+	mov	ecx, [rax + AstType.a]
+	mov	[chkt_a1Y], ecx
+	mov	ecx, [rax + AstType.width]
+	mov	[chkt_n1Y], ecx
+	mov	ecx, [rax + AstType.b]
+	mov	[chkt_r1Y], ecx
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, r13
+	call	ast_type_at
+	cmp	byte [rax + AstType.kind], AST_TY_FN
+	jne	.mismatch
+	mov	ecx, [rax + AstType.width]
+	cmp	ecx, [chkt_n1Y]
+	jne	.mismatch
+	mov	ecx, [rax + AstType.b]
+	cmp	ecx, [chkt_r1Y]
+	jne	.mismatch
+	mov	ecx, [rax + AstType.a]
+	mov	[chkt_a2Y], ecx
+	mov	dword [chkt_iY], 0
+  .fnloop:
+	mov	eax, [chkt_iY]
+	cmp	eax, [chkt_n1Y]
+	ja	.out			; checked 0..nparams (params + result)
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	esi, [chkt_a1Y]
+	add	esi, eax
+	call	ast_extra_at
+	mov	r14d, eax
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	esi, [chkt_a2Y]
+	add	esi, [chkt_iY]
+	call	ast_extra_at
+	cmp	eax, r14d
+	jne	.mismatch
+	inc	dword [chkt_iY]
+	jmp	.fnloop
+  .mismatch:
 	mov	rdi, rbx
 	mov	rsi, 303
 	mov	rdx, [chkt_nY]

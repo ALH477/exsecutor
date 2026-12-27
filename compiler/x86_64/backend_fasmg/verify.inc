@@ -1438,6 +1438,32 @@ proc __bfa_verify_pa_index, ctx, instid
 	return
 endp
 
+proc __bfa_verify_pa_faddr, ctx, instid
+	locals
+		slot n, dd
+	endl
+	mov	rdi, [ctx]
+	mov	rdi, [rdi + BfaVerifyCtx.func]
+	mov	rsi, [instid]
+	call	bfa_inst_ptr
+	mov	ecx, [rax + BfaInst.a]
+	mov	[n], ecx
+	cmp	dword [n], 1
+	jl	.bad
+	mov	rdi, [ctx]
+	mov	rdi, [rdi + BfaVerifyCtx.module]
+	mov	rdi, [rdi + BfaModule.funcs]
+	mov	rax, [rdi + Vec.len]
+	cmp	dword [n], eax
+	jle	.ok
+  .bad:
+	mov	eax, 1
+	return
+  .ok:
+	xor	eax, eax
+	return
+endp
+
 proc __bfa_verify_pa_gaddr, ctx, instid
 	locals
 		slot n, dd
@@ -2058,6 +2084,8 @@ proc __bfa_verify_passA_inst, ctx, instid
 	je	.d_index
 	cmp	eax, BFA_SH_GADDR
 	je	.d_gaddr
+	cmp	eax, BFA_SH_FADDR
+	je	.d_faddr
 	cmp	eax, BFA_SH_CHK
 	je	.d_chk
 	cmp	eax, BFA_SH_RETAIN
@@ -2161,6 +2189,11 @@ proc __bfa_verify_passA_inst, ctx, instid
 	mov	rdi, [ctx]
 	mov	rsi, [instid]
 	call	__bfa_verify_pa_gaddr
+	return
+  .d_faddr:
+	mov	rdi, [ctx]
+	mov	rsi, [instid]
+	call	__bfa_verify_pa_faddr
 	return
   .d_chk:
 	mov	rdi, [ctx]

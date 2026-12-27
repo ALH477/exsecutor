@@ -227,6 +227,40 @@ CHK_TY_PRE_MITTE_AD	= EXS_IFACE_D_MITTE_AD + 1
 CHK_TY_PRE_RECIPE_EX	= EXS_IFACE_D_RECIPE_EX + 1
 CHK_TY_PRE_DATA_PARATUS	= EXS_IFACE_D_DATA_PARATUS + 1
 CHK_TY_PRE_DATA_CLAUDE	= EXS_IFACE_D_DATA_CLAUDE + 1
+; ADR 0027 -- Filum threading, atomics, futex mutex, and epoll/eventfd2 reactor
+CHK_TY_PRE_FILUM	= EXS_IFACE_D_MUNDUS_FILUM + 1
+CHK_TY_PRE_OPERARIUS	= EXS_IFACE_D_OPERARIUS + 1
+CHK_TY_PRE_PARERE	= EXS_IFACE_D_OPERARIUS_PARERE + 1
+CHK_TY_PRE_IUNGE	= EXS_IFACE_D_OPERARIUS_IUNGE + 1
+CHK_TY_PRE_ATOMICUS	= EXS_IFACE_D_ATOMICUS + 1
+CHK_TY_PRE_CREA_ATM	= EXS_IFACE_D_ATOMICUS_CREA + 1
+CHK_TY_PRE_CLAVIS_ATM	= EXS_IFACE_D_ATOMICUS_CLAVIS + 1
+CHK_TY_PRE_APERI_ATM	= EXS_IFACE_D_ATOMICUS_APERI + 1
+CHK_TY_PRE_LEGE_ATM	= EXS_IFACE_D_ATOMICUS_LEGE + 1
+CHK_TY_PRE_PONE_ATM	= EXS_IFACE_D_ATOMICUS_PONE + 1
+CHK_TY_PRE_ADDE_ATM	= EXS_IFACE_D_ATOMICUS_ADDE + 1
+CHK_TY_PRE_COMMUTA_ATM	= EXS_IFACE_D_ATOMICUS_COMMUTA + 1
+CHK_TY_PRE_LIBERA_ATM	= EXS_IFACE_D_ATOMICUS_LIBERA + 1
+CHK_TY_PRE_CLAUSTRUM	= EXS_IFACE_D_CLAUSTRUM + 1
+CHK_TY_PRE_CREA_CLS	= EXS_IFACE_D_CLAUSTRUM_CREA + 1
+CHK_TY_PRE_CLAVIS_CLS	= EXS_IFACE_D_CLAUSTRUM_CLAVIS + 1
+CHK_TY_PRE_APERI_CLS	= EXS_IFACE_D_CLAUSTRUM_APERI + 1
+CHK_TY_PRE_OBSERA	= EXS_IFACE_D_CLAUSTRUM_OBSERA + 1
+CHK_TY_PRE_RESERA	= EXS_IFACE_D_CLAUSTRUM_RESERA + 1
+CHK_TY_PRE_LIBERA_CLS	= EXS_IFACE_D_CLAUSTRUM_LIBERA + 1
+CHK_TY_PRE_SIGNUM	= EXS_IFACE_D_SIGNUM + 1
+CHK_TY_PRE_CREA_SIG	= EXS_IFACE_D_SIGNUM_CREA + 1
+CHK_TY_PRE_CLAVIS_SIG	= EXS_IFACE_D_SIGNUM_CLAVIS + 1
+CHK_TY_PRE_APERI_SIG	= EXS_IFACE_D_SIGNUM_APERI + 1
+CHK_TY_PRE_SIGNA	= EXS_IFACE_D_SIGNUM_SIGNA + 1
+CHK_TY_PRE_HAURI	= EXS_IFACE_D_SIGNUM_HAURI + 1
+CHK_TY_PRE_CLAUDE_SIG	= EXS_IFACE_D_SIGNUM_CLAUDE + 1
+CHK_TY_PRE_REACTOR	= EXS_IFACE_D_REACTOR + 1
+CHK_TY_PRE_CREA_RCT	= EXS_IFACE_D_REACTOR_CREA + 1
+CHK_TY_PRE_INSCRIBE_SIG	= EXS_IFACE_D_REACTOR_INSCRIBE + 1
+CHK_TY_PRE_EXIME_SIG	= EXS_IFACE_D_REACTOR_EXIME + 1
+CHK_TY_PRE_EXPECTA	= EXS_IFACE_D_REACTOR_EXPECTA + 1
+CHK_TY_PRE_CLAUDE_RCT	= EXS_IFACE_D_REACTOR_CLAUDE + 1
 CHK_TY_PRE_COUNT	= EXS_IFACE_DECL_COUNT
 
 ; ---- the §5.1 TEXT-VIEW rows, which `prelude/interface.inc` DOES NOT HAVE ----
@@ -438,6 +472,39 @@ chk_ty_pre_names:
 	db 9,'recipe_ex'
 	db 7,'paratus'
 	db 6,'claude'
+	db 5,'filum'
+	db 9,'Operarius'
+	db 6,'parere'
+	db 5,'iunge'
+	db 8,'Atomicus'
+	db 13,'crea_atomicum'
+	db 14,'clavis_atomici'
+	db 14,'aperi_atomicum'
+	db 13,'lege_atomicum'
+	db 13,'pone_atomicum'
+	db 13,'adde_atomicum'
+	db 16,'commuta_atomicum'
+	db 15,'libera_atomicum'
+	db 9,'Claustrum'
+	db 14,'crea_claustrum'
+	db 15,'clavis_claustri'
+	db 15,'aperi_claustrum'
+	db 6,'obsera'
+	db 6,'resera'
+	db 16,'libera_claustrum'
+	db 6,'Signum'
+	db 11,'crea_signum'
+	db 12,'clavis_signi'
+	db 12,'aperi_signum'
+	db 5,'signa'
+	db 5,'hauri'
+	db 13,'claude_signum'
+	db 7,'Reactor'
+	db 14,'crea_reactorem'
+	db 15,'inscribe_signum'
+	db 12,'exime_signum'
+	db 7,'expecta'
+	db 16,'claude_reactorem'
 	db 13,'plica_unicode'
 	db 13,'plica_sermone'
 	db 6,'octeti'
@@ -454,8 +521,9 @@ assert CHK_TY_PRE_FORTUNA = 33
 assert CHK_TY_PRE_IMPLE_OCTS = 34
 assert CHK_TY_PRE_ALEA_U64 = 35
 assert CHK_TY_PRE_ALEA_U32 = 36
-assert CHK_TY_PRE_COUNT = 56
-assert CHK_TY_PRE_NUMERUS = 60
+assert CHK_TY_PRE_CLAUDE_RCT = 89
+assert CHK_TY_PRE_COUNT = 89
+assert CHK_TY_PRE_NUMERUS = 93
 
 ; `arborea` and `ordinata` -- spec §5.4's two reduction shapes, §8.6's
 ; `['forma' IDENT [INT]]`. Not keywords (lexer/keywords.inc does not know
@@ -710,6 +778,16 @@ proc __chk_ty_pre_is_type, chkt_kpt
 	cmp	rax, CHK_TY_PRE_CONNEXIO
 	je	.yes
 	cmp	rax, CHK_TY_PRE_DATAGRAMMA
+	je	.yes
+	cmp	rax, CHK_TY_PRE_OPERARIUS
+	je	.yes
+	cmp	rax, CHK_TY_PRE_ATOMICUS
+	je	.yes
+	cmp	rax, CHK_TY_PRE_CLAUSTRUM
+	je	.yes
+	cmp	rax, CHK_TY_PRE_SIGNUM
+	je	.yes
+	cmp	rax, CHK_TY_PRE_REACTOR
 	je	.yes
 	xor	eax, eax
 	return
@@ -1238,6 +1316,72 @@ proc chk_ty_prelude_type, chkt_wp, chkt_kp
 	je	.fn_data_paratus
 	cmp	r12, CHK_TY_PRE_DATA_CLAUDE
 	je	.fn_data_claude
+	cmp	r12, CHK_TY_PRE_FILUM
+	je	.fn_filum
+	cmp	r12, CHK_TY_PRE_OPERARIUS
+	je	.struct_pre
+	cmp	r12, CHK_TY_PRE_PARERE
+	je	.fn_parere
+	cmp	r12, CHK_TY_PRE_IUNGE
+	je	.fn_iunge
+	cmp	r12, CHK_TY_PRE_ATOMICUS
+	je	.struct_pre
+	cmp	r12, CHK_TY_PRE_CREA_ATM
+	je	.fn_crea_atm
+	cmp	r12, CHK_TY_PRE_CLAVIS_ATM
+	je	.fn_clavis_atm
+	cmp	r12, CHK_TY_PRE_APERI_ATM
+	je	.fn_aperi_atm
+	cmp	r12, CHK_TY_PRE_LEGE_ATM
+	je	.fn_lege_atm
+	cmp	r12, CHK_TY_PRE_PONE_ATM
+	je	.fn_pone_atm
+	cmp	r12, CHK_TY_PRE_ADDE_ATM
+	je	.fn_adde_atm
+	cmp	r12, CHK_TY_PRE_COMMUTA_ATM
+	je	.fn_commuta_atm
+	cmp	r12, CHK_TY_PRE_LIBERA_ATM
+	je	.fn_libera_atm
+	cmp	r12, CHK_TY_PRE_CLAUSTRUM
+	je	.struct_pre
+	cmp	r12, CHK_TY_PRE_CREA_CLS
+	je	.fn_crea_cls
+	cmp	r12, CHK_TY_PRE_CLAVIS_CLS
+	je	.fn_clavis_cls
+	cmp	r12, CHK_TY_PRE_APERI_CLS
+	je	.fn_aperi_cls
+	cmp	r12, CHK_TY_PRE_OBSERA
+	je	.fn_obsera
+	cmp	r12, CHK_TY_PRE_RESERA
+	je	.fn_resera
+	cmp	r12, CHK_TY_PRE_LIBERA_CLS
+	je	.fn_libera_cls
+	cmp	r12, CHK_TY_PRE_SIGNUM
+	je	.struct_pre
+	cmp	r12, CHK_TY_PRE_CREA_SIG
+	je	.fn_crea_sig
+	cmp	r12, CHK_TY_PRE_CLAVIS_SIG
+	je	.fn_clavis_sig
+	cmp	r12, CHK_TY_PRE_APERI_SIG
+	je	.fn_aperi_sig
+	cmp	r12, CHK_TY_PRE_SIGNA
+	je	.fn_signa
+	cmp	r12, CHK_TY_PRE_HAURI
+	je	.fn_hauri
+	cmp	r12, CHK_TY_PRE_CLAUDE_SIG
+	je	.fn_claude_sig
+	cmp	r12, CHK_TY_PRE_REACTOR
+	je	.struct_pre
+	cmp	r12, CHK_TY_PRE_CREA_RCT
+	je	.fn_crea_rct
+	cmp	r12, CHK_TY_PRE_INSCRIBE_SIG
+	je	.fn_inscribe_sig
+	cmp	r12, CHK_TY_PRE_EXIME_SIG
+	je	.fn_exime_sig
+	cmp	r12, CHK_TY_PRE_EXPECTA
+	je	.fn_expecta
+	cmp	r12, CHK_TY_PRE_CLAUDE_RCT
+	je	.fn_claude_rct
 	cmp	r12, CHK_TY_PRE_PLICA_UNI
 	je	.fn_plica_uni
 	cmp	r12, CHK_TY_PRE_PLICA_SERM
@@ -2423,6 +2567,558 @@ proc chk_ty_prelude_type, chkt_wp, chkt_kp
 	call	__chk_ty_fn_empty
 	return
 
+
+  ; ---- ADR 0027 Filum function types ----
+  .fn_filum:
+	; functio filum(m: Mundus) -> Filum
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, rbx
+	mov	rsi, AST_CAP_MUNDUS
+	call	__chk_ty_atom
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, rbx
+	mov	rsi, AST_CAP_FILUM
+	call	__chk_ty_atom
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	[chkt_ep], rax
+	mov	rdi, rbx
+	mov	rsi, [chkt_ep]
+	mov	rdx, 1
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_parere:
+	; functio parere(f: Filum, opifex: functio(Filum, u64) -> u64, arg: u64) -> eventus<Operarius, erratum>
+	; First build opifex type: functio(Filum, u64) -> u64
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, rbx
+	mov	rsi, AST_CAP_FILUM
+	call	__chk_ty_atom
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, AST_SIGN_U
+	mov	rdx, 64
+	mov	rcx, AST_ORD_NATIVUS
+	call	ast_type_int
+	mov	r13, rax			; r13 = u64
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, r13
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, r13
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	rdi, rbx
+	mov	rsi, rax
+	mov	rdx, 2
+	call	__chk_ty_fn_empty
+	mov	[chkt_rp], rax			; chkt_rp = functio(Filum, u64) -> u64
+	; Build eventus<Operarius, erratum>
+	mov	rdi, rbx
+	mov	rsi, CHK_TY_PRE_OPERARIUS
+	call	chk_ty_prelude_type
+	mov	rdi, rbx
+	mov	rsi, rax
+	call	__chk_ty_pre_eventus
+	mov	[chkt_ep], rax			; chkt_ep = return type
+	; Build parere param list
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, rbx
+	mov	rsi, AST_CAP_FILUM
+	call	__chk_ty_atom
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_rp]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, r13
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_ep]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	rdi, rbx
+	mov	rsi, rax
+	mov	rdx, 3
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_iunge:
+	; functio iunge(o: Operarius) -> eventus<u64, erratum>
+	mov	r13, CHK_TY_PRE_OPERARIUS
+	jmp	.fn_pre_to_ev_u64
+  .fn_hauri:
+	; functio hauri(s: Signum) -> eventus<u64, erratum>
+	mov	r13, CHK_TY_PRE_SIGNUM
+  .fn_pre_to_ev_u64:
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, AST_SIGN_U
+	mov	rdx, 64
+	mov	rcx, AST_ORD_NATIVUS
+	call	ast_type_int
+	mov	rdi, rbx
+	mov	rsi, rax
+	call	__chk_ty_pre_eventus
+	mov	[chkt_rp], rax
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, rbx
+	mov	rsi, r13
+	call	chk_ty_prelude_type
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_rp]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	rdi, rbx
+	mov	rsi, rax
+	mov	rdx, 1
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_crea_atm:
+  .fn_aperi_atm:
+	; (f: Filum, u64) -> eventus<Atomicus, erratum>
+	mov	r13, CHK_TY_PRE_ATOMICUS
+	jmp	.fn_filum_u64_to_ev
+  .fn_aperi_cls:
+	mov	r13, CHK_TY_PRE_CLAUSTRUM
+	jmp	.fn_filum_u64_to_ev
+  .fn_aperi_sig:
+	mov	r13, CHK_TY_PRE_SIGNUM
+  .fn_filum_u64_to_ev:
+	mov	rdi, rbx
+	mov	rsi, r13
+	call	chk_ty_prelude_type
+	mov	rdi, rbx
+	mov	rsi, rax
+	call	__chk_ty_pre_eventus
+	mov	[chkt_rp], rax
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, rbx
+	mov	rsi, AST_CAP_FILUM
+	call	__chk_ty_atom
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, AST_SIGN_U
+	mov	rdx, 64
+	mov	rcx, AST_ORD_NATIVUS
+	call	ast_type_int
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_rp]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	rdi, rbx
+	mov	rsi, rax
+	mov	rdx, 2
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_crea_cls:
+	mov	r13, CHK_TY_PRE_CLAUSTRUM
+	jmp	.fn_filum_to_ev
+  .fn_crea_sig:
+	mov	r13, CHK_TY_PRE_SIGNUM
+	jmp	.fn_filum_to_ev
+  .fn_crea_rct:
+	mov	r13, CHK_TY_PRE_REACTOR
+  .fn_filum_to_ev:
+	; (f: Filum) -> eventus<T, erratum>
+	mov	rdi, rbx
+	mov	rsi, r13
+	call	chk_ty_prelude_type
+	mov	rdi, rbx
+	mov	rsi, rax
+	call	__chk_ty_pre_eventus
+	mov	[chkt_rp], rax
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, rbx
+	mov	rsi, AST_CAP_FILUM
+	call	__chk_ty_atom
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_rp]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	rdi, rbx
+	mov	rsi, rax
+	mov	rdx, 1
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_clavis_atm:
+  .fn_lege_atm:
+	mov	r13, CHK_TY_PRE_ATOMICUS
+	jmp	.fn_pre_to_u64
+  .fn_clavis_cls:
+	mov	r13, CHK_TY_PRE_CLAUSTRUM
+	jmp	.fn_pre_to_u64
+  .fn_clavis_sig:
+	mov	r13, CHK_TY_PRE_SIGNUM
+  .fn_pre_to_u64:
+	; (recv: T) -> u64
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, rbx
+	mov	rsi, r13
+	call	chk_ty_prelude_type
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, AST_SIGN_U
+	mov	rdx, 64
+	mov	rcx, AST_ORD_NATIVUS
+	call	ast_type_int
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	rdi, rbx
+	mov	rsi, rax
+	mov	rdx, 1
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_pone_atm:
+	; (a: Atomicus, v: u64) -> unit
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, rbx
+	mov	rsi, CHK_TY_PRE_ATOMICUS
+	call	chk_ty_prelude_type
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, AST_SIGN_U
+	mov	rdx, 64
+	mov	rcx, AST_ORD_NATIVUS
+	call	ast_type_int
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, rbx
+	mov	rsi, AST_TY_UNIT
+	call	__chk_ty_simple
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	rdi, rbx
+	mov	rsi, rax
+	mov	rdx, 2
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_adde_atm:
+	; (a: Atomicus, d: u64) -> u64
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, rbx
+	mov	rsi, CHK_TY_PRE_ATOMICUS
+	call	chk_ty_prelude_type
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, AST_SIGN_U
+	mov	rdx, 64
+	mov	rcx, AST_ORD_NATIVUS
+	call	ast_type_int
+	mov	r13, rax
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, r13
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, r13
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	rdi, rbx
+	mov	rsi, rax
+	mov	rdx, 2
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_commuta_atm:
+	; (a: Atomicus, exspectatum: u64, novum: u64) -> u64
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, rbx
+	mov	rsi, CHK_TY_PRE_ATOMICUS
+	call	chk_ty_prelude_type
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, AST_SIGN_U
+	mov	rdx, 64
+	mov	rcx, AST_ORD_NATIVUS
+	call	ast_type_int
+	mov	r13, rax
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, r13
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, r13
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, r13
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	rdi, rbx
+	mov	rsi, rax
+	mov	rdx, 3
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_libera_atm:
+	mov	r13, CHK_TY_PRE_ATOMICUS
+	jmp	.fn_pre_to_unit
+  .fn_obsera:
+  .fn_resera:
+  .fn_libera_cls:
+	mov	r13, CHK_TY_PRE_CLAUSTRUM
+	jmp	.fn_pre_to_unit
+  .fn_claude_sig:
+	mov	r13, CHK_TY_PRE_SIGNUM
+	jmp	.fn_pre_to_unit
+  .fn_claude_rct:
+	mov	r13, CHK_TY_PRE_REACTOR
+  .fn_pre_to_unit:
+	; (recv: T) -> unit
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, rbx
+	mov	rsi, r13
+	call	chk_ty_prelude_type
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, rbx
+	mov	rsi, AST_TY_UNIT
+	call	__chk_ty_simple
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	rdi, rbx
+	mov	rsi, rax
+	mov	rdx, 1
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_signa:
+	; (s: Signum, v: u64) -> eventus<u64, erratum>
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, AST_SIGN_U
+	mov	rdx, 64
+	mov	rcx, AST_ORD_NATIVUS
+	call	ast_type_int
+	mov	r13, rax
+	mov	rdi, rbx
+	mov	rsi, r13
+	call	__chk_ty_pre_eventus
+	mov	[chkt_rp], rax
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, rbx
+	mov	rsi, CHK_TY_PRE_SIGNUM
+	call	chk_ty_prelude_type
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, r13
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_rp]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	rdi, rbx
+	mov	rsi, rax
+	mov	rdx, 2
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_inscribe_sig:
+	; (r: Reactor, s: Signum, tag: u64) -> eventus<u64, erratum>
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, AST_SIGN_U
+	mov	rdx, 64
+	mov	rcx, AST_ORD_NATIVUS
+	call	ast_type_int
+	mov	r13, rax
+	mov	rdi, rbx
+	mov	rsi, r13
+	call	__chk_ty_pre_eventus
+	mov	[chkt_rp], rax
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, rbx
+	mov	rsi, CHK_TY_PRE_REACTOR
+	call	chk_ty_prelude_type
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, rbx
+	mov	rsi, CHK_TY_PRE_SIGNUM
+	call	chk_ty_prelude_type
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, r13
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_rp]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	rdi, rbx
+	mov	rsi, rax
+	mov	rdx, 3
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_exime_sig:
+	; (r: Reactor, s: Signum) -> eventus<u64, erratum>
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, AST_SIGN_U
+	mov	rdx, 64
+	mov	rcx, AST_ORD_NATIVUS
+	call	ast_type_int
+	mov	rdi, rbx
+	mov	rsi, rax
+	call	__chk_ty_pre_eventus
+	mov	[chkt_rp], rax
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, rbx
+	mov	rsi, CHK_TY_PRE_REACTOR
+	call	chk_ty_prelude_type
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, rbx
+	mov	rsi, CHK_TY_PRE_SIGNUM
+	call	chk_ty_prelude_type
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_rp]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	rdi, rbx
+	mov	rsi, rax
+	mov	rdx, 2
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_expecta:
+	; (r: Reactor, timeout_ms: i32) -> eventus<u64, erratum>
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, AST_SIGN_U
+	mov	rdx, 64
+	mov	rcx, AST_ORD_NATIVUS
+	call	ast_type_int
+	mov	rdi, rbx
+	mov	rsi, rax
+	call	__chk_ty_pre_eventus
+	mov	[chkt_rp], rax
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, rbx
+	mov	rsi, CHK_TY_PRE_REACTOR
+	call	chk_ty_prelude_type
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, AST_SIGN_I
+	mov	rdx, 32
+	mov	rcx, AST_ORD_NATIVUS
+	call	ast_type_int
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_rp]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	rdi, rbx
+	mov	rsi, rax
+	mov	rdx, 2
+	call	__chk_ty_fn_empty
+	return
 
   .fn_plica_uni:
 	; functio plica_unicode(t: textus) -> textus
