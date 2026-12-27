@@ -15,6 +15,7 @@
 #include <string.h>
 
 #include "cryptographia.h"
+#include "exsc_crypto_openssl.h"
 
 /* Host-side adversarial boundary declarations (defined in exsc_crypto_openssl.c). */
 uint64_t exsc_crypto_init(unsigned char *cap_out, uint64_t fons);
@@ -105,11 +106,32 @@ static int run_host_boundary_audit(void)
     fail += check_eq("const_eq(len=0)", exsc_crypto_const_eq(cap, NULL, NULL, 0), 0);
     fail += check_eq("zeroize(len=0)", exsc_crypto_zeroize(cap, NULL, 0), 0);
 
-    /* End-to-end call through generated Exsecutor face: SHA-256("abc") */
+    /* BLAKE2s / HMAC-BLAKE2s / HKDF-BLAKE2s boundary & adversarial checks */
+    unsigned char o1[32], o2[32], o3[32], bad_cap[16] = { 0 };
+    fail += check_eq("blake2s(NULL out)", exsc_crypto_blake2s256(cap, buf, 3, NULL), 2);
+    fail += check_eq("blake2s(NULL msg, len>0)", exsc_crypto_blake2s256(cap, NULL, 3, dig), 2);
+    fail += check_eq("blake2s(huge)", exsc_crypto_blake2s256(cap, buf, huge, dig), 2);
+    fail += check_eq("blake2s(empty)", exsc_crypto_blake2s256(cap, NULL, 0, dig), 0);
+    fail += check_eq("blake2s(empty)[0]==0x69", dig[0], 0x69);
+    fail += check_eq("hmac_b2s(NULL out)", exsc_crypto_hmac_blake2s256(cap, buf, 3, buf, 3, NULL), 2);
+    fail += check_eq("hmac_b2s(empty key+msg)", exsc_crypto_hmac_blake2s256(cap, NULL, 0, NULL, 0, dig), 0);
+    fail += check_eq("hkdf_b2s(n=1)", exsc_crypto_hkdf_blake2s256(cap, dig, 32, buf, 3, o1, o2, o3, 1), 2);
+    fail += check_eq("hkdf_b2s(n=4)", exsc_crypto_hkdf_blake2s256(cap, dig, 32, buf, 3, o1, o2, o3, 4), 2);
+    fail += check_eq("hkdf_b2s(n=3, NULL out3)", exsc_crypto_hkdf_blake2s256(cap, dig, 32, buf, 3, o1, o2, NULL, 3), 2);
+    fail += check_eq("hkdf_derive(len=0)", exsc_crypto_hkdf_blake2s256_derive(cap, dig, 32, buf, 3, NULL, 0, o1, 0), 2);
+    fail += check_eq("hkdf_derive(huge)", exsc_crypto_hkdf_blake2s256_derive(cap, dig, 32, buf, 3, NULL, 0, o1, 256 * 32), 2);
+    fail += check_eq("blake2s(bad cap)", exsc_crypto_blake2s256(bad_cap, buf, 3, dig), 1);
+    fail += check_eq("hmac_b2s(bad cap)", exsc_crypto_hmac_blake2s256(bad_cap, buf, 3, buf, 3, dig), 1);
+    fail += check_eq("hkdf_b2s(bad cap)", exsc_crypto_hkdf_blake2s256(bad_cap, dig, 32, buf, 3, o1, o2, o3, 2), 1);
+
+    /* End-to-end call through generated Exsecutor face: SHA-256("abc") & BLAKE2s("abc") */
     buf[0] = 'a'; buf[1] = 'b'; buf[2] = 'c';
     fail += check_eq("exs_plica_sha256('abc')", exs_plica_sha256(cap, buf, 3, dig), 0);
     fail += check_eq("sha256('abc')[0]==0xba", dig[0], 0xba);
     fail += check_eq("sha256('abc')[31]==0xad", dig[31], 0xad);
+    fail += check_eq("exs_plica_blake2s('abc')", exs_plica_blake2s(cap, buf, 3, dig), 0);
+    fail += check_eq("blake2s('abc')[0]==0x50", dig[0], 0x50);
+    fail += check_eq("blake2s('abc')[31]==0x82", dig[31], 0x82);
 
     /* Revoke through generated Exsecutor face and verify rejection */
     fail += check_eq("exs_solve_custodiam", exs_solve_custodiam(cap), 0);

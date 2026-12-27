@@ -35,17 +35,16 @@
 
 #include <openssl/crypto.h>
 #include <openssl/evp.h>
+#include <openssl/core_names.h>
+#include <openssl/kdf.h>
+#include <openssl/params.h>
 #include <openssl/rand.h>
+
+#include "exsc_crypto_openssl.h"
 
 #define EXSC_CRYPTO_CAP_MAGIC UINT64_C(0x4558534343525950) /* "EXSCCRYP" */
 #define EXSC_CRYPTO_MAX_LEN   (UINT64_C(1) << 30)          /* 1 GiB < INT_MAX */
 
-#define EXSC_CRYPTO_OK            UINT64_C(0)
-#define EXSC_CRYPTO_ERR_CAP       UINT64_C(1)
-#define EXSC_CRYPTO_ERR_ARG       UINT64_C(2)
-#define EXSC_CRYPTO_ERR_LIB       UINT64_C(3)
-#define EXSC_CRYPTO_ERR_AUTH      UINT64_C(4)
-#define EXSC_CRYPTO_ERR_LOW_ORDER UINT64_C(5)
 
 /* Matches Exsecutor:
  *   publica structura tentor { sigillum: u64, fons: u64 }
@@ -557,4 +556,196 @@ uint64_t exsc_crypto_zeroize(
         OPENSSL_cleanse(buf, (size_t)len);
     }
     return EXSC_CRYPTO_OK;
+}
+
+uint64_t exsc_crypto_blake2s256(
+    unsigned char *cap,
+    unsigned char *msg,
+    uint64_t msg_len,
+    unsigned char *digest_out)
+{
+    EVP_MD_CTX *ctx = NULL;
+    unsigned int out_len = 0;
+    uint64_t rc = EXSC_CRYPTO_ERR_LIB;
+
+    if (!cap_valid(cap)) {
+        return EXSC_CRYPTO_ERR_CAP;
+    }
+    if (digest_out == NULL || msg_len > EXSC_CRYPTO_MAX_LEN || (msg_len > 0 && msg == NULL)) {
+        return EXSC_CRYPTO_ERR_ARG;
+    }
+    ctx = EVP_MD_CTX_new();
+    if (ctx == NULL) {
+        OPENSSL_cleanse(digest_out, 32);
+        return EXSC_CRYPTO_ERR_LIB;
+    }
+    if (EVP_DigestInit_ex(ctx, EVP_blake2s256(), NULL) != 1) {
+        goto cleanup;
+    }
+    if (msg_len > 0 && EVP_DigestUpdate(ctx, msg, (size_t)msg_len) != 1) {
+        goto cleanup;
+    }
+    if (EVP_DigestFinal_ex(ctx, digest_out, &out_len) != 1 || out_len != 32) {
+        goto cleanup;
+    }
+    rc = EXSC_CRYPTO_OK;
+
+cleanup:
+    EVP_MD_CTX_free(ctx);
+    if (rc != EXSC_CRYPTO_OK) {
+        OPENSSL_cleanse(digest_out, 32);
+    }
+    return rc;
+}
+
+uint64_t exsc_crypto_hmac_blake2s256(
+    unsigned char *cap,
+    unsigned char *key,
+    uint64_t key_len,
+    unsigned char *msg,
+    uint64_t msg_len,
+    unsigned char *mac_out)
+{
+    static const unsigned char empty_byte = 0;
+    EVP_MAC *mac = NULL;
+    EVP_MAC_CTX *ctx = NULL;
+    OSSL_PARAM params[2];
+    size_t out_len = 0;
+    uint64_t rc = EXSC_CRYPTO_ERR_LIB;
+
+    if (!cap_valid(cap)) {
+        return EXSC_CRYPTO_ERR_CAP;
+    }
+    if (mac_out == NULL
+        || key_len > EXSC_CRYPTO_MAX_LEN || (key_len > 0 && key == NULL)
+        || msg_len > EXSC_CRYPTO_MAX_LEN || (msg_len > 0 && msg == NULL)) {
+        return EXSC_CRYPTO_ERR_ARG;
+    }
+    mac = EVP_MAC_fetch(NULL, "HMAC", NULL);
+    if (mac == NULL) {
+        OPENSSL_cleanse(mac_out, 32);
+        return EXSC_CRYPTO_ERR_LIB;
+    }
+    ctx = EVP_MAC_CTX_new(mac);
+    if (ctx == NULL) {
+        goto cleanup;
+    }
+    params[0] = OSSL_PARAM_construct_utf8_string(OSSL_MAC_PARAM_DIGEST, "BLAKE2s256", 0);
+    params[1] = OSSL_PARAM_construct_end();
+    if (EVP_MAC_init(ctx, key_len > 0 ? key : &empty_byte, (size_t)key_len, params) != 1) {
+        goto cleanup;
+    }
+    if (msg_len > 0 && EVP_MAC_update(ctx, msg, (size_t)msg_len) != 1) {
+        goto cleanup;
+    }
+    if (EVP_MAC_final(ctx, mac_out, &out_len, 32) != 1 || out_len != 32) {
+        goto cleanup;
+    }
+    rc = EXSC_CRYPTO_OK;
+
+cleanup:
+    EVP_MAC_CTX_free(ctx);
+    EVP_MAC_free(mac);
+    if (rc != EXSC_CRYPTO_OK) {
+        OPENSSL_cleanse(mac_out, 32);
+    }
+    return rc;
+}
+
+uint64_t exsc_crypto_hkdf_blake2s256_derive(
+    unsigned char *cap,
+    unsigned char *salt,
+    uint64_t salt_len,
+    unsigned char *ikm,
+    uint64_t ikm_len,
+    unsigned char *info,
+    uint64_t info_len,
+    unsigned char *out,
+    uint64_t out_len)
+{
+    static unsigned char empty_byte = 0;
+    EVP_KDF *kdf = NULL;
+    EVP_KDF_CTX *ctx = NULL;
+    OSSL_PARAM params[5];
+    uint64_t rc = EXSC_CRYPTO_ERR_LIB;
+
+    if (!cap_valid(cap)) {
+        return EXSC_CRYPTO_ERR_CAP;
+    }
+    if (out == NULL || out_len == 0 || out_len > (UINT64_C(255) * 32)
+        || salt_len > EXSC_CRYPTO_MAX_LEN || (salt_len > 0 && salt == NULL)
+        || ikm_len > EXSC_CRYPTO_MAX_LEN || (ikm_len > 0 && ikm == NULL)
+        || info_len > EXSC_CRYPTO_MAX_LEN || (info_len > 0 && info == NULL)) {
+        return EXSC_CRYPTO_ERR_ARG;
+    }
+    kdf = EVP_KDF_fetch(NULL, "HKDF", NULL);
+    if (kdf == NULL) {
+        OPENSSL_cleanse(out, (size_t)out_len);
+        return EXSC_CRYPTO_ERR_LIB;
+    }
+    ctx = EVP_KDF_CTX_new(kdf);
+    if (ctx == NULL) {
+        goto cleanup;
+    }
+    params[0] = OSSL_PARAM_construct_utf8_string(OSSL_KDF_PARAM_DIGEST, "BLAKE2s256", 0);
+    params[1] = OSSL_PARAM_construct_octet_string(
+        OSSL_KDF_PARAM_KEY, ikm_len > 0 ? ikm : &empty_byte, (size_t)ikm_len);
+    params[2] = OSSL_PARAM_construct_octet_string(
+        OSSL_KDF_PARAM_SALT, salt_len > 0 ? salt : &empty_byte, (size_t)salt_len);
+    params[3] = OSSL_PARAM_construct_octet_string(
+        OSSL_KDF_PARAM_INFO, info_len > 0 ? info : &empty_byte, (size_t)info_len);
+    params[4] = OSSL_PARAM_construct_end();
+    if (EVP_KDF_derive(ctx, out, (size_t)out_len, params) != 1) {
+        goto cleanup;
+    }
+    rc = EXSC_CRYPTO_OK;
+
+cleanup:
+    EVP_KDF_CTX_free(ctx);
+    EVP_KDF_free(kdf);
+    if (rc != EXSC_CRYPTO_OK) {
+        OPENSSL_cleanse(out, (size_t)out_len);
+    }
+    return rc;
+}
+
+uint64_t exsc_crypto_hkdf_blake2s256(
+    unsigned char *cap,
+    unsigned char *chaining_key,
+    uint64_t ck_len,
+    unsigned char *ikm,
+    uint64_t ikm_len,
+    unsigned char *out1,
+    unsigned char *out2,
+    unsigned char *out3,
+    uint64_t num_outputs)
+{
+    unsigned char buf[96];
+    uint64_t rc;
+
+    if (!cap_valid(cap)) {
+        return EXSC_CRYPTO_ERR_CAP;
+    }
+    if ((num_outputs != 2 && num_outputs != 3)
+        || out1 == NULL || out2 == NULL
+        || (num_outputs == 3 && out3 == NULL)) {
+        return EXSC_CRYPTO_ERR_ARG;
+    }
+    rc = exsc_crypto_hkdf_blake2s256_derive(
+        cap, chaining_key, ck_len, ikm, ikm_len, NULL, 0, buf, num_outputs * 32);
+    if (rc == EXSC_CRYPTO_OK) {
+        memcpy(out1, buf, 32);
+        memcpy(out2, buf + 32, 32);
+        if (num_outputs == 3) {
+            memcpy(out3, buf + 64, 32);
+        }
+    } else {
+        OPENSSL_cleanse(out1, 32);
+        OPENSSL_cleanse(out2, 32);
+        if (num_outputs == 3) {
+            OPENSSL_cleanse(out3, 32);
+        }
+    }
+    OPENSSL_cleanse(buf, sizeof(buf));
+    return rc;
 }
