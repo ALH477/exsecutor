@@ -68,6 +68,9 @@ def parse_args(argv=None):
     ap.add_argument("--limit", type=int, default=None, help="only the first N prompts (smoke tests)")
     ap.add_argument("--cpu", action="store_true", help="ignore any GPU and run on the CPU")
     ap.add_argument("--trust-remote-code", action="store_true")
+    ap.add_argument("--device", default="0",
+                    help="CUDA device index for model loading (default: 0). Pin with "
+                         "CUDA_VISIBLE_DEVICES when the host exposes more than one GPU.")
     return ap.parse_args(argv)
 
 
@@ -134,6 +137,8 @@ def main(argv=None):
     quant = args.quant or rc.get("quant") or "nf4"
     system = args.system if args.system is not None else rc.get("system")
     cdt = args.compute_dtype or rc.get("compute_dtype") or "auto"
+    moe_nf4 = bool(rc.get("moe_nf4", False)) if rc else False
+    tiered_offload = bool(rc.get("tiered_offload", False)) if rc else False
     if rc:
         for k, v in (("model", model_id), ("quant", quant), ("system", system)):
             if rc.get(k) != v:
@@ -177,8 +182,20 @@ def main(argv=None):
     tok = AutoTokenizer.from_pretrained(model_id, trust_remote_code=args.trust_remote_code)
     on_gpu = torch.cuda.is_available() and not args.cpu
     dtype, dtype_name = tq.pick_dtype(torch, cdt, on_gpu)
-    margs = argparse.Namespace(model=model_id, quant=quant, trust_remote_code=args.trust_remote_code)
+    margs = argparse.Namespace(model=model_id, quant=quant, trust_remote_code=args.trust_remote_code,
+                               device=args.device, moe_nf4=False, tiered_offload=tiered_offload,
+                               tier0_gb=3.0, tier1_gb=10.0)
     model = tq.load_base(margs, torch, transformers, dtype, on_gpu)
+    if moe_nf4 and quant == "nf4" and on_gpu:
+        from moe_nf4 import quantize_moe_experts, set_moe_nf4_eval_cache
+        quantize_moe_experts(model, compute_dtype=dtype)
+        # Enable the dequant cache for generation: on-the-fly dequant creates
+        # ~189 MB of temporaries per MoE layer per forward step, and with 32
+        # layers those temporaries fragment the allocator enough to OOM during
+        # generation (hipblaslt OOM at first step). The persistent cache
+        # (5.66 GB) replaces per-step temporaries and fits alongside KV cache
+        # + logits on 8 GB VRAM when generating one prompt at a time.
+        set_moe_nf4_eval_cache(model, True)
     if args.adapter:
         from peft import PeftModel
         model = PeftModel.from_pretrained(model, args.adapter)

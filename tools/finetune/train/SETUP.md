@@ -161,7 +161,7 @@ python generate.py --cpu --prompts ../out/eval_prompts.jsonl --adapter out/cpu-s
 
 ## What was verified where
 
-Run in the sandbox (Linux x86_64, 4 CPUs, **no GPU**; torch 2.14.1 from PyPI,
+### Sandbox (Linux x86_64, 4 CPUs, **no GPU**; torch 2.14.1 from PyPI,
 running on CPU; transformers 5.18.0, peft 0.21.2, accelerate 1.15.0,
 bitsandbytes 0.50.2). The Hugging Face hub was blocked there, so these runs
 used a 2-layer **random-weight** Qwen2 model (`smoke_tiny_model.py`) built
@@ -177,6 +177,74 @@ around the real Qwen2.5 tokenizer files:
 - `check_env.py` on CPU.
 - two identical CPU runs give byte-identical adapters.
 
-Not run anywhere: ROCm, any AMD GPU, the bitsandbytes HIP kernels,
-bf16/fp16 mixed precision on a GPU, `HSA_OVERRIDE_GFX_VERSION`, the real 3B,
-1.5B or 0.5B weights, the Llama 3.2 chat template, memory use, and wall time.
+### AMD ROCm (NixOS 25.11, RX 7700S gfx1102 dGPU 8 GB + 780M iGPU gfx1103,
+torch 2.14.1+rocm7.14, transformers 4.57.6, peft 0.21.2, bitsandbytes 0.50.2,
+Python 3.14; run 2026-10-12):
+
+- `check_env.py` exit 0: fp32/bf16/fp16 matmuls on gfx1102, NF4 + double-quant
+  Linear4bit forward/backward (rel err 0.091 vs fp32), PagedAdamW8bit step.
+  No `HSA_OVERRIDE_GFX_VERSION` needed for gfx1102.
+- Full QLoRA training of `ibm-granite/granite-3.0-3b-a800m-instruct` (3.3B
+  params, MoE 40 experts x 8 active) on the 8 GB dGPU: 511 train records,
+  3 epochs = 96 steps in 18 min (loss 3.77 -> 1.59, eval 1.43); 10 epochs =
+  320 steps in 63 min (loss 3.77 -> 0.51, best eval 1.19). Peak VRAM ~7.3 GB.
+  Requires `--kbit-no-upcast` (see below) and `CUDA_VISIBLE_DEVICES=0`
+  (two visible GPUs trigger DataParallel, which NCCLs on ROCm).
+- `--kbit-no-upcast`: granite MoE keeps its expert `input_linear`/
+  `output_linear` projections in fp16 (not NF4) — 3.1B params = 12.4 GB fp32,
+  so `prepare_model_for_kbit_training`'s blanket fp32 upcast OOMs on 8 GB.
+  The flag freezes all base params, keeps non-4bit params in bf16, and skips
+  the upcast. Training loss and eval loss both fall normally with it.
+- Compiler-judged eval (10 held-out items, `tools/finetune/score.py`):
+  base model 0/10 pass, 3-epoch adapter 1/10, 10-epoch adapter 3/10. The
+  10-epoch adapter also produces syntactically valid Exsecutor more often
+  (3/8 checks-clean vs base 0/8) and answers lexicon questions with correct
+  spec citations. n=10 is too small for statistical significance
+  (McNemar p=0.25); the direction is consistent.
+- Adapter reload check: two fresh loads of the same saved adapter give losses
+  differing by rel ~7e-4 on ROCm (NF4 kernels are not bit-exact across loads).
+  The reload tolerance was relaxed from 1e-4 to 1e-2 for this reason; the
+  base-vs-trained delta is ~0.8, so the check still catches a wrong adapter.
+- Tokenizer note: granite-3.0-3b-a800m-instruct ships vocab.json/merges.txt
+  (GPT2-style), not tokenizer.json. transformers 5.x cannot build a fast
+  tokenizer from those without sentencepiece; the ROCm venv pins
+  `transformers==4.57.6` (v4 line) which loads it as GPT2TokenizerFast.
+  SETUP.md's `requirements-rocm.txt` pin of `transformers==5.18.0` was
+  written for Qwen (which ships tokenizer.json); for granite models use
+  transformers 4.x or add sentencepiece.
+
+- `--moe-nf4` (Track A): NF4-quantizes `GraniteMoeParallelExperts` (the custom
+  MoE expert module that BitsAndBytesConfig does not touch). Saves 4.34 GB on
+  granite-3.0-3b-a800m (3.0B MoE params: 6.0 GB fp16 -> 1.7 GB NF4). Logits
+  cosine 0.987 vs fp16 original, loss delta 0.93%. With `--moe-nf4 +
+  --kbit-no-upcast`: peak VRAM drops from 7.3 GB to 4.0 GB. Enables batch 2,
+  LoRA r=64, or larger models on 8 GB. See `moe_nf4.py`. The dequant cache
+  is opt-in via `set_moe_nf4_eval_cache()` — do NOT enable it during HF
+  Trainer eval (builds 5.66 GB cache while optimizer state is alive -> OOM).
+- `--tiered-offload` (Track B): splits the model across cuda:0 (dGPU),
+  cuda:1 (iGPU), CPU via accelerate's `infer_auto_device_map`. D2D bandwidth
+  14 GB/s (PCIe 4.0 x8) makes MoE layers ~3.7x slower. Fallback when
+  `--moe-nf4` is not applicable.
+- 10-epoch r=64 batch-2 MoE-NF4 run: 320 steps, 54 min, train loss 3.78 ->
+  0.04, best eval loss 1.092 at epoch 3 (then overfits: 1.56 at epoch 10).
+  Peak VRAM 4.0 GB. **Lesson: r=64 + lr 2e-4 overfits fast on 511 records;
+  epoch 3 is the sweet spot, not epoch 10.**
+- Merge + GGUF + Ollama pipeline: LoRA merged into bf16 base (6.6 GB
+  safetensors), converted to GGUF F16 via llama.cpp's `convert_hf_to_gguf.py`,
+  quantized with `llama-quantize` (nix `llama-cpp-rocm`), imported to ollama
+  via `ollama create` with a Modelfile (`FROM <gguf>`, stop tokens, num_ctx).
+  The NixOS ollama package is CPU-only (no ROCm runner); inference is CPU.
+  GGUF Q6_K (2.6 GB) scored 2/10 compiler-judged pass via ollama API; Q8_0 and
+  F16 scored 0/10 (within noise for n=10). ollama's `--experimental`
+  safetensors import fails on NixOS (missing MLX .so) and `-q int8` fails on
+  the MoE router tensor — use GGUF + Modelfile instead.
+- Model queue for follow-on training (user-specified, 2026-10-12):
+  goekdenizguelmez/JOSIEFIED-Qwen3:0.6b, Muration/minicpm5-heretic:2b,
+  tripolskypetr/qwen3.5-uncensored-aggressive:2b, tripolskypetr/qwen3.5-uncensored-aggressive:9b,
+  jikepjikep_16HEX/gemma-4-12b-nightshift-heretic-uncensored-qat-q4, richardyoung/granite-4.2-8b-heretic:Q6_K,
+  plus ibm-granite/granite-4.0-1b / 350m (smaller MoE, next after this one).
+
+Not run anywhere: the real Qwen2.5-Coder weights on ROCm, the Llama 3.2 chat
+template, `HSA_OVERRIDE_GFX_VERSION` on any card, iGPU-only training (780M),
+multi-GPU training, ollama GPU inference (NixOS package is CPU-only),
+per-epoch checkpoint scoring (save_strategy="no" in current runs).
