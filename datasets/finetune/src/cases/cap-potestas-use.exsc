@@ -6,6 +6,6 @@
 
 potestas Hospes = { alloc, ambitus }
 
-publica functio f() -> u8 poscit Hospes {
+publica functio numera() -> u8 poscit Hospes {
     redde 0;
 }

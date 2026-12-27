@@ -13,6 +13,6 @@ structura Punctum {
     y: i32
 }
 
-publica functio origo() -> Punctum {
+publica functio pone() -> Punctum {
     redde Punctum { x: 0, y: 0 };
 }

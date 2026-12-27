@@ -8,6 +8,6 @@ interfacies Contabilis {
     functio numera(x: u32) -> u32
 }
 
-publica functio f(x: dyn Contabilis) -> u8 {
+publica functio numera(x: dyn Contabilis) -> u8 {
     redde 0;
 }

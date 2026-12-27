@@ -214,6 +214,10 @@
       "meaning": "integer index applied to `textus`"
     },
     {
+      "code": "EXS-E0312",
+      "meaning": "bulk length argument exceeds the array's extent"
+    },
+    {
       "code": "EXS-E0321",
       "meaning": "`:nativus` in a `@transitus` type"
     },
@@ -231,7 +235,7 @@
     },
     {
       "code": "EXS-E0342",
-      "meaning": "`rumpe` inside an iteration carrying a `contrahe`"
+      "meaning": "`rumpe` that exits a loop carrying a `contrahe`"
     },
     {
       "code": "EXS-E0343",
@@ -902,6 +906,13 @@
       "latin": "pergere, imperative 'proceed!'",
       "role": "Continues to the next iteration of the innermost loop.",
       "word": "perge"
+    },
+    {
+      "english": "`sqrt`",
+      "group": "arithmetic",
+      "latin": "radix quadrata, 'the squared root'",
+      "role": "Prefix square-root operator on floats (§5.4): f32 -> f32, f64 -> f64. The only reserved word that is an operator rather than a grammar word; reserved rather than contextual because a PREFIX operator cannot use the contextual argument. Correctly rounded under `rotundatio`; a negative operand is a quiet NaN, not a trap.",
+      "word": "radix_quadrata"
     }
   ]
 }

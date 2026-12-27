@@ -6,7 +6,7 @@
 
 typus Modus = casus ordinata, casus arborea(mensura);
 
-publica functio valor(m: Modus) -> mensura {
+publica functio verte(m: Modus) -> mensura {
     discerne m {
         casus ordinata { redde 1; }
         casus arborea(n) { redde n; }

@@ -9,7 +9,7 @@ functio divide(a: mensura, b: mensura) -> eventus<mensura, erratum> {
     redde prosperum(a / b);
 }
 
-publica functio valor(a: mensura, b: mensura) -> mensura {
+publica functio verte(a: mensura, b: mensura) -> mensura {
     discerne divide(a, b) {
         casus prosperum(n) { redde n; }
         casus adversum(e) { redde 0; }
