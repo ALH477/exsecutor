@@ -66,7 +66,8 @@ test: $(EXSC_DEP)
 
 # Lisp frontend (.exsl -> .exsc) unit and fasmg/C11 differential tests.
 test-lisp: $(EXSC_DEP)
-	python3 -m unittest -v tools/lisp/test_exsl.py
+	python3 tools/lisp/exsl.py --check-dict all
+	python3 -m unittest -v tools/lisp/test_exsl.py tools/lisp/test_dicts.py
 
 # The device phase needs an AMD GPU and the ROCm runtime -- hardware, not a
 # flake input -- so it is a separate target rather than part of `test`.

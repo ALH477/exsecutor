@@ -187,6 +187,7 @@ class Expander:
         max_steps: int = 1_000_000,
         max_nodes: int = 1_000_000,
         source_root: Optional[str] = None,
+        form_transform: Optional[Callable[[Sequence[Form]], List[Form]]] = None,
     ):
         self.max_depth = max_depth
         self.include_dirs = list(include_dirs) if include_dirs else []
@@ -201,6 +202,7 @@ class Expander:
         # Directory that (include ...) paths must stay inside (after symlink
         # resolution). None means: derive from the including file.
         self.source_root = os.path.realpath(source_root) if source_root else None
+        self.form_transform = form_transform
         self.macros: Dict[str, _Macro] = {}
         self._gensym_counter = 0
         self._active_includes: Set[str] = set()
@@ -572,7 +574,7 @@ class Expander:
             self._expand_top_level(form, out, base_dir, depth=0)
         return out
 
-    def load_file(self, path: str) -> List[Form]:
+    def load_file(self, path: str, *, apply_transform: bool = True) -> List[Form]:
         real = os.path.realpath(path)
         if real in self._active_includes:
             raise ExpandError(f"cyclic include detected: {path}")
@@ -581,6 +583,8 @@ class Expander:
             with open(real, "r", encoding="utf-8") as f:
                 text = f.read()
             forms = read_forms(text, filename=path)
+            if apply_transform and self.form_transform is not None:
+                forms = self.form_transform(forms)
             return self.expand_program(forms, base_dir=os.path.dirname(real))
         finally:
             self._active_includes.remove(real)
