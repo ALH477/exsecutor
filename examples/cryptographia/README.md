@@ -30,6 +30,8 @@ Strictly boring, mainstream NIST/IETF standards only:
 | Pillar | Standard | OpenSSL API | Verified Vectors |
 |---|---|---|---|
 | Hashing | SHA-256 (FIPS 180-4) | `EVP_sha256()` | NIST `"abc"` and `""` |
+| Hashing | BLAKE2s-256 (RFC 7693) | `EVP_blake2s256()` | RFC 7693 `""` and `"abc"` |
+| MAC / KDF | HMAC-BLAKE2s256 & HKDF-BLAKE2s256 (RFC 2104 / RFC 5869 / Noise §4.3) | `EVP_MAC` (`"HMAC"`), `EVP_KDF` (`"HKDF"`) | Standard HMAC + 2/3-output Noise HKDF vectors |
 | AEAD | AES-256-GCM (NIST SP 800-38D) | `EVP_aes_256_gcm()` | NIST Test Case 14 + round-trip + 5 tamper attacks |
 | AEAD | ChaCha20-Poly1305-IETF (RFC 8439) | `EVP_chacha20_poly1305()` | RFC 8439 Section 2.8.2 + round-trip + 5 tamper attacks |
 | Signatures | Ed25519 (RFC 8032) | `EVP_PKEY_ED25519` | RFC 8032 Section 7.1 TV1 & TV2 + 3 tamper attacks |

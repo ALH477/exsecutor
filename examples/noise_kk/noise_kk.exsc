@@ -1,0 +1,174 @@
+// examples/noise_kk/noise_kk.exsc
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 DeMoD LLC
+//
+// Exsecutor capability-gated interface and self-test for the complete
+// Noise_KK_25519_ChaChaPoly_BLAKE2s state machine (exsc_noise_kk.c),
+// backed strictly by OpenSSL 3 libcrypto via exsc_crypto_openssl.c.
+
+publica structura tentor {
+    sigillum: u64
+    fons: u64
+}
+
+externus("C", abi: sysv_amd64) {
+    functio exsc_crypto_init(cap: &mutabilis tentor, fons: u64) -> u64
+    functio exsc_crypto_revoke(cap: &mutabilis tentor) -> u64
+    functio exsc_crypto_random_bytes(cap: &tentor, out: &mutabilis acies<u8, 32>, len: u64) -> u64
+    functio exsc_crypto_x25519_pubkey(cap: &tentor, sk: &acies<u8, 32>, pk_out: &mutabilis acies<u8, 32>) -> u64
+    functio exsc_crypto_const_eq(cap: &tentor, a: &acies<u8, 32>, b: &acies<u8, 32>, len: u64) -> u64
+
+    functio exsc_noise_abi_init(cap: &tentor, hs: &mutabilis acies<u8, 512>, role: u64, local_s_priv: &acies<u8, 32>, remote_s_pub: &acies<u8, 32>) -> u64
+    functio exsc_noise_abi_write_msg(cap: &tentor, hs: &mutabilis acies<u8, 512>, payload: &acies<u8, 64>, payload_len: u64, msg_out: &mutabilis acies<u8, 128>, msg_cap: u64, msg_len_out: &mutabilis acies<u64, 1>) -> u64
+    functio exsc_noise_abi_read_msg(cap: &tentor, hs: &mutabilis acies<u8, 512>, msg: &acies<u8, 128>, msg_len: u64, payload_out: &mutabilis acies<u8, 64>, payload_cap: u64, payload_len_out: &mutabilis acies<u64, 1>) -> u64
+    functio exsc_noise_abi_split(cap: &tentor, hs: &mutabilis acies<u8, 512>, sess: &mutabilis acies<u8, 512>) -> u64
+    functio exsc_noise_abi_seal(cap: &tentor, sess: &mutabilis acies<u8, 512>, pt: &acies<u8, 64>, pt_len: u64, pkt_out: &mutabilis acies<u8, 128>, pkt_cap: u64, pkt_len_out: &mutabilis acies<u64, 1>) -> u64
+    functio exsc_noise_abi_open(cap: &tentor, sess: &mutabilis acies<u8, 512>, pkt: &acies<u8, 128>, pkt_len: u64, pt_out: &mutabilis acies<u8, 64>, pt_cap: u64, pt_len_out: &mutabilis acies<u64, 1>) -> u64
+    functio exsc_noise_abi_rekey_send(cap: &tentor, sess: &mutabilis acies<u8, 512>) -> u64
+    functio exsc_noise_abi_stage_recv_rekey(cap: &tentor, sess: &mutabilis acies<u8, 512>) -> u64
+    functio exsc_noise_abi_get_session_id(sess: &acies<u8, 512>, sid_out: &mutabilis acies<u8, 32>) -> u64
+    functio exsc_noise_abi_get_epoch_recv(sess: &acies<u8, 512>) -> u64
+    functio exsc_noise_abi_destroy_hs(hs: &mutabilis acies<u8, 512>) -> u64
+    functio exsc_noise_abi_destroy_sess(sess: &mutabilis acies<u8, 512>) -> u64
+}
+
+// ---- Public capability-bearing Exsecutor facade ----
+
+publica functio cape_custodiam(cap: &mutabilis tentor, fons: u64) -> u64 {
+    redde exsc_crypto_init(cap, fons);
+}
+
+publica functio solve_custodiam(cap: &mutabilis tentor) -> u64 {
+    redde exsc_crypto_revoke(cap);
+}
+
+publica functio para_congressum(cap: &tentor, hs: &mutabilis acies<u8, 512>, role: u64, local_s_priv: &acies<u8, 32>, remote_s_pub: &acies<u8, 32>) -> u64 {
+    redde exsc_noise_abi_init(cap, hs, role, local_s_priv, remote_s_pub);
+}
+
+publica functio iunge_congressum(cap: &tentor, hs: &mutabilis acies<u8, 512>, sess: &mutabilis acies<u8, 512>) -> u64 {
+    redde exsc_noise_abi_split(cap, hs, sess);
+}
+
+publica functio solve_congressum(sess: &mutabilis acies<u8, 512>) -> u64 {
+    redde exsc_noise_abi_destroy_sess(sess);
+}
+
+// ---- End-to-end Exsecutor verification suite ----
+
+publica functio applica_probas() -> u64 {
+    mutabilis cap = tentor { sigillum: 0, fons: 0 };
+    si cape_custodiam(cap, 1) ne 0 { redde 1; }
+
+    // Generate static X25519 keypairs for initiator and responder via CSPRNG
+    mutabilis si_priv: acies<u8, 32> = [0; 32];
+    mutabilis si_pub: acies<u8, 32> = [0; 32];
+    mutabilis sr_priv: acies<u8, 32> = [0; 32];
+    mutabilis sr_pub: acies<u8, 32> = [0; 32];
+
+    si exsc_crypto_random_bytes(cap, si_priv, 32) ne 0 { redde 2; }
+    si exsc_crypto_random_bytes(cap, sr_priv, 32) ne 0 { redde 3; }
+    si exsc_crypto_x25519_pubkey(cap, si_priv, si_pub) ne 0 { redde 4; }
+    si exsc_crypto_x25519_pubkey(cap, sr_priv, sr_pub) ne 0 { redde 5; }
+
+    // Initialize Noise_KK handshake states (role 0 = initiator, role 1 = responder)
+    mutabilis hs_i: acies<u8, 512> = [0; 512];
+    mutabilis hs_r: acies<u8, 512> = [0; 512];
+    si para_congressum(cap, hs_i, 0, si_priv, sr_pub) ne 0 { redde 6; }
+    si para_congressum(cap, hs_r, 1, sr_priv, si_pub) ne 0 { redde 7; }
+
+    // Message 1: -> e, es, ss
+    mutabilis p1: acies<u8, 64> = [0; 64];
+    p1[0] = 0x4b; p1[1] = 0x4b; p1[2] = 0x31; // "KK1"
+    mutabilis m1: acies<u8, 128> = [0; 128];
+    mutabilis m1_len: acies<u64, 1> = [0; 1];
+    si exsc_noise_abi_write_msg(cap, hs_i, p1, 3, m1, 128, m1_len) ne 0 { redde 8; }
+    si m1_len[0] ne 51 { redde 9; } // 32 + 3 + 16
+
+    mutabilis r1: acies<u8, 64> = [0; 64];
+    mutabilis r1_len: acies<u64, 1> = [0; 1];
+    si exsc_noise_abi_read_msg(cap, hs_r, m1, m1_len[0], r1, 64, r1_len) ne 0 { redde 10; }
+    si r1_len[0] ne 3 { redde 11; }
+    si r1[0] ne 0x4b { redde 12; }
+    si r1[1] ne 0x4b { redde 12; }
+    si r1[2] ne 0x31 { redde 12; }
+
+    // Message 2: <- e, ee, se
+    mutabilis p2: acies<u8, 64> = [0; 64];
+    p2[0] = 0x4b; p2[1] = 0x4b; p2[2] = 0x32; // "KK2"
+    mutabilis m2: acies<u8, 128> = [0; 128];
+    mutabilis m2_len: acies<u64, 1> = [0; 1];
+    si exsc_noise_abi_write_msg(cap, hs_r, p2, 3, m2, 128, m2_len) ne 0 { redde 13; }
+    si m2_len[0] ne 51 { redde 14; }
+
+    mutabilis r2: acies<u8, 64> = [0; 64];
+    mutabilis r2_len: acies<u64, 1> = [0; 1];
+    si exsc_noise_abi_read_msg(cap, hs_i, m2, m2_len[0], r2, 64, r2_len) ne 0 { redde 15; }
+    si r2_len[0] ne 3 { redde 16; }
+    si r2[0] ne 0x4b { redde 17; }
+    si r2[1] ne 0x4b { redde 17; }
+    si r2[2] ne 0x32 { redde 17; }
+
+    // Split into transport sessions; handshake states are zeroized & finalized
+    mutabilis sess_i: acies<u8, 512> = [0; 512];
+    mutabilis sess_r: acies<u8, 512> = [0; 512];
+    si iunge_congressum(cap, hs_i, sess_i) ne 0 { redde 18; }
+    si iunge_congressum(cap, hs_r, sess_r) ne 0 { redde 19; }
+
+    // Reusing finalized handshake state must fail with EXSC_NOISE_ERR_STATE (6)
+    mutabilis sess_dummy: acies<u8, 512> = [0; 512];
+    si iunge_congressum(cap, hs_i, sess_dummy) ne 6 { redde 20; }
+
+    // Session IDs derived from transcript hash must match byte-for-byte
+    mutabilis sid_i: acies<u8, 32> = [0; 32];
+    mutabilis sid_r: acies<u8, 32> = [0; 32];
+    si exsc_noise_abi_get_session_id(sess_i, sid_i) ne 0 { redde 21; }
+    si exsc_noise_abi_get_session_id(sess_r, sid_r) ne 0 { redde 22; }
+    si exsc_crypto_const_eq(cap, sid_i, sid_r, 32) ne 0 { redde 23; }
+
+    // Framed UDP transport: Initiator -> Responder
+    mutabilis pt: acies<u8, 64> = [0; 64];
+    pt[0] = 0x53; pt[1] = 0x41; pt[2] = 0x4c; pt[3] = 0x56; pt[4] = 0x45; // "SALVE"
+    mutabilis pkt: acies<u8, 128> = [0; 128];
+    mutabilis pkt_len: acies<u64, 1> = [0; 1];
+    si exsc_noise_abi_seal(cap, sess_i, pt, 5, pkt, 128, pkt_len) ne 0 { redde 24; }
+    si pkt_len[0] ne 41 { redde 25; } // 20 hdr + 5 pt + 16 tag
+
+    mutabilis out: acies<u8, 64> = [0; 64];
+    mutabilis out_len: acies<u64, 1> = [0; 1];
+    si exsc_noise_abi_open(cap, sess_r, pkt, pkt_len[0], out, 64, out_len) ne 0 { redde 26; }
+    si out_len[0] ne 5 { redde 27; }
+    si out[0] ne 0x53 { redde 28; }
+    si out[4] ne 0x45 { redde 28; }
+
+    // Exact replay MUST be rejected with EXSC_NOISE_ERR_REPLAY (8)
+    si exsc_noise_abi_open(cap, sess_r, pkt, pkt_len[0], out, 64, out_len) ne 8 { redde 29; }
+
+    // REKEY + candidate-key commit-after-authentication:
+    // Stage candidate on responder; forged epoch-1 packet must fail AND NOT commit!
+    si exsc_noise_abi_rekey_send(cap, sess_i) ne 0 { redde 30; }
+    si exsc_noise_abi_stage_recv_rekey(cap, sess_r) ne 0 { redde 31; }
+
+    mutabilis pkt_e1: acies<u8, 128> = [0; 128];
+    mutabilis pkt_e1_len: acies<u64, 1> = [0; 1];
+    si exsc_noise_abi_seal(cap, sess_i, pt, 5, pkt_e1, 128, pkt_e1_len) ne 0 { redde 32; }
+
+    // Tamper tag byte on epoch-1 packet -> must fail auth (4) and leave epoch == 0
+    pkt_e1[40] = pkt_e1[40] ^ 0x01;
+    si exsc_noise_abi_open(cap, sess_r, pkt_e1, pkt_e1_len[0], out, 64, out_len) ne 4 { redde 33; }
+    si exsc_noise_abi_get_epoch_recv(sess_r) ne 0 { redde 34; }
+
+    // Restore valid epoch-1 packet -> must authenticate AND commit epoch == 1
+    pkt_e1[40] = pkt_e1[40] ^ 0x01;
+    si exsc_noise_abi_open(cap, sess_r, pkt_e1, pkt_e1_len[0], out, 64, out_len) ne 0 { redde 35; }
+    si exsc_noise_abi_get_epoch_recv(sess_r) ne 1 { redde 36; }
+
+    // Clean teardown & zeroization
+    si exsc_noise_abi_destroy_hs(hs_i) ne 0 { redde 37; }
+    si exsc_noise_abi_destroy_hs(hs_r) ne 0 { redde 38; }
+    si solve_congressum(sess_i) ne 0 { redde 39; }
+    si solve_congressum(sess_r) ne 0 { redde 40; }
+    si solve_custodiam(cap) ne 0 { redde 41; }
+
+    redde 0;
+}
