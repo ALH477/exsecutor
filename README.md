@@ -23,6 +23,57 @@ code; it is the source of truth, and code that contradicts it is a bug in one of
 the two.
 <!-- truth:end -->
 
+## Get it
+
+There is no tagged release yet; build from a checkout. On `x86_64-linux` the
+freestanding compiler needs only `fasmg`:
+
+```sh truth:ignore
+git clone https://github.com/ALH477/exsecutor
+cd exsecutor
+nix develop        # or: direnv allow (.envrc is "use flake"); plain make works with fasmg on PATH
+make all           # -> build/exsc
+make audit         # the nine-syscall audit of that binary
+```
+
+Compile the hello world and run it:
+
+```sh truth:ignore
+build/exsc aedifica --hospes x86_64-linux \
+    examples/saluta.exsc examples/imprime.exsc examples/initium.exsc -o hello.asm
+INCLUDE=vendor/fasmg-x86 fasmg hello.asm hello && ./hello
+```
+
+Or take the compiler from the flake without a checkout: `nix build
+github:ALH477/exsecutor` gives `result/bin/exsc` on `x86_64-linux`.
+
+On an `aarch64-linux` or `riscv64-linux` host there are two routes. The native
+one is the self-hosted C11 bootstrap compiler (ADR 0028), which emits C11 only:
+
+```sh truth:ignore
+nix build github:ALH477/exsecutor#exsc-bootstrap    # packages.<system>.exsc-bootstrap, built by the host cc
+cc -std=c11 -O2 -Wall -Wextra -Werror compiler/bootstrap/exsc_bootstrap.c \
+    compiler/bootstrap/exsc_host.c -o exsc-bootstrap   # the same thing without Nix
+```
+
+The other is the freestanding x86-64 `exsc` under `qemu-user`:
+`packages.aarch64-linux.exsc` and `packages.riscv64-linux.exsc` wrap it, and
+`tools/exsc-qemu.sh` does the same outside Nix.
+
+Downstream flakes consume `.exsc` sources directly, so they need not commit
+generated C (`docs/design/nix-downstream.md`):
+
+```nix truth:ignore
+{
+  inputs.exsecutor.url = "github:ALH477/exsecutor";
+  outputs = { self, nixpkgs, exsecutor }: {
+    # lib.${system}.buildExsecutorCProgram: .exsc -> C11 -> binary, on
+    # x86_64-linux, aarch64-linux and riscv64-linux; pass pkgs =
+    # pkgs.pkgsCross.riscv64 to cross-compile the emitted C.
+  };
+}
+```
+
 ## What this is
 
 **A systems language.** Reference-counted, no borrow checker (§6); generics by
@@ -75,7 +126,11 @@ allowlist.
 <!-- truth:end -->
 The costs are recorded in §18.2 and ADR 0002: the compiler runs only
 on `x86_64-linux`, other hosts are rewrites of the architecture-specific tree,
-and the LSP is deferred.
+and the LSP is deferred. Since ADR 0028 a second compiler exists for those
+hosts: `compiler/bootstrap/`, a self-hosted Exsecutor-to-C11 compiler written
+in Exsecutor, which builds natively with a C11 compiler on `aarch64-linux` and
+`riscv64-linux`. It is hosted (it links libc) and covers a subset of the
+language; the freestanding assembly compiler and its audit are unchanged.
 
 ## The hello world
 
@@ -180,6 +235,9 @@ tools/spec-check.sh                  # spec integrity; needs no toolchain
 tools/syscall-audit.sh --self-test   # proves the audit rejects what it claims to
 nix flake check                      # the hermetic subset, in the Nix sandbox
 tools/publish-gate.sh                # the publish condition; exits 1 until met
+make bootstrap                       # C11 bootstrap: Stage 0 -> 1 -> 2 == 3 fixed point (ADR 0028)
+make bootstrap-redteam               # adversarial + ASan/UBSan audit of the bootstrapped compiler
+make test-lisp                       # Lisp frontend and dictionary checks (tools/lisp/)
 ```
 
 Outside the devShell, plain `make` works given `fasmg` on `PATH`. Direnv is
@@ -261,15 +319,15 @@ updated).
 <!-- truth:end -->
 
 ```text truth:ignore
-compiler/           the compiler: x86_64/ is the machine-specific body, shared/ is not
+compiler/           the compiler: x86_64/ is the machine-specific body, shared/ is not; bootstrap/ is the self-hosted C11 compiler (ADR 0028)
 docs/spec/          the specification -- source of truth
-docs/decisions/     ADRs 0001-0026 plus 0017-refero-expression-form, immutable once written; superseded, never edited (a status line and an Open list may be updated)
+docs/decisions/     ADRs 0001-0028 plus 0017-refero-expression-form, immutable once written; superseded, never edited (a status line and an Open list may be updated)
 docs/design/        design documents: hypotheses with a status line, built against, and amended by what building found
 docs/asm-conventions.md   the binding rules for every line of assembly here
-examples/           the hello world, its golden output, HydraModem's transmitter and receiver, and their READMEs
+examples/           the hello world and its golden output; HydraModem's transmitter and receiver; the StreamDB v3 reader; the pure judges (arca, custos, potestas); clocks, timers and vetted crypto (tempus, metronomus, cryptographia); the Noise_KK core and the UDP mesh (noise_kk/, mesh/); pictures, the logo renderer, somnium and more
 prototypes/         Python design probes -- never shipped, never on the build closure (§18)
 tests/              unit fixtures, the §14 conformance suite, the Stage 1 diagnostics corpus
-tools/              the audits, generators, and the publish gate; nothing here is on the build path except as a check
+tools/              the audits, generators, and the publish gate; nothing here is on the build path except as a check; lisp/ is the Lisp frontend and its dictionaries; bootstrap-verify.sh and bootstrap-redteam.sh check compiler/bootstrap/
 vendor/             byte-exact copies, own licences: fasmg-x86/ (third-party, BSD-3-Clause); DeMoD LLC's hydramesh-wire/, hydramodem-{tx,rx,melos,bicinium,auditus}/ (LGPL-3.0-only) and streamdb-v3/ (LGPL-2.1-or-later)
 .claude/agents/     how the work is organised: one agent per directory, scopes exclusive
 CLAUDE.md           the working invariants, binding on every change
@@ -777,6 +835,84 @@ separately, every `ambitus` binary carries `read` whether it reads or not
 binary that a per-call gate would tighten.
 
 <!-- END STATUS BLOCK -->
+
+## Current state (December 2026)
+
+The status block above is the measured snapshot of 2026-09-26 and is kept as
+written. This section lists what has landed on `main` since then, up to
+`3ffc6f6` (2026-12-26), and points at the document that records each change.
+It states no new suite totals.
+
+**Language and backend changes from porting DeMoD's orchestrator:**
+
+- `%`, `|`, `&`, `^`, `<<` and `>>` are accepted as exact aliases of
+  `residuum`, `sive`, `atque`, `aut`, `sursum` and `deorsum`
+  (`tests/programs/operator_symbols/`).
+- String literals decode escapes: `\n`, `\r`, `\t`, `\\`, `\"`, `\0` and
+  `\u{H...}` (ADR 0022).
+- `textus.octeti()` gives a byte view, with `numerus()` and byte indexing.
+- `f64` literals may carry full 17-digit precision.
+- The fasmg backend passes more than six integer (or eight float) arguments
+  on the SysV AMD64 stack.
+- A call may read a scalar `(*a).field` while also passing `a` as
+  `&mutabilis` (`EXS-E0310` relaxed).
+- `aliter si` without braces is accepted as a spelling of `sin`.
+
+**Explicit capabilities that were reserved and are now implemented:**
+
+- `horologium` — monotonic and UTC clocks, `Horologium` and
+  `HorologiumMurale` (ADR 0023).
+- `fortuna` — the OS CSPRNG (ADR 0024).
+- `rete` — native IPv4 TCP and UDP sockets (ADR 0025).
+- `Filum` — OS threads, 64-bit atomics, a futex mutex, an `eventfd` wakeup
+  and an `epoll` reactor (ADR 0027).
+
+`examples/cryptographia/` adds vetted cryptography through OpenSSL 3
+`libcrypto` behind an `externus("C")` shim: SHA-256, AES-256-GCM,
+ChaCha20-Poly1305, Ed25519 and X25519 (ADR 0026). `exsc`'s own nine-syscall
+allowlist is unchanged by all of these.
+
+**A Lisp frontend.** `tools/lisp/` translates Lisp-style `.exsl` source,
+with macros, into Latin `.exsc`, which `exsc` then compiles through either
+backend. Its dictionaries (`tools/lisp/dicts/`: `en`, `la`, `es`, `fr`) are
+strict one-to-one mappings, and the input language is always chosen
+explicitly with `--lang` or `--dict`; the OS locale is never read.
+`make test-lisp` runs its checks. See `docs/design/lisp-frontend.md`.
+
+**A C11 bootstrap compiler.** `compiler/bootstrap/` holds `exsc_self.exsc`,
+a compiler written in Exsecutor, and `exsc_bootstrap.c`, the C11 it emits for
+itself, checked to a fixed point by `make bootstrap` and attacked by
+`make bootstrap-redteam`. It lets ARM64 and RISC-V hosts compile Exsecutor to
+C11 natively (ADR 0028). `--hospes` accepts `x86_64-linux`,
+`riscv64-linux`, `aarch64-linux` and `mips64-none-o64`; every row except
+`x86_64-linux` is `--emitte c` only.
+
+**A `Noise_KK` UDP mesh.** `examples/noise_kk/` implements
+`Noise_KK_25519_ChaChaPoly_BLAKE2s` on top of `examples/cryptographia/`.
+`examples/mesh/` builds on it: a multi-peer session manager over
+numeric-only UDP addresses with `epoll` polling, an encrypted keystore, a
+control protocol carried inside encrypted transport, and persistent state in
+StreamDB v3 containers, with an optional fixed-block memory-card backend
+(BlockCard, `examples/mesh/BLOCKCARD.md`). `examples/mesh/SECURITY_AUDIT.md`
+records the adversarial audit. These are C host layers around Exsecutor
+cores emitted with `--emitte c`.
+
+**Where Exsecutor is used downstream** (checked against each repository's
+default branch on 2026-12-27):
+
+- [ALH477/DeMoD](https://github.com/ALH477/DeMoD) builds
+  `audio-stack/orchestrator-exsc`, the default `demod-orchestrator`, from its
+  `.exsc` sources through this flake's `lib.${system}.buildExsecutorCProgram`,
+  with a C11 host.
+- [ALH477/Monarchy](https://github.com/ALH477/Monarchy) packages the compiler
+  (`slackbuilds/exsecutor/`) and builds `examples/arca/`,
+  `examples/potestas/` and the `somnium` effects from this repository. Its
+  config judges, firewall judge, conf checker, handbook reader and two
+  screensavers are `.exsc` sources in that repository
+  (`docs/EXSECUTOR.md`).
+- [ALH477/kiln](https://github.com/ALH477/kiln) links the Exsecutor StreamDB
+  reader into an N64 ROM (`examples/exsec-streamdb-demo/`), as the status
+  block above describes.
 
 ## Licence
 
