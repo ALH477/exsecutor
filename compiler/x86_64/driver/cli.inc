@@ -297,6 +297,7 @@ DRV_HOSPES_NONE    = 0
 DRV_HOSPES_X86_64  = 1
 DRV_HOSPES_RISCV64 = 2
 DRV_HOSPES_MIPS64  = 3		; mensura 32 -- the only row that is not 64
+DRV_HOSPES_AARCH64 = 4		; aarch64-linux -- mensura 64, C only
 
 ; ---- option spellings ------------------------------------------------------
 drv_o_hospes db '--hospes',0
@@ -318,6 +319,7 @@ drv_v_rs     db 'rs',0
 drv_v_x86_64  db 'x86_64-linux',0
 drv_v_riscv64 db 'riscv64-linux',0
 drv_v_mips64  db 'mips64-none-o64',0
+drv_v_aarch64 db 'aarch64-linux',0
 
 ; The pseudo-path a `--env` key is lexed under. It reaches nothing but the
 ; interner and a discarded diagnostic vector; it exists because

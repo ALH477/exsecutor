@@ -76,6 +76,7 @@ BFC_HOSPES_NONE     = 0
 BFC_HOSPES_X86_64   = 1		; x86_64-linux
 BFC_HOSPES_RISCV64  = 2		; riscv64-linux
 BFC_HOSPES_MIPS64   = 3		; mips64-none-o64 -- parsed, refused in C1
+BFC_HOSPES_AARCH64  = 4		; aarch64-linux
 
 ; ---- the frame-size guard constant, emitted into every unit ---------------
 ; K2 item 2. A kernel task gets 16 KB with a guard page, and the emitter
@@ -347,10 +348,12 @@ proc __bfc_prog_hospes, ctx, hospes
 	je	.w64
 	cmp	dword [hospes], BFC_HOSPES_RISCV64
 	je	.w64
+	cmp	dword [hospes], BFC_HOSPES_AARCH64
+	je	.w64
 	cmp	dword [hospes], BFC_HOSPES_MIPS64
 	je	.w32
 	jmp	.after_msg
-  .msg db "hospes: no row. This build emits C for x86_64-linux, riscv64-linux and mips64-none-o64"
+  .msg db "hospes: no row. This build emits C for x86_64-linux, riscv64-linux, aarch64-linux and mips64-none-o64"
   .after_msg:
 	lea	rdi, [.msg]
 	mov	rsi, .after_msg - .msg

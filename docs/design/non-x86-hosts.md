@@ -33,3 +33,25 @@ EXSC_FORCE_QEMU=1 tools/test-qemu-host.sh
   tooling closure.
 - **Status:** interim step only (Refs #27). Native host backends or a
   self-hosted compiler remain open in #27.
+
+## Native C11 Bootstrap Path (ADR 0028)
+
+`compiler/bootstrap/exsc_self.exsc` is a self-hosted Exsecutor → C11 compiler
+written in Exsecutor and bootstrapped from Stage 0 (`build/exsc --emitte c`).
+Its verified fixed-point C11 output (`compiler/bootstrap/exsc_bootstrap.c`) and
+portable ISO C11 CLI host (`compiler/bootstrap/exsc_host.c`) build natively on
+`x86_64-linux`, `aarch64-linux`, and `riscv64-linux` with no `qemu-user`:
+
+```sh
+# Native build on any 64-bit Linux host (x86_64, aarch64, riscv64):
+cc -std=c11 -O2 -Wall -Wextra -Werror \
+  compiler/bootstrap/exsc_bootstrap.c compiler/bootstrap/exsc_host.c \
+  -o build/exsc-bootstrap
+
+# Or via Nix flake:
+nix build .#exsc-bootstrap
+
+# Full Stage 0 -> Stage 1 -> Stage 2 == Stage 3 + red-team verification (x86_64):
+make bootstrap
+make bootstrap-redteam
+```
