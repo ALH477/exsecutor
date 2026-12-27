@@ -36,7 +36,7 @@ Exsecutor encrypted UDP mesh stack:
 ### H1 (Medium-High): `HS_INIT` Replay Session-Eviction DoS — **FIXED**
 - **Location**: `examples/mesh/exsc_mesh_session.c` (`handle_hs_init`)
 - **Root Cause**: In `Noise_KK`, message 1 (`-> e, es, ss`) carries an empty payload and authenticates solely against static keys and the initiator's ephemeral key `e`. Previously, `handle_hs_init` authenticated any previously captured `HS_INIT` packet as fresh, installing a new session and demoting the legitimate active session into `prev_sess`. Two replays of an old `HS_INIT` evicted and destroyed the legitimate active session entirely.
-- **Fix**: Added a per-peer 8-entry constant-time (`CRYPTO_memcmp`) ring buffer of recently accepted `HS_INIT` ephemeral public keys (`seen_hs_init_e[EXSC_MESH_HS_REPLAY_CACHE][32]`) in `exsc_mesh_peer_t`. Replayed `HS_INIT` packets are rejected with `EXSC_MESH_ERR_REPLAY` before touching session state.
+- **Fix**: Added a per-peer 8-entry constant-time (`CRYPTO_memcmp`) ring buffer of recently accepted `HS_INIT` ephemeral public keys (`seen_hs_init_e`, sized by `EXSC_MESH_HS_REPLAY_CACHE` x 32 bytes) in `exsc_mesh_peer_t`. Replayed `HS_INIT` packets are rejected with `EXSC_MESH_ERR_REPLAY` before touching session state.
 - **Regression Test**: `proba_control.c:test_session_audit_hardening` (replays captured `HS_INIT` twice and verifies both return `EXSC_MESH_ERR_REPLAY` while Alice↔Bob traffic continues uninterrupted).
 
 ### H2 (Medium): Non-Transactional `handle_hs_resp` State Wedge on Pinned Endpoints — **FIXED**
