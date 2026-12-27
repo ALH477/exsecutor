@@ -1,0 +1,51 @@
+; tools/lisp/examples/structs_enums.exsl
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 DeMoD LLC.
+;
+; Demonstrates structs, sum types (enums), exhaustive match (discerne),
+; mutable borrows (&mutabilis), arrays (acies), and explicit capability rows.
+
+(struct Point
+  (x u64)
+  (y u64))
+
+(enum Shape
+  (case empty)
+  (case dot Point)
+  (case rect u64 u64))
+
+(fn area ((s Shape)) -> u64
+  (match s
+    (case empty (return 0))
+    (case (dot p) (return (+ (. p x) (. p y))))
+    (case (rect w h) (return (* w h)))))
+
+(fn bump-point ((p (mut-ref Point)) (dx u64)) -> u64
+  (set! (. (deref p) x) (+ (. (deref p) x) dx))
+  (return (. (deref p) x)))
+
+(fn announce ((w Writer) (msg str)) -> usize
+  (requires env)
+  (return (write-str w msg)))
+
+(defmain (world)
+  (let a (world-env world))
+  (let out (writer-stdout a))
+  (let-mut (pt Point) (make Point (x 10) (y 20)))
+  (let (nx u64) (bump-point pt 5))
+  (when (!= nx 15) (return 1))
+
+  (when (!= (area empty) 0) (return 2))
+  (when (!= (area (dot pt)) 35) (return 3))
+  (when (!= (area (rect 6 7)) 42) (return 4))
+
+  (let (arr (array u8 4)) [10 20 30 40])
+  (let-mut (total u64) 0)
+  (for-range i 0 4
+    (let (b u8) (index arr i))
+    (+= total (as b u64)))
+  (when (!= total 100) (return 5))
+
+  (with-cap env a
+    (let _w (announce out "structs_enums: ok\n")))
+  (return 0))

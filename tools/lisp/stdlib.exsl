@@ -1,0 +1,109 @@
+; tools/lisp/stdlib.exsl
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 DeMoD LLC.
+;
+; Standard English macro library for the Exsecutor Lisp frontend (.exsl).
+; Loaded automatically by exsl.py unless --no-stdlib is passed.
+;
+; Every capability remains explicit in signatures and values (spec §4.1):
+; no macro hides ambient I/O, allocation, clock, or filesystem authority.
+
+; --- Control flow -----------------------------------------------------------
+
+(defmacro when (cond &rest body)
+  `(if ,cond (do ,@body)))
+
+(defmacro unless (cond &rest body)
+  `(if (not ,cond) (do ,@body)))
+
+(defmacro cond (&rest clauses)
+  `(if-chain ,@clauses))
+
+(defmacro for-range (var start end &rest body)
+  `(for ,var (range ,start ,end) ,@body))
+
+; --- Mutation helpers -------------------------------------------------------
+
+(defmacro inc! (place &rest step)
+  (if (null? step)
+    `(set! ,place (+ ,place 1))
+    `(set! ,place (+ ,place ,(car step)))))
+
+(defmacro dec! (place &rest step)
+  (if (null? step)
+    `(set! ,place (- ,place 1))
+    `(set! ,place (- ,place ,(car step)))))
+
+(defmacro += (place delta)
+  `(set! ,place (+ ,place ,delta)))
+
+(defmacro -= (place delta)
+  `(set! ,place (- ,place ,delta)))
+
+(defmacro swap! (a b)
+  (let ((tmp (gensym "swap")))
+    `(splice
+       (let ,tmp ,a)
+       (set! ,a ,b)
+       (set! ,b ,tmp))))
+
+; --- Entry point & explicit capability helpers ------------------------------
+
+(defmacro defmain (params &rest body)
+  `(pub fn initium ((,(car params) World)) -> u8
+     ,@body))
+
+(defmacro world-env (world)
+  `(. ,world (ambitus)))
+
+(defmacro writer-stdout (env-cap)
+  `(. Writer (ad_exitum ,env-cap)))
+
+(defmacro reader-stdin (env-cap)
+  `(. Reader (ab_introitu ,env-cap)))
+
+(defmacro write-str (writer text)
+  `(. ,writer (scribe ,text)))
+
+(defmacro print! (writer text)
+  (let ((w (gensym "wrote")))
+    `(let ,w (. ,writer (scribe ,text)))))
+
+(defmacro write-byte! (writer byte)
+  (let ((w (gensym "wrote_b")))
+    `(let ,w (. ,writer (scribe_octeto ,byte)))))
+
+(defmacro read-byte (reader)
+  `(. ,reader (lege_octeto)))
+
+(defmacro str-bytes (s)
+  `(. ,s (octeti)))
+
+(defmacro len (v)
+  `(. ,v (numerus)))
+
+; --- Threading macros -------------------------------------------------------
+
+(define (thread-first-step acc forms)
+  (if (null? forms)
+    acc
+    (let ((f (car forms))
+          (rest (cdr forms)))
+      (if (list? f)
+        (thread-first-step (cons (car f) (cons acc (cdr f))) rest)
+        (thread-first-step (list f acc) rest)))))
+
+(defmacro thread-> (x &rest forms)
+  (thread-first-step x forms))
+
+(define (thread-last-step acc forms)
+  (if (null? forms)
+    acc
+    (let ((f (car forms))
+          (rest (cdr forms)))
+      (if (list? f)
+        (thread-last-step (append f (list acc)) rest)
+        (thread-last-step (list f acc) rest)))))
+
+(defmacro thread->> (x &rest forms)
+  (thread-last-step x forms))

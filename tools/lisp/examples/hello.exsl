@@ -1,0 +1,14 @@
+; tools/lisp/examples/hello.exsl
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Copyright (C) 2026 DeMoD LLC.
+;
+; Minimal English Lisp program with explicit capability flow.
+
+(defmain (world)
+  (let out (writer-stdout (world-env world)))
+  (print! out "Hello from Exsecutor Lisp!\n")
+  (let (msg str) "a\u{e9}\u{2603}")
+  (let (view bytes) (str-bytes msg))
+  (when (!= (len view) 6)
+    (return 1))
+  (return 0))
