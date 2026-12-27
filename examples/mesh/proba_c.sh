@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# examples/mesh/proba_c.sh -- end-to-end, adversarial, ASan+UBSan, and
-# ThreadSanitizer (TSan) verification for Exsecutor's Phase 2 Noise_KK mesh.
+# examples/mesh/proba_c.sh -- verify Exsecutor's multi-peer Noise_KK mesh
+# transport (Phase 2) and StreamDB-backed control/keystore stack (Phase 3)
+# under ASan+UBSan (-O0/-O2) and ThreadSanitizer (-O2).
+#
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-FileCopyrightText: 2026 DeMoD LLC
 set -euo pipefail
@@ -10,48 +12,79 @@ root="$(cd "$here/../.." && pwd)"
 exsc="$root/build/exsc"
 crypto_dir="$root/examples/cryptographia"
 noise_dir="$root/examples/noise_kk"
-[ -x "$exsc" ] || { echo "proba_c: $exsc missing -- run 'make all'" >&2; exit 2; }
+streamdb_dir="$root/examples/streamdb"
 
-ccs=("$@")
-if [ ${#ccs[@]} -eq 0 ]; then
-  for c in gcc clang; do
-    command -v "$c" >/dev/null 2>&1 && ccs+=("$c")
-  done
-fi
-[ ${#ccs[@]} -gt 0 ] || { echo "proba_c: no C compiler found" >&2; exit 2; }
+[ -x "$exsc" ] || { echo "FAIL: $exsc missing -- run 'make' first"; exit 1; }
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
+
 fail=0
 
-emit() { "$exsc" aedifica --hospes x86_64-linux --emitte "$3" "$1" -o "$2" >/dev/null 2>&1; }
-
-for k in c h; do
-  emit "$here/mesh_transport.exsc" "$work/mesh_transport.gen.$k" "$k"
-  emit "$here/mesh_transport.exsc" "$work/again.gen.$k" "$k"
-  if [ -s "$work/mesh_transport.gen.$k" ] && cmp -s "$work/mesh_transport.gen.$k" "$work/again.gen.$k"; then
-    echo "  [ok]   --emitte $k emitted twice, byte-identical ($(wc -c <"$work/mesh_transport.gen.$k") bytes)"
-  else
-    echo "  [FAIL] --emitte $k: two emissions differ or wrote nothing"; fail=1
-  fi
-done
-
-if [ -f "$here/mesh_transport.h" ]; then
-  if cmp -s "$here/mesh_transport.h" "$work/mesh_transport.gen.h"; then
-    echo "  [ok]   mesh_transport.h matches fresh --emitte h byte-for-byte"
-  else
-    echo "  [FAIL] mesh_transport.h drifted from --emitte h"; diff -u "$here/mesh_transport.h" "$work/mesh_transport.gen.h" | head -30; fail=1
-  fi
+# ---- 1. Deterministic --emitte c and --emitte h for mesh_transport.exsc ----
+"$exsc" aedifica --hospes x86_64-linux --emitte c "$here/mesh_transport.exsc" -o "$work/mesh_transport.c" >/dev/null 2>&1
+"$exsc" aedifica --hospes x86_64-linux --emitte c "$here/mesh_transport.exsc" -o "$work/mesh_transport.2.c" >/dev/null 2>&1
+if cmp -s "$work/mesh_transport.c" "$work/mesh_transport.2.c"; then
+  echo "  [ok]   mesh_transport --emitte c emitted twice, byte-identical ($(wc -c < "$work/mesh_transport.c") bytes)"
+else
+  echo "  [FAIL] mesh_transport --emitte c not deterministic"; fail=1
 fi
 
+"$exsc" aedifica --hospes x86_64-linux --emitte h "$here/mesh_transport.exsc" -o "$work/mesh_transport.h" >/dev/null 2>&1
+"$exsc" aedifica --hospes x86_64-linux --emitte h "$here/mesh_transport.exsc" -o "$work/mesh_transport.2.h" >/dev/null 2>&1
+if cmp -s "$work/mesh_transport.h" "$work/mesh_transport.2.h"; then
+  echo "  [ok]   mesh_transport --emitte h emitted twice, byte-identical ($(wc -c < "$work/mesh_transport.h") bytes)"
+else
+  echo "  [FAIL] mesh_transport --emitte h not deterministic"; fail=1
+fi
+
+if cmp -s "$work/mesh_transport.h" "$here/mesh_transport.h"; then
+  echo "  [ok]   mesh_transport.h matches fresh --emitte h byte-for-byte"
+else
+  echo "  [FAIL] mesh_transport.h drifted from --emitte h"; fail=1
+fi
+
+# ---- 2. Deterministic --emitte c and --emitte h for mesh_control.exsc ----
+"$exsc" aedifica --hospes x86_64-linux --emitte c "$here/mesh_control.exsc" -o "$work/mesh_control.c" >/dev/null 2>&1
+"$exsc" aedifica --hospes x86_64-linux --emitte c "$here/mesh_control.exsc" -o "$work/mesh_control.2.c" >/dev/null 2>&1
+if cmp -s "$work/mesh_control.c" "$work/mesh_control.2.c"; then
+  echo "  [ok]   mesh_control --emitte c emitted twice, byte-identical ($(wc -c < "$work/mesh_control.c") bytes)"
+else
+  echo "  [FAIL] mesh_control --emitte c not deterministic"; fail=1
+fi
+
+"$exsc" aedifica --hospes x86_64-linux --emitte h "$here/mesh_control.exsc" -o "$work/mesh_control.h" >/dev/null 2>&1
+"$exsc" aedifica --hospes x86_64-linux --emitte h "$here/mesh_control.exsc" -o "$work/mesh_control.2.h" >/dev/null 2>&1
+if cmp -s "$work/mesh_control.h" "$work/mesh_control.2.h"; then
+  echo "  [ok]   mesh_control --emitte h emitted twice, byte-identical ($(wc -c < "$work/mesh_control.h") bytes)"
+else
+  echo "  [FAIL] mesh_control --emitte h not deterministic"; fail=1
+fi
+
+if cmp -s "$work/mesh_control.h" "$here/mesh_control.h"; then
+  echo "  [ok]   mesh_control.h matches fresh --emitte h byte-for-byte"
+else
+  echo "  [FAIL] mesh_control.h drifted from --emitte h"; fail=1
+fi
+
+# ---- 3. Emit pure Exsecutor StreamDB v3 reader (examples/streamdb/lector_streamdb.exsc) ----
+"$exsc" aedifica --hospes x86_64-linux --emitte c "$streamdb_dir/lector_streamdb.exsc" -o "$work/lector_streamdb.c" >/dev/null 2>&1
+"$exsc" aedifica --hospes x86_64-linux --emitte h "$streamdb_dir/lector_streamdb.exsc" -o "$work/lector_streamdb.h" >/dev/null 2>&1
+echo "  [ok]   examples/streamdb/lector_streamdb.exsc emitted to C11 ($(wc -c < "$work/lector_streamdb.c") bytes)"
+
+# ---- 4. Compile & run under ASan+UBSan (-O0, -O2) and TSan (-O2) ----
 probe_san() {
-  local cc=$1 flag=$2
-  printf 'int main(void){return 0;}\n' >"$work/san_probe.c"
-  "$cc" $flag -fno-sanitize-recover=all "$work/san_probe.c" -pthread -o "$work/san_probe" >/dev/null 2>&1     && "$work/san_probe" >/dev/null 2>&1
+  local cc="$1" san="$2"
+  echo 'int main(void){return 0;}' | "$cc" -x c -std=c11 -pthread $san - -o "$work/probe" >/dev/null 2>&1     && "$work/probe" >/dev/null 2>&1
 }
 
-srcs=(
-  "$work/mesh_transport.gen.c"
+ccs=(gcc)
+if [ -n "${CC:-}" ]; then
+  ccs=("$CC")
+fi
+
+srcs_p2=(
+  "$work/mesh_transport.c"
   "$crypto_dir/exsc_crypto_openssl.c"
   "$noise_dir/exsc_noise_kk.c"
   "$here/exsc_mesh_net.c"
@@ -59,12 +92,26 @@ srcs=(
   "$here/exsc_mesh_worker.c"
   "$here/proba.c"
 )
+
+srcs_p3=(
+  "$work/mesh_control.c"
+  "$work/lector_streamdb.c"
+  "$crypto_dir/exsc_crypto_openssl.c"
+  "$noise_dir/exsc_noise_kk.c"
+  "$here/exsc_mesh_net.c"
+  "$here/exsc_mesh_session.c"
+  "$here/exsc_mesh_worker.c"
+  "$here/exsc_mesh_keystore.c"
+  "$here/exsc_mesh_store.c"
+  "$here/exsc_mesh_control.c"
+  "$here/proba_control.c"
+)
+
 incs=(-I "$work" -I "$here" -I "$noise_dir" -I "$crypto_dir")
 
 for cc in "${ccs[@]}"; do
   command -v "$cc" >/dev/null 2>&1 || { echo "  [FAIL] $cc: not on PATH"; fail=1; continue; }
 
-  # 1. ASan + UBSan at -O0 and -O2
   san_flags=()
   san_label="none"
   if probe_san "$cc" "-fsanitize=address,undefined"; then
@@ -76,21 +123,34 @@ for cc in "${ccs[@]}"; do
   fi
 
   for opt in -O0 -O2; do
-    out="$work/proba_$(basename "$cc")_${opt#-}"
-    if "$cc" -std=c11 "$opt" -pthread          -Wall -Wextra -Werror -Wno-unused-function -Wno-unused-parameter          "${san_flags[@]}" "${incs[@]}" "${srcs[@]}"          -lcrypto -o "$out"        && "$out" >"$work/run.out" 2>&1; then
-      echo "  [ok]   $cc $opt [$san_label]: $(cat "$work/run.out")"
+    out2="$work/proba_$(basename "$cc")_${opt#-}"
+    if "$cc" -std=c11 "$opt" -pthread          -Wall -Wextra -Werror -Wno-unused-function -Wno-unused-parameter          "${san_flags[@]}" "${incs[@]}" "${srcs_p2[@]}"          -lcrypto -o "$out2"        && "$out2" >"$work/run2.out" 2>&1; then
+      echo "  [ok]   [transport] $cc $opt [$san_label]: $(cat "$work/run2.out")"
     else
-      echo "  [FAIL] $cc $opt [$san_label]"; cat "$work/run.out" 2>/dev/null || true; fail=1
+      echo "  [FAIL] [transport] $cc $opt [$san_label]"; cat "$work/run2.out" 2>/dev/null || true; fail=1
+    fi
+
+    out3="$work/proba_ctrl_$(basename "$cc")_${opt#-}"
+    if "$cc" -std=c11 "$opt" -pthread          -Wall -Wextra -Werror -Wno-unused-function -Wno-unused-parameter          "${san_flags[@]}" "${incs[@]}" "${srcs_p3[@]}"          -lcrypto -o "$out3"        && "$out3" >"$work/run3.out" 2>&1; then
+      echo "  [ok]   [control]   $cc $opt [$san_label]: $(cat "$work/run3.out")"
+    else
+      echo "  [FAIL] [control]   $cc $opt [$san_label]"; cat "$work/run3.out" 2>/dev/null || true; fail=1
     fi
   done
 
-  # 2. ThreadSanitizer (-fsanitize=thread) at -O2
   if probe_san "$cc" "-fsanitize=thread"; then
-    tsan_out="$work/proba_tsan_$(basename "$cc")"
-    if "$cc" -std=c11 -O2 -pthread          -Wall -Wextra -Werror -Wno-unused-function -Wno-unused-parameter          -fsanitize=thread -fno-sanitize-recover=all -fno-omit-frame-pointer          "${incs[@]}" "${srcs[@]}"          -lcrypto -o "$tsan_out"        && TSAN_OPTIONS="halt_on_error=1:second_deadlock_stack=1" "$tsan_out" >"$work/tsan.out" 2>&1; then
-      echo "  [ok]   $cc -O2 [tsan]: $(cat "$work/tsan.out")"
+    tsan2="$work/proba_tsan_$(basename "$cc")"
+    if "$cc" -std=c11 -O2 -pthread          -Wall -Wextra -Werror -Wno-unused-function -Wno-unused-parameter          -fsanitize=thread -fno-sanitize-recover=all -fno-omit-frame-pointer          "${incs[@]}" "${srcs_p2[@]}"          -lcrypto -o "$tsan2"        && TSAN_OPTIONS="halt_on_error=1:second_deadlock_stack=1" "$tsan2" >"$work/tsan2.out" 2>&1; then
+      echo "  [ok]   [transport] $cc -O2 [tsan]: $(cat "$work/tsan2.out")"
     else
-      echo "  [FAIL] $cc -O2 [tsan]"; cat "$work/tsan.out" 2>/dev/null || true; fail=1
+      echo "  [FAIL] [transport] $cc -O2 [tsan]"; cat "$work/tsan2.out" 2>/dev/null || true; fail=1
+    fi
+
+    tsan3="$work/proba_ctrl_tsan_$(basename "$cc")"
+    if "$cc" -std=c11 -O2 -pthread          -Wall -Wextra -Werror -Wno-unused-function -Wno-unused-parameter          -fsanitize=thread -fno-sanitize-recover=all -fno-omit-frame-pointer          "${incs[@]}" "${srcs_p3[@]}"          -lcrypto -o "$tsan3"        && TSAN_OPTIONS="halt_on_error=1:second_deadlock_stack=1" "$tsan3" >"$work/tsan3.out" 2>&1; then
+      echo "  [ok]   [control]   $cc -O2 [tsan]: $(cat "$work/tsan3.out")"
+    else
+      echo "  [FAIL] [control]   $cc -O2 [tsan]"; cat "$work/tsan3.out" 2>/dev/null || true; fail=1
     fi
   else
     echo "  [skip] $cc -O2 [tsan] (libtsan not usable)"

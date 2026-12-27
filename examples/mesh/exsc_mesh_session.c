@@ -425,6 +425,65 @@ uint64_t exsc_session_mgr_revoke_peer(
     return EXSC_MESH_OK;
 }
 
+uint64_t exsc_session_mgr_add_revoked_peer(
+    exsc_session_mgr_t *mgr,
+    const uint8_t peer_pub32[32])
+{
+    int32_t existing;
+    uint32_t i;
+
+    if (mgr == NULL || peer_pub32 == NULL) {
+        return EXSC_MESH_ERR_ARG;
+    }
+    if (mgr->magic != EXSC_MESH_MGR_MAGIC) {
+        return EXSC_MESH_ERR_STATE;
+    }
+    if (CRYPTO_memcmp(mgr->local_s_pub, peer_pub32, 32) == 0) {
+        return EXSC_MESH_ERR_ARG;
+    }
+    existing = exsc_session_mgr_find_by_pubkey(mgr, peer_pub32);
+    if (existing >= 0) {
+        return exsc_session_mgr_revoke_peer(mgr, peer_pub32);
+    }
+    for (i = 0; i < EXSC_MESH_MAX_PEERS; i++) {
+        if (!mgr->peers[i].in_use) {
+            exsc_mesh_peer_t *p = &mgr->peers[i];
+            memset(p, 0, sizeof(*p));
+            p->in_use = 1;
+            p->state = EXSC_PEER_REVOKED;
+            memcpy(p->static_pub, peer_pub32, 32);
+            mgr->peer_count += 1;
+            return EXSC_MESH_OK;
+        }
+    }
+    return EXSC_MESH_ERR_FULL;
+}
+
+static int hs_init_e_seen(const exsc_mesh_peer_t *peer, const uint8_t e_pub32[32])
+{
+    uint32_t i;
+    uint32_t n = peer->seen_hs_init_count;
+    if (n > EXSC_MESH_HS_REPLAY_CACHE) {
+        n = EXSC_MESH_HS_REPLAY_CACHE;
+    }
+    for (i = 0; i < n; i++) {
+        if (CRYPTO_memcmp(peer->seen_hs_init_e[i], e_pub32, 32) == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static void hs_init_e_record(exsc_mesh_peer_t *peer, const uint8_t e_pub32[32])
+{
+    uint32_t slot = peer->seen_hs_init_cursor % EXSC_MESH_HS_REPLAY_CACHE;
+    memcpy(peer->seen_hs_init_e[slot], e_pub32, 32);
+    peer->seen_hs_init_cursor = (slot + 1U) % EXSC_MESH_HS_REPLAY_CACHE;
+    if (peer->seen_hs_init_count < EXSC_MESH_HS_REPLAY_CACHE) {
+        peer->seen_hs_init_count += 1U;
+    }
+}
+
 static uint64_t build_hs_init_for_peer(
     exsc_session_mgr_t *mgr,
     uint32_t peer_idx,
@@ -639,7 +698,7 @@ static uint64_t handle_hs_init(
     uint64_t resp_len = 0;
     uint64_t rc;
 
-    if (pkt_len <= EXSC_MESH_HS_HDR_LEN) {
+    if (pkt_len < EXSC_MESH_HS_HDR_LEN + 32U) {
         mgr->malformed_drops += 1;
         return EXSC_MESH_ERR_AUTH;
     }
@@ -663,6 +722,13 @@ static uint64_t handle_hs_init(
             *peer_idx_out = (uint32_t)idx;
         }
         return EXSC_MESH_OK;
+    }
+
+    /* H1 hardening: reject replayed HS_INIT ephemeral pubkeys before touching
+     * any session state (blocks HS_INIT replay session-eviction DoS). */
+    if (hs_init_e_seen(peer, pkt + EXSC_MESH_HS_HDR_LEN)) {
+        peer->replay_drop_count += 1;
+        return EXSC_MESH_ERR_REPLAY;
     }
 
     /* Authenticate on a transactional temporary handshake state first so
@@ -728,6 +794,7 @@ static uint64_t handle_hs_init(
         peer->hs_active = 0;
     }
 
+    hs_init_e_record(peer, pkt + EXSC_MESH_HS_HDR_LEN);
     install_new_session(mgr, (uint32_t)idx, &new_sess, now_ns);
     OPENSSL_cleanse(&new_sess, sizeof(new_sess));
     peer->last_rx_ns = now_ns;
@@ -779,25 +846,33 @@ static uint64_t handle_hs_resp(
         return EXSC_MESH_ERR_STATE;
     }
 
-    rc = exsc_noise_kk_read_message(
-        mgr->crypto_cap, &peer->hs,
-        pkt + EXSC_MESH_HS_HDR_LEN, pkt_len - EXSC_MESH_HS_HDR_LEN,
-        dummy_pt, sizeof(dummy_pt), &dummy_len);
-    OPENSSL_cleanse(dummy_pt, sizeof(dummy_pt));
-    if (rc != EXSC_NOISE_OK) {
-        peer->auth_fail_count += 1;
-        return EXSC_MESH_ERR_AUTH;
-    }
+    /* H2 hardening: operate on a transactional copy of peer->hs so a pinned-
+     * endpoint rejection after authentication never leaves peer->hs wedged. */
+    {
+        exsc_noise_hs_t tmp_hs = peer->hs;
+        rc = exsc_noise_kk_read_message(
+            mgr->crypto_cap, &tmp_hs,
+            pkt + EXSC_MESH_HS_HDR_LEN, pkt_len - EXSC_MESH_HS_HDR_LEN,
+            dummy_pt, sizeof(dummy_pt), &dummy_len);
+        OPENSSL_cleanse(dummy_pt, sizeof(dummy_pt));
+        if (rc != EXSC_NOISE_OK) {
+            exsc_noise_hs_destroy(&tmp_hs);
+            peer->auth_fail_count += 1;
+            return EXSC_MESH_ERR_AUTH;
+        }
 
-    rc = maybe_roam_endpoint(peer, src_ep);
-    if (rc != EXSC_MESH_OK) {
-        return rc;
-    }
+        rc = maybe_roam_endpoint(peer, src_ep);
+        if (rc != EXSC_MESH_OK) {
+            exsc_noise_hs_destroy(&tmp_hs);
+            return rc;
+        }
 
-    memset(&new_sess, 0, sizeof(new_sess));
-    rc = exsc_noise_kk_split(mgr->crypto_cap, &peer->hs, &new_sess);
-    exsc_noise_hs_destroy(&peer->hs);
-    peer->hs_active = 0;
+        memset(&new_sess, 0, sizeof(new_sess));
+        rc = exsc_noise_kk_split(mgr->crypto_cap, &tmp_hs, &new_sess);
+        exsc_noise_hs_destroy(&tmp_hs);
+        exsc_noise_hs_destroy(&peer->hs);
+        peer->hs_active = 0;
+    }
     if (rc != EXSC_NOISE_OK) {
         exsc_noise_session_destroy(&new_sess);
         return EXSC_MESH_ERR_CRYPTO;
@@ -860,6 +935,14 @@ static uint64_t handle_transport(
     if (sess == NULL) {
         mgr->unknown_sid_drops += 1;
         return EXSC_MESH_ERR_NOT_FOUND;
+    }
+
+    /* H3 hardening: if peer's endpoint is pinned, reject non-pinned source
+     * addresses before advancing the replay window or staging candidate keys.
+     * Unpinned endpoint roaming still occurs strictly AFTER AEAD auth. */
+    if (peer->allowed_endpoint_pinned && src_ep != NULL && src_ep->family != 0 &&
+        !exsc_endpoint_equal(&peer->allowed_endpoint, src_ep)) {
+        return EXSC_MESH_ERR_ENDPOINT_PINNED;
     }
 
     /* Candidate-key staging for next epoch (committed ONLY after AEAD auth). */
