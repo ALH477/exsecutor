@@ -202,6 +202,10 @@ CHK_TY_PRE_DORMI_NS	= EXS_IFACE_D_DORMI_NS + 1
 CHK_TY_PRE_HOROLOGIUM_MURALE = EXS_IFACE_D_HOROLOGIUM_MURALE + 1
 CHK_TY_PRE_MURALE	= EXS_IFACE_D_MURALE + 1
 CHK_TY_PRE_EPOCHA_NS	= EXS_IFACE_D_EPOCHA_NS + 1
+CHK_TY_PRE_FORTUNA	= EXS_IFACE_D_MUNDUS_FORTUNA + 1
+CHK_TY_PRE_IMPLE_OCTS	= EXS_IFACE_D_IMPLE_OCTETOS + 1
+CHK_TY_PRE_ALEA_U64	= EXS_IFACE_D_ALEA_U64 + 1
+CHK_TY_PRE_ALEA_U32	= EXS_IFACE_D_ALEA_U32 + 1
 CHK_TY_PRE_COUNT	= EXS_IFACE_DECL_COUNT
 
 ; ---- the §5.1 TEXT-VIEW rows, which `prelude/interface.inc` DOES NOT HAVE ----
@@ -389,6 +393,10 @@ chk_ty_pre_names:
 	db 16,'HorologiumMurale'
 	db 6,'murale'
 	db 9,'epocha_ns'
+	db 7,'fortuna'
+	db 13,'imple_octetos'
+	db 8,'alea_u64'
+	db 8,'alea_u32'
 	db 13,'plica_unicode'
 	db 13,'plica_sermone'
 	db 6,'octeti'
@@ -401,8 +409,12 @@ assert CHK_TY_PRE_INSCRIBE_OCT = 22
 assert CHK_TY_PRE_SCRIBE_OCTS = 23
 assert CHK_TY_PRE_LEGE_OCTS = 24
 assert CHK_TY_PRE_EPOCHA_NS = 32
-assert CHK_TY_PRE_COUNT = 32
-assert CHK_TY_PRE_NUMERUS = 36
+assert CHK_TY_PRE_FORTUNA = 33
+assert CHK_TY_PRE_IMPLE_OCTS = 34
+assert CHK_TY_PRE_ALEA_U64 = 35
+assert CHK_TY_PRE_ALEA_U32 = 36
+assert CHK_TY_PRE_COUNT = 36
+assert CHK_TY_PRE_NUMERUS = 40
 
 ; `arborea` and `ordinata` -- spec §5.4's two reduction shapes, §8.6's
 ; `['forma' IDENT [INT]]`. Not keywords (lexer/keywords.inc does not know
@@ -1131,6 +1143,14 @@ proc chk_ty_prelude_type, chkt_wp, chkt_kp
 	je	.fn_murale
 	cmp	r12, CHK_TY_PRE_EPOCHA_NS
 	je	.fn_epocha_ns
+	cmp	r12, CHK_TY_PRE_FORTUNA
+	je	.fn_fortuna
+	cmp	r12, CHK_TY_PRE_IMPLE_OCTS
+	je	.fn_imple_octs
+	cmp	r12, CHK_TY_PRE_ALEA_U64
+	je	.fn_alea_u64
+	cmp	r12, CHK_TY_PRE_ALEA_U32
+	je	.fn_alea_u32
 	cmp	r12, CHK_TY_PRE_PLICA_UNI
 	je	.fn_plica_uni
 	cmp	r12, CHK_TY_PRE_PLICA_SERM
@@ -1890,6 +1910,114 @@ proc chk_ty_prelude_type, chkt_wp, chkt_kp
   ; `lege_octeto(l: Lector)`), a borrow parameter would be BOUND by
   ; `__chk_ty_borrowparam` instead of compared, and ADR 0016 admits
   ; `&mutabilis` on aggregates only -- `textus` is a two-word value (§5.1).
+
+  .fn_fortuna:
+	; functio fortuna(m: Mundus) -> fortuna (ADR 0023)
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, rbx
+	mov	rsi, AST_CAP_MUNDUS
+	call	__chk_ty_atom
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, rbx
+	mov	rsi, AST_CAP_FORTUNA
+	call	__chk_ty_atom
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	[chkt_ep], rax
+	mov	rdi, rbx
+	mov	rsi, [chkt_ep]
+	mov	rdx, 1
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_imple_octs:
+	; functio imple_octetos(f: fortuna, b: &mutabilis acies<u8, 0>,
+	;     n: mensura) -> eventus<mensura, erratum>
+	mov	rdi, rbx
+	call	__chk_ty_mensura
+	mov	rdi, rbx
+	mov	rsi, rax
+	call	__chk_ty_pre_eventus
+	mov	[chkt_rp], rax
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, rbx
+	mov	rsi, AST_CAP_FORTUNA
+	call	__chk_ty_atom
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, rbx
+	mov	rsi, 1				; mut = 1
+	call	__chk_ty_bulkbuf
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, rbx
+	call	__chk_ty_mensura
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_rp]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	[chkt_ep], rax
+	mov	rdi, rbx
+	mov	rsi, [chkt_ep]
+	mov	rdx, 3
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_alea_u64:
+	; functio alea_u64(f: fortuna) -> u64
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, AST_SIGN_U
+	mov	rdx, 64
+	mov	rcx, AST_ORD_NATIVUS
+	call	ast_type_int
+	jmp	.alea_ret
+  .fn_alea_u32:
+	; functio alea_u32(f: fortuna) -> u32
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, AST_SIGN_U
+	mov	rdx, 32
+	mov	rcx, AST_ORD_NATIVUS
+	call	ast_type_int
+  .alea_ret:
+	mov	[chkt_rp], rax
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, rbx
+	mov	rsi, AST_CAP_FORTUNA
+	call	__chk_ty_atom
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_rp]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	[chkt_ep], rax
+	mov	rdi, rbx
+	mov	rsi, [chkt_ep]
+	mov	rdx, 1
+	call	__chk_ty_fn_empty
+	return
 
   .fn_plica_uni:
 	; functio plica_unicode(t: textus) -> textus

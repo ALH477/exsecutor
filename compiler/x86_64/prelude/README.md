@@ -202,7 +202,8 @@ audit a property of the artifact.
 | `ambitus` | `write(1)`, `read(0)` | `exsrt_scriptor_scribe`, `exsrt_scriptor_scribe_octeto`; `exsrt_lector_lege_octeto` is the `read` — the row's other half, tabulated since the blob was written and `[UNIMPLEMENTED]` until it landed |
 | `alloc` | `mmap(9)`, `munmap(11)` | `exsrt_alloc_novum`, `exsrt_alloc_dimitte` |
 | `horologium` | `clock_gettime(228)`, `nanosleep(35)` | `exsrt_horologium_nunc_ns`, `exsrt_horologium_epocha_ns`, `exsrt_horologium_dormi_ns` (`horologium.asm`, ADR 0023) |
-| `archivum` `fortuna` `rete` `Filum` `machina` `sermo` `Crudum` | `[OPEN]` | none |
+| `fortuna` | `getrandom(318)` | `fortuna.asm`: `exsrt_mundus_fortuna`, `exsrt_fortuna_imple_octetos`, `exsrt_fortuna_alea_u64`, `exsrt_fortuna_alea_u32` (ADR 0024) |
+| `archivum` `rete` `Filum` `machina` `sermo` `Crudum` | `[OPEN]` | none |
 
 Measured, not asserted — `tools/syscall-audit.sh` on each fixture binary:
 
@@ -358,3 +359,4 @@ support the compiler emits into a compiled program — and their headers travel
 verbatim into every `OUT`. Whether they should carry the Form 2 designation
 line is the owner of `LICENSE.EXCEPTION`'s decision, requested in the prelude
 agent's report and deliberately not made here.
+

@@ -361,7 +361,7 @@ POTESTATES_TABLE = {
     'archivum':   {437: 'openat2', 3: 'close', 5: 'fstat', 8: 'lseek',
                    0: 'read', 1: 'write'},
     'rete':       {},   # special-cased in classify_potestates -- see below
-    'fortuna':    {},
+    'fortuna':    {318: 'getrandom'},
     'ambitus':    {0: 'read', 1: 'write'},  # read: exsrt_lector_lege_octeto
     'Filum':      {},
     'machina':    {},
@@ -373,11 +373,7 @@ POTESTATES_TABLE = {
 # per this flag's brief, rather than silently picking one.
 # archivum's entry was deleted when ADR 0017 was implemented: runtime.md,
 # the README and this table now carry the same row.
-POTESTATES_DISAGREEMENT = {
-    'fortuna':    "runtime.md tabulates getrandom(318) [OPEN] for "
-                  "fortuna; the README lists no routine ('none') -- "
-                  "using the README (admits nothing)",
-}
+POTESTATES_DISAGREEMENT = {}
 
 # ---------------------------------------------------------------------------
 # openat2 SITE RULES (--potestates mode, archivum named). ADR 0017 decision

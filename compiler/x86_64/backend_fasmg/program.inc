@@ -187,6 +187,12 @@ __bfa_horologium_text:
 	file	'../prelude/horologium.asm'
 __bfa_horologium_text_end:
 
+; ---- ADR 0024's blob: fortuna.asm, carried only when BFA_POTESTAS_FORTUNA ---
+	jmp	__bfa_fortuna_text_end
+__bfa_fortuna_text:
+	file	'../prelude/fortuna.asm'
+__bfa_fortuna_text_end:
+
 ; __bfa_prog_hexnib(ctx, nib) -- one UPPERCASE hex digit. print.inc's own
 ; nibble printer emits lowercase for the IR's `data $N HEXBYTES` text; the
 ; emitted `db 0x41` lines use uppercase, matching every hand-written
@@ -519,6 +525,15 @@ proc bfa_emit_program, module, arena, potestates, mxcsr
 	mov	rdx, __bfa_horologium_text_end - __bfa_horologium_text
 	call	__bfa_out_bytes
   .no_horologium_text:
+
+	; fortuna.asm, when the atom is in the program (ADR 0024)
+	test	qword [potestates], BFA_POTESTAS_FORTUNA
+	jz	.no_fortuna_text
+	mov	rdi, [ctx]
+	lea	rsi, [__bfa_fortuna_text]
+	mov	rdx, __bfa_fortuna_text_end - __bfa_fortuna_text
+	call	__bfa_out_bytes
+  .no_fortuna_text:
 
 	mov	rdi, [module]
 	mov	rsi, [arena]

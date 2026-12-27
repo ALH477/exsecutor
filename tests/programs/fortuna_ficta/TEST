@@ -1,0 +1,2 @@
+# ADR 0023: forging fortuna via sub with another capability fails (EXS-E0303).
+TEST: exsc-exit=1

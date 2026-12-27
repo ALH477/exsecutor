@@ -76,6 +76,7 @@ EXS_IFACE_CAP_MUNDUS	= 1
 EXS_IFACE_CAP_ALLOC	= 2
 EXS_IFACE_CAP_HOROLOGIUM = 4
 EXS_IFACE_CAP_ARCHIVUM	= 5
+EXS_IFACE_CAP_FORTUNA	= 7
 EXS_IFACE_CAP_AMBITUS	= 8
 EXS_IFACE_CAP_NONE	= 0
 
@@ -89,6 +90,7 @@ EXS_IFACE_T_U8		= 2
 EXS_IFACE_T_U64		= 3		; `mensura` on x86_64-linux (runtime.md 2.3)
 EXS_IFACE_T_I32		= 4
 EXS_IFACE_T_U16		= 5		; `lege_octeto`'s result: a byte, or 256
+EXS_IFACE_T_U32		= 6		; `alea_u32`'s result: 32-bit unsigned CSPRNG draw
 
 ; ---- declaration flags ------------------------------------------------------
 EXS_IFACE_F_PUBLICA	= 0x01		; every prelude name is public
@@ -333,6 +335,7 @@ if defined AST_D_FN
 	assert EXS_IFACE_CAP_AMBITUS = AST_CAP_AMBITUS
 	assert EXS_IFACE_CAP_HOROLOGIUM = AST_CAP_HOROLOGIUM
 	assert EXS_IFACE_CAP_ARCHIVUM = AST_CAP_ARCHIVUM
+	assert EXS_IFACE_CAP_FORTUNA = AST_CAP_FORTUNA
 end if
 
 ; =============================================================================
@@ -410,7 +413,13 @@ EXS_IFACE_D_DORMI_NS		= 28
 EXS_IFACE_D_HOROLOGIUM_MURALE	= 29
 EXS_IFACE_D_MURALE		= 30
 EXS_IFACE_D_EPOCHA_NS		= 31
-EXS_IFACE_DECL_COUNT		= 32
+; ADR 0024: explicit CSPRNG capability (`fortuna`, spec §4.6). APPENDED for
+; insertion-order stability.
+EXS_IFACE_D_MUNDUS_FORTUNA	= 32
+EXS_IFACE_D_IMPLE_OCTETOS	= 33
+EXS_IFACE_D_ALEA_U64		= 34
+EXS_IFACE_D_ALEA_U32		= 35
+EXS_IFACE_DECL_COUNT		= 36
 
 if defined EXS_IFACE_EMIT_DECLS
 
@@ -588,6 +597,31 @@ exsrt_iface_nomina:
   .sym_epocha_ns		= $ - exsrt_iface_nomina
 	db 'exsrt_horologium_epocha_ns'
   .sym_epocha_ns_len		= $ - exsrt_iface_nomina - .sym_epocha_ns
+  ; ADR 0023: fortuna CSPRNG
+  .fortuna		= $ - exsrt_iface_nomina
+	db 'fortuna'
+  .fortuna_len		= $ - exsrt_iface_nomina - .fortuna
+  .imple_octetos	= $ - exsrt_iface_nomina
+	db 'imple_octetos'
+  .imple_octetos_len	= $ - exsrt_iface_nomina - .imple_octetos
+  .alea_u64		= $ - exsrt_iface_nomina
+	db 'alea_u64'
+  .alea_u64_len		= $ - exsrt_iface_nomina - .alea_u64
+  .alea_u32		= $ - exsrt_iface_nomina
+	db 'alea_u32'
+  .alea_u32_len		= $ - exsrt_iface_nomina - .alea_u32
+  .sym_mundus_fortuna	= $ - exsrt_iface_nomina
+	db 'exsrt_mundus_fortuna'
+  .sym_mundus_fortuna_len = $ - exsrt_iface_nomina - .sym_mundus_fortuna
+  .sym_imple_octetos	= $ - exsrt_iface_nomina
+	db 'exsrt_fortuna_imple_octetos'
+  .sym_imple_octetos_len = $ - exsrt_iface_nomina - .sym_imple_octetos
+  .sym_alea_u64		= $ - exsrt_iface_nomina
+	db 'exsrt_fortuna_alea_u64'
+  .sym_alea_u64_len	= $ - exsrt_iface_nomina - .sym_alea_u64
+  .sym_alea_u32		= $ - exsrt_iface_nomina
+	db 'exsrt_fortuna_alea_u32'
+  .sym_alea_u32_len	= $ - exsrt_iface_nomina - .sym_alea_u32
 EXS_IFACE_NOMINA_LEN = $ - exsrt_iface_nomina
 
 ; ---- signature pool ---------------------------------------------------------
@@ -659,6 +693,16 @@ exsrt_iface_signa:
 	db 1, EXS_IFACE_T_U64, EXS_IFACE_T_PTR			; (ptr) -> u64
   .dormi_ns		= $ - exsrt_iface_signa
 	db 2, EXS_IFACE_T_U64, EXS_IFACE_T_PTR, EXS_IFACE_T_U64	; (ptr u64) -> u64
+  ; ADR 0023: fortuna CSPRNG
+  .mundus_fortuna	= $ - exsrt_iface_signa
+	db 1, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR			; (ptr) -> ptr
+  .imple_octetos	= $ - exsrt_iface_signa
+	db 4, EXS_IFACE_T_VOID, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR, EXS_IFACE_T_U64
+						; (ret f b n) -> void
+  .alea_u64		= $ - exsrt_iface_signa
+	db 1, EXS_IFACE_T_U64, EXS_IFACE_T_PTR			; (ptr) -> u64
+  .alea_u32		= $ - exsrt_iface_signa
+	db 1, EXS_IFACE_T_U32, EXS_IFACE_T_PTR			; (ptr) -> u32
 EXS_IFACE_SIGNA_LEN = $ - exsrt_iface_signa
 
 ; ---- the declarations -------------------------------------------------------
@@ -1037,6 +1081,43 @@ exsrt_iface_decls:
 	dd exsrt_iface_nomina.sym_epocha_ns, exsrt_iface_nomina.sym_epocha_ns_len
 	dd EXS_IFACE_D_HOROLOGIUM_MURALE
 	dd exsrt_iface_signa.horologium_ns
+	dd 0, 0
+
+; 32: functio fortuna(m: Mundus) -> fortuna (ADR 0024)
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
+	db EXS_IFACE_CAP_FORTUNA, 0
+	dd exsrt_iface_nomina.fortuna, exsrt_iface_nomina.fortuna_len
+	dd exsrt_iface_nomina.sym_mundus_fortuna, exsrt_iface_nomina.sym_mundus_fortuna_len
+	dd EXS_IFACE_NULLUS
+	dd exsrt_iface_signa.mundus_fortuna
+	dd 0, 0
+
+; 33: functio imple_octetos(f: fortuna, b: &mutabilis acies<u8, 0>, n: mensura)
+;     -> eventus<mensura, erratum>
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.imple_octetos, exsrt_iface_nomina.imple_octetos_len
+	dd exsrt_iface_nomina.sym_imple_octetos, exsrt_iface_nomina.sym_imple_octetos_len
+	dd EXS_IFACE_NULLUS
+	dd exsrt_iface_signa.imple_octetos
+	dd 0, 0
+
+; 34: functio alea_u64(f: fortuna) -> u64
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.alea_u64, exsrt_iface_nomina.alea_u64_len
+	dd exsrt_iface_nomina.sym_alea_u64, exsrt_iface_nomina.sym_alea_u64_len
+	dd EXS_IFACE_NULLUS
+	dd exsrt_iface_signa.alea_u64
+	dd 0, 0
+
+; 35: functio alea_u32(f: fortuna) -> u32
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.alea_u32, exsrt_iface_nomina.alea_u32_len
+	dd exsrt_iface_nomina.sym_alea_u32, exsrt_iface_nomina.sym_alea_u32_len
+	dd EXS_IFACE_NULLUS
+	dd exsrt_iface_signa.alea_u32
 	dd 0, 0
 
 assert $ - exsrt_iface_decls = EXS_IFACE_DECL_COUNT * EXS_IFACE_DECL_SIZE

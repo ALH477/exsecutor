@@ -1,0 +1,13 @@
+// Negative test (ADR 0023): missing fortuna propagation across publica boundary
+// must fail with EXS-E0421.
+functio traha() -> u8 poscit fortuna {
+    redde 1;
+}
+
+publica functio applica() -> u8 {
+    redde traha();
+}
+
+publica functio initium(m: Mundus) -> u8 {
+    redde applica();
+}

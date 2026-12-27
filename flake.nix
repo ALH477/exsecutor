@@ -485,6 +485,7 @@
         "35" = "nanosleep";
         "228" = "clock_gettime";
         "231" = "exit_group";
+        "318" = "getrandom";
       };
       guardCore = [ 231 ];
       guardCoreAbortWrite = 1;
@@ -494,7 +495,7 @@
         sermo = [ ];
         horologium = [ 35 228 ];
         archivum = [ ];
-        fortuna = [ ];
+        fortuna = [ 318 ];
         ambitus = [ 0 1 ];
         Filum = [ ];
         machina = [ ];

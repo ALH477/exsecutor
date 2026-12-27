@@ -1,0 +1,2 @@
+# ADR 0023: literal n > array extent in imple_octetos fails (EXS-E0312).
+TEST: exsc-exit=1

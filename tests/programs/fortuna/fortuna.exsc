@@ -1,0 +1,121 @@
+// Explicit CSPRNG capability (fortuna, spec §4.6, ADR 0023).
+// Verifies m.fortuna(), f.imple_octetos(buf, n), f.alea_u64(), f.alea_u32(),
+// explicit capability passing, zero-length buffer, canary bytes after partial
+// fill, runtime length, and large buffer (512 bytes) on both fasmg and C11.
+
+functio traha_clavis(f: fortuna, buf: &mutabilis acies<u8, 32>) -> mensura {
+    mutabilis tmp: acies<u8, 32> = [0; 32];
+    discerne f.imple_octetos(tmp, 32) {
+        casus prosperum(n) {
+            mutabilis i: mensura = 0;
+            dum i lt 32 {
+                (*buf)[i] = tmp[i];
+                i = i + 1;
+            }
+            redde n;
+        }
+        casus adversum(e) { redde 0; }
+    }
+}
+
+publica functio initium(m: Mundus) -> u8 {
+    firma f: fortuna = m.fortuna();
+    sub fortuna = f;
+    firma a: ambitus = m.ambitus();
+    firma s: Scriptor = Scriptor.ad_exitum(a);
+
+    // 1. alea_u64: non-zero and distinct across consecutive draws
+    firma r1: u64 = f.alea_u64();
+    firma r2: u64 = f.alea_u64();
+    si r1 eq 0 { si r2 eq 0 { redde 10; } }
+    si r1 eq r2 { redde 11; }
+
+    // 2. alea_u32: non-zero and distinct across consecutive draws
+    firma u1: u32 = f.alea_u32();
+    firma u2: u32 = f.alea_u32();
+    firma u3: u32 = f.alea_u32();
+    si u1 eq 0 { si u2 eq 0 { redde 12; } }
+    si u1 eq u2 { si u2 eq u3 { redde 13; } }
+
+    // 3. Zero-length fill: succeeds with 0 and leaves buffer untouched
+    mutabilis zbuf: acies<u8, 8> = [0x5A; 8];
+    discerne f.imple_octetos(zbuf, 0) {
+        casus prosperum(n) {
+            si n ne 0 { redde 20; }
+        }
+        casus adversum(e) { redde 21; }
+    }
+    mutabilis zi: mensura = 0;
+    dum zi lt 8 {
+        si zbuf[zi] ne 0x5A { redde 22; }
+        zi = zi + 1;
+    }
+
+    // 4. Canary test: fill first 17 bytes of 64-byte buffer, bytes 17..63 untouched
+    mutabilis cbuf: acies<u8, 64> = [0xA5; 64];
+    discerne f.imple_octetos(cbuf, 17) {
+        casus prosperum(n) {
+            si n ne 17 { redde 30; }
+        }
+        casus adversum(e) { redde 31; }
+    }
+    mutabilis ci: mensura = 17;
+    dum ci lt 64 {
+        si cbuf[ci] ne 0xA5 { redde 32; }
+        ci = ci + 1;
+    }
+    mutabilis changed: u8 = 0;
+    mutabilis cj: mensura = 0;
+    dum cj lt 17 {
+        si cbuf[cj] ne 0xA5 { changed = 1; }
+        cj = cj + 1;
+    }
+    si changed eq 0 { redde 33; }
+
+    // 5. Runtime length with canary
+    mutabilis rbuf: acies<u8, 40> = [0xCC; 40];
+    mutabilis rt_len: mensura = 13;
+    discerne f.imple_octetos(rbuf, rt_len) {
+        casus prosperum(n) {
+            si n ne 13 { redde 35; }
+        }
+        casus adversum(e) { redde 36; }
+    }
+    mutabilis ri: mensura = 13;
+    dum ri lt 40 {
+        si rbuf[ri] ne 0xCC { redde 37; }
+        ri = ri + 1;
+    }
+
+    // 6. Large buffer (512 bytes)
+    mutabilis lbuf: acies<u8, 512> = [0; 512];
+    discerne f.imple_octetos(lbuf, 512) {
+        casus prosperum(n) {
+            si n ne 512 { redde 40; }
+        }
+        casus adversum(e) { redde 41; }
+    }
+    mutabilis nonzero: mensura = 0;
+    mutabilis li: mensura = 0;
+    dum li lt 512 {
+        si lbuf[li] ne 0 { nonzero = nonzero + 1; }
+        li = li + 1;
+    }
+    si nonzero lt 200 { redde 42; }
+
+    // 7. Helper function taking explicit f: fortuna
+    mutabilis key: acies<u8, 32> = [0; 32];
+    firma kn: mensura = traha_clavis(f, key);
+    si kn ne 32 { redde 50; }
+    mutabilis knz: u8 = 0;
+    mutabilis ki: mensura = 0;
+    dum ki lt 32 {
+        si key[ki] ne 0 { knz = 1; }
+        ki = ki + 1;
+    }
+    si knz eq 0 { redde 51; }
+
+    firma w: mensura = s.scribe("fortuna ok\n");
+    si w ne 11 { redde 52; }
+    redde 0;
+}
