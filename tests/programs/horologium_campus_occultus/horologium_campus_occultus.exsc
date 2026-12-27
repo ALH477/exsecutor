@@ -1,0 +1,8 @@
+// Horologium fields are opaque: reading c.id must fail with EXS-E0305.
+publica functio initium(m: Mundus) -> u8 {
+    firma h = m.horologium();
+    sub horologium = h;
+    firma c = Horologium.monotonicum(h);
+    si c.id eq 1 { redde 0; }
+    redde 1;
+}

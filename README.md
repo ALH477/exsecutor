@@ -252,9 +252,9 @@ with no arguments prints its usage, its options, and its exit-status table.
 id: adr-count
 kind: glob_count
 glob: docs/decisions/0*.md
-equals: 23
+equals: 24
 -->
-`docs/decisions/` holds twenty-three ADRs — `0001` through `0022` plus the
+`docs/decisions/` holds twenty-four ADRs — `0001` through `0023` plus the
 companion `0017-refero-expression-form` — immutable once
 written; superseded, never edited (a status line and an Open list may be
 updated).
@@ -263,7 +263,7 @@ updated).
 ```text truth:ignore
 compiler/           the compiler: x86_64/ is the machine-specific body, shared/ is not
 docs/spec/          the specification -- source of truth
-docs/decisions/     ADRs 0001-0022 plus 0017-refero-expression-form, immutable once written; superseded, never edited (a status line and an Open list may be updated)
+docs/decisions/     ADRs 0001-0023 plus 0017-refero-expression-form, immutable once written; superseded, never edited (a status line and an Open list may be updated)
 docs/design/        design documents: hypotheses with a status line, built against, and amended by what building found
 docs/asm-conventions.md   the binding rules for every line of assembly here
 examples/           the hello world, its golden output, HydraModem's transmitter and receiver, and their READMEs

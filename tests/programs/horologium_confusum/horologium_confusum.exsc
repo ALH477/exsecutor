@@ -1,0 +1,12 @@
+// Monotonic and wall clocks are distinct types: c.epocha_ns() must fail.
+functio lege(c: Horologium) -> u64 poscit sicut c {
+    redde c.epocha_ns();
+}
+
+publica functio initium(m: Mundus) -> u8 {
+    firma h = m.horologium();
+    sub horologium = h;
+    firma c = Horologium.monotonicum(h);
+    si lege(c) gt 0 { redde 0; }
+    redde 1;
+}

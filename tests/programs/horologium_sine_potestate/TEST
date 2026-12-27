@@ -1,0 +1,2 @@
+# ADR 0023: no ambient clock -- calling nunc_ns() without a Horologium capability is EXS-E0301.
+TEST: exsc-exit=1

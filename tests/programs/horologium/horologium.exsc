@@ -1,0 +1,59 @@
+// ADR 0023: explicit clocks capability (Horologium + HorologiumMurale).
+// Verifies:
+//   1. Multi-level capability forwarding via `poscit sicut c` (monotonic)
+//      and `poscit sicut w` (wall/UTC).
+//   2. Tight-loop monotonicity (10,000 consecutive readings: t2 >= t1).
+//   3. Zero-duration sleep `dormi_ns(0)` returns 0.
+//   4. Non-zero sleep `dormi_ns(2000000)` (2 ms) advances monotonic clock >= 1 ms.
+//   5. Wall/UTC epoch reading `epocha_ns()` returns a sane Unix epoch timestamp
+//      (>= 2020-01-01T00:00:00Z = 1577836800000000000 ns).
+
+functio imus_mono(c: Horologium) -> u64 poscit sicut c {
+    redde c.nunc_ns();
+}
+
+functio medius_mono(c: Horologium) -> u64 poscit sicut c {
+    redde imus_mono(c);
+}
+
+functio lege_murale(w: HorologiumMurale) -> u64 poscit sicut w {
+    redde w.epocha_ns();
+}
+
+functio dormi_paulum(c: Horologium, ns: u64) -> u64 poscit sicut c {
+    redde c.dormi_ns(ns);
+}
+
+publica functio initium(m: Mundus) -> u8 {
+    firma h = m.horologium();
+    sub horologium = h;
+
+    firma c = Horologium.monotonicum(h);
+    firma w = HorologiumMurale.murale(h);
+
+    // 1. Tight-loop monotonicity across 10,000 readings
+    mutabilis prev: u64 = medius_mono(c);
+    mutabilis i: u64 = 0;
+    dum i lt 10000 {
+        firma cur = c.nunc_ns();
+        si cur lt prev { redde 1; }
+        prev = cur;
+        i = i + 1;
+    }
+
+    // 2. Zero-duration sleep
+    si dormi_paulum(c, 0) ne 0 { redde 2; }
+
+    // 3. Real sleep (2 ms) advances monotonic clock by at least 1 ms
+    firma t0 = c.nunc_ns();
+    si dormi_paulum(c, 2000000) ne 0 { redde 3; }
+    firma t1 = c.nunc_ns();
+    si t1 lt t0 { redde 4; }
+    si (t1 - t0) lt 1000000 { redde 5; }
+
+    // 4. Wall/UTC epoch timestamp sanity (>= 2020-01-01T00:00:00Z)
+    firma e1 = lege_murale(w);
+    si e1 lt 1577836800000000000 { redde 6; }
+
+    redde 0;
+}

@@ -74,6 +74,7 @@ EXS_IFACE_K_FIELD	= 5		; AST_D_FIELD
 ; Spec 4.6 order; mirrors ast/kinds.inc's AST_CAP_*, 1-based.
 EXS_IFACE_CAP_MUNDUS	= 1
 EXS_IFACE_CAP_ALLOC	= 2
+EXS_IFACE_CAP_HOROLOGIUM = 4
 EXS_IFACE_CAP_ARCHIVUM	= 5
 EXS_IFACE_CAP_AMBITUS	= 8
 EXS_IFACE_CAP_NONE	= 0
@@ -183,6 +184,19 @@ EXS_IFACE_LECTORIUM_SIZE		= 16	; mirrors archivum.asm EXS_LECTORIUM_SIZE
 EXS_IFACE_LECTORIUM_ALIGN		= 8
 EXS_IFACE_SCRIPTORIUM_SIZE		= 16	; mirrors archivum.asm EXS_SCRIPTORIUM_SIZE
 EXS_IFACE_SCRIPTORIUM_ALIGN		= 8
+
+; ---- Horologium and HorologiumMurale (ADR 0023) -----------------------------
+; Two distinct opaque capability-bearing 16-byte records, mark {horologium},
+; NO FIELD ROWS (Lector/Directorium precedent: neither the atom nor the clock
+; id is readable or forgeable from source).
+EXS_IFACE_HOROLOGIUM_H			= 0	; mirrors horologium.asm EXS_HOROLOGIUM_H
+EXS_IFACE_HOROLOGIUM_ID			= 8	; mirrors horologium.asm EXS_HOROLOGIUM_ID
+EXS_IFACE_HOROLOGIUM_SIZE		= 16	; mirrors horologium.asm EXS_HOROLOGIUM_SIZE
+EXS_IFACE_HOROLOGIUM_ALIGN		= 8
+EXS_IFACE_HOROLOGIUM_MURALE_H		= 0	; mirrors horologium.asm EXS_HOROLOGIUM_MURALE_H
+EXS_IFACE_HOROLOGIUM_MURALE_ID		= 8	; mirrors horologium.asm EXS_HOROLOGIUM_MURALE_ID
+EXS_IFACE_HOROLOGIUM_MURALE_SIZE	= 16	; mirrors horologium.asm EXS_HOROLOGIUM_MURALE_SIZE
+EXS_IFACE_HOROLOGIUM_MURALE_ALIGN	= 8
 
 ; ---- an `eventus<T, erratum>` written by the prelude ------------------------
 ; docs/design/sum-types.md D6's layout, which checker/rows/layout.inc's
@@ -297,6 +311,17 @@ if defined EXS_DIRECTORIUM_A
 	assert EXS_IFACE_EVENTUS_ADVERSUM = EXS_EVENTUS_ADVERSUM
 end if
 
+; The same check against horologium.asm, whenever it has been assembled with
+; the atom on (ADR 0023).
+if defined EXS_HOROLOGIUM_H
+	assert EXS_IFACE_HOROLOGIUM_H = EXS_HOROLOGIUM_H
+	assert EXS_IFACE_HOROLOGIUM_ID = EXS_HOROLOGIUM_ID
+	assert EXS_IFACE_HOROLOGIUM_SIZE = EXS_HOROLOGIUM_SIZE
+	assert EXS_IFACE_HOROLOGIUM_MURALE_H = EXS_HOROLOGIUM_MURALE_H
+	assert EXS_IFACE_HOROLOGIUM_MURALE_ID = EXS_HOROLOGIUM_MURALE_ID
+	assert EXS_IFACE_HOROLOGIUM_MURALE_SIZE = EXS_HOROLOGIUM_MURALE_SIZE
+end if
+
 ; The same guard against ast/kinds.inc, whenever the checker has included it.
 if defined AST_D_FN
 	assert EXS_IFACE_K_FN = AST_D_FN
@@ -306,6 +331,7 @@ if defined AST_D_FN
 	assert EXS_IFACE_CAP_MUNDUS = AST_CAP_MUNDUS
 	assert EXS_IFACE_CAP_ALLOC = AST_CAP_ALLOC
 	assert EXS_IFACE_CAP_AMBITUS = AST_CAP_AMBITUS
+	assert EXS_IFACE_CAP_HOROLOGIUM = AST_CAP_HOROLOGIUM
 	assert EXS_IFACE_CAP_ARCHIVUM = AST_CAP_ARCHIVUM
 end if
 
@@ -375,7 +401,16 @@ EXS_IFACE_D_INSCRIBE_OCTETO	= 21
 ; as the one-byte pair, so the function rows bear no capability.
 EXS_IFACE_D_SCRIBE_OCTETOS	= 22
 EXS_IFACE_D_LEGE_OCTETOS	= 23
-EXS_IFACE_DECL_COUNT		= 24
+; ADR 0023: explicit clocks (horologium), APPENDED in one block.
+EXS_IFACE_D_MUNDUS_HOROLOGIUM	= 24
+EXS_IFACE_D_HOROLOGIUM		= 25
+EXS_IFACE_D_MONOTONICUM		= 26
+EXS_IFACE_D_NUNC_NS		= 27
+EXS_IFACE_D_DORMI_NS		= 28
+EXS_IFACE_D_HOROLOGIUM_MURALE	= 29
+EXS_IFACE_D_MURALE		= 30
+EXS_IFACE_D_EPOCHA_NS		= 31
+EXS_IFACE_DECL_COUNT		= 32
 
 if defined EXS_IFACE_EMIT_DECLS
 
@@ -456,6 +491,31 @@ exsrt_iface_nomina:
   .lege_octetos		= $ - exsrt_iface_nomina
 	db 'lege_octetos'
   .lege_octetos_len	= $ - exsrt_iface_nomina - .lege_octetos
+  ; ADR 0023: explicit clocks surface names.
+  .horologium		= $ - exsrt_iface_nomina
+	db 'horologium'
+  .horologium_len	= $ - exsrt_iface_nomina - .horologium
+  .Horologium		= $ - exsrt_iface_nomina
+	db 'Horologium'
+  .Horologium_len	= $ - exsrt_iface_nomina - .Horologium
+  .monotonicum		= $ - exsrt_iface_nomina
+	db 'monotonicum'
+  .monotonicum_len	= $ - exsrt_iface_nomina - .monotonicum
+  .nunc_ns		= $ - exsrt_iface_nomina
+	db 'nunc_ns'
+  .nunc_ns_len		= $ - exsrt_iface_nomina - .nunc_ns
+  .dormi_ns		= $ - exsrt_iface_nomina
+	db 'dormi_ns'
+  .dormi_ns_len		= $ - exsrt_iface_nomina - .dormi_ns
+  .HorologiumMurale	= $ - exsrt_iface_nomina
+	db 'HorologiumMurale'
+  .HorologiumMurale_len	= $ - exsrt_iface_nomina - .HorologiumMurale
+  .murale		= $ - exsrt_iface_nomina
+	db 'murale'
+  .murale_len		= $ - exsrt_iface_nomina - .murale
+  .epocha_ns		= $ - exsrt_iface_nomina
+	db 'epocha_ns'
+  .epocha_ns_len	= $ - exsrt_iface_nomina - .epocha_ns
   ; ---- prelude symbols. The label in the blob carries emit.inc's `bfausr_`
   ; prefix (runtime.md 2.2); the IR names the short form, and the emitter
   ; prints the prefix. These are the SHORT forms.
@@ -510,6 +570,24 @@ exsrt_iface_nomina:
   .sym_lege_octetos	= $ - exsrt_iface_nomina
 	db 'exsrt_lector_lege_octetos'
   .sym_lege_octetos_len	= $ - exsrt_iface_nomina - .sym_lege_octetos
+  .sym_mundus_horologium	= $ - exsrt_iface_nomina
+	db 'exsrt_mundus_horologium'
+  .sym_mundus_horologium_len	= $ - exsrt_iface_nomina - .sym_mundus_horologium
+  .sym_monotonicum		= $ - exsrt_iface_nomina
+	db 'exsrt_horologium_monotonicum'
+  .sym_monotonicum_len		= $ - exsrt_iface_nomina - .sym_monotonicum
+  .sym_nunc_ns			= $ - exsrt_iface_nomina
+	db 'exsrt_horologium_nunc_ns'
+  .sym_nunc_ns_len		= $ - exsrt_iface_nomina - .sym_nunc_ns
+  .sym_dormi_ns			= $ - exsrt_iface_nomina
+	db 'exsrt_horologium_dormi_ns'
+  .sym_dormi_ns_len		= $ - exsrt_iface_nomina - .sym_dormi_ns
+  .sym_murale			= $ - exsrt_iface_nomina
+	db 'exsrt_horologium_murale'
+  .sym_murale_len		= $ - exsrt_iface_nomina - .sym_murale
+  .sym_epocha_ns		= $ - exsrt_iface_nomina
+	db 'exsrt_horologium_epocha_ns'
+  .sym_epocha_ns_len		= $ - exsrt_iface_nomina - .sym_epocha_ns
 EXS_IFACE_NOMINA_LEN = $ - exsrt_iface_nomina
 
 ; ---- signature pool ---------------------------------------------------------
@@ -572,6 +650,15 @@ exsrt_iface_signa:
   .lege_octetos		= $ - exsrt_iface_signa
 	db 3, EXS_IFACE_T_U64, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR, EXS_IFACE_T_U64
 						; (ptr ptr u64) -> u64
+  ; ADR 0023: explicit clocks signatures.
+  .mundus_horologium	= $ - exsrt_iface_signa
+	db 1, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR			; (ptr) -> ptr
+  .horologium_ctor	= $ - exsrt_iface_signa			; monotonicum, murale
+	db 2, EXS_IFACE_T_VOID, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR ; (ret h) -> void
+  .horologium_ns	= $ - exsrt_iface_signa			; nunc_ns, epocha_ns
+	db 1, EXS_IFACE_T_U64, EXS_IFACE_T_PTR			; (ptr) -> u64
+  .dormi_ns		= $ - exsrt_iface_signa
+	db 2, EXS_IFACE_T_U64, EXS_IFACE_T_PTR, EXS_IFACE_T_U64	; (ptr u64) -> u64
 EXS_IFACE_SIGNA_LEN = $ - exsrt_iface_signa
 
 ; ---- the declarations -------------------------------------------------------
@@ -877,6 +964,79 @@ exsrt_iface_decls:
 	dd exsrt_iface_nomina.sym_lege_octetos, exsrt_iface_nomina.sym_lege_octetos_len
 	dd EXS_IFACE_D_LECTOR
 	dd exsrt_iface_signa.lege_octetos
+	dd 0, 0
+
+; 24: functio horologium(m: Mundus) -> horologium
+;     ADR 0023: total (spec 4.7), `m.horologium()` derives the clock atom.
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
+	db EXS_IFACE_CAP_HOROLOGIUM, 0
+	dd exsrt_iface_nomina.horologium, exsrt_iface_nomina.horologium_len
+	dd exsrt_iface_nomina.sym_mundus_horologium, exsrt_iface_nomina.sym_mundus_horologium_len
+	dd EXS_IFACE_NULLUS
+	dd exsrt_iface_signa.mundus_horologium
+	dd 0, 0
+
+; 25: structura Horologium { h: horologium, id: i32 } -- no field rows.
+	db EXS_IFACE_K_STRUCT, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_CAPBEARING
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.Horologium, exsrt_iface_nomina.Horologium_len
+	dd 0, 0
+	dd EXS_IFACE_NULLUS
+	dd EXS_IFACE_NULLUS
+	dd EXS_IFACE_HOROLOGIUM_SIZE, EXS_IFACE_HOROLOGIUM_ALIGN
+
+; 26: functio monotonicum(h: horologium) -> Horologium (associated)
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_ASSOCIATA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.monotonicum, exsrt_iface_nomina.monotonicum_len
+	dd exsrt_iface_nomina.sym_monotonicum, exsrt_iface_nomina.sym_monotonicum_len
+	dd EXS_IFACE_D_HOROLOGIUM
+	dd exsrt_iface_signa.horologium_ctor
+	dd 0, 0
+
+; 27: functio nunc_ns(c: Horologium) -> u64
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.nunc_ns, exsrt_iface_nomina.nunc_ns_len
+	dd exsrt_iface_nomina.sym_nunc_ns, exsrt_iface_nomina.sym_nunc_ns_len
+	dd EXS_IFACE_D_HOROLOGIUM
+	dd exsrt_iface_signa.horologium_ns
+	dd 0, 0
+
+; 28: functio dormi_ns(c: Horologium, ns: u64) -> u64
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.dormi_ns, exsrt_iface_nomina.dormi_ns_len
+	dd exsrt_iface_nomina.sym_dormi_ns, exsrt_iface_nomina.sym_dormi_ns_len
+	dd EXS_IFACE_D_HOROLOGIUM
+	dd exsrt_iface_signa.dormi_ns
+	dd 0, 0
+
+; 29: structura HorologiumMurale { h: horologium, id: i32 } -- no field rows.
+	db EXS_IFACE_K_STRUCT, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_CAPBEARING
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.HorologiumMurale, exsrt_iface_nomina.HorologiumMurale_len
+	dd 0, 0
+	dd EXS_IFACE_NULLUS
+	dd EXS_IFACE_NULLUS
+	dd EXS_IFACE_HOROLOGIUM_MURALE_SIZE, EXS_IFACE_HOROLOGIUM_MURALE_ALIGN
+
+; 30: functio murale(h: horologium) -> HorologiumMurale (associated)
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_ASSOCIATA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.murale, exsrt_iface_nomina.murale_len
+	dd exsrt_iface_nomina.sym_murale, exsrt_iface_nomina.sym_murale_len
+	dd EXS_IFACE_D_HOROLOGIUM_MURALE
+	dd exsrt_iface_signa.horologium_ctor
+	dd 0, 0
+
+; 31: functio epocha_ns(w: HorologiumMurale) -> u64
+	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
+	db EXS_IFACE_CAP_NONE, 0
+	dd exsrt_iface_nomina.epocha_ns, exsrt_iface_nomina.epocha_ns_len
+	dd exsrt_iface_nomina.sym_epocha_ns, exsrt_iface_nomina.sym_epocha_ns_len
+	dd EXS_IFACE_D_HOROLOGIUM_MURALE
+	dd exsrt_iface_signa.horologium_ns
 	dd 0, 0
 
 assert $ - exsrt_iface_decls = EXS_IFACE_DECL_COUNT * EXS_IFACE_DECL_SIZE

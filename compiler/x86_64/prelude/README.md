@@ -201,7 +201,8 @@ audit a property of the artifact.
 | core (always) | `exit_group(231)`; `write(1)` to fd 2 | `exsrt_start`, `exsrt_abort` |
 | `ambitus` | `write(1)`, `read(0)` | `exsrt_scriptor_scribe`, `exsrt_scriptor_scribe_octeto`; `exsrt_lector_lege_octeto` is the `read` — the row's other half, tabulated since the blob was written and `[UNIMPLEMENTED]` until it landed |
 | `alloc` | `mmap(9)`, `munmap(11)` | `exsrt_alloc_novum`, `exsrt_alloc_dimitte` |
-| `archivum` `horologium` `fortuna` `rete` `Filum` `machina` `sermo` `Crudum` | `[OPEN]` | none |
+| `horologium` | `clock_gettime(228)`, `nanosleep(35)` | `exsrt_horologium_nunc_ns`, `exsrt_horologium_epocha_ns`, `exsrt_horologium_dormi_ns` (`horologium.asm`, ADR 0023) |
+| `archivum` `fortuna` `rete` `Filum` `machina` `sermo` `Crudum` | `[OPEN]` | none |
 
 Measured, not asserted — `tools/syscall-audit.sh` on each fixture binary:
 

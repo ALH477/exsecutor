@@ -1,0 +1,2 @@
+# ADR 0023: Horologium has no visible field rows -- c.id is EXS-E0305.
+TEST: exsc-exit=1
