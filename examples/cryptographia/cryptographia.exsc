@@ -1,0 +1,557 @@
+// examples/cryptographia/cryptographia.exsc
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 DeMoD LLC.
+//
+// Demonstrated, vetted standard cryptography integration for Exsecutor.
+//
+// Rule: NEVER hand-roll cryptography. Exsecutor code owns capability
+// discipline, explicit buffer bounds, and protocol state; all cryptographic
+// primitives live behind an audited C11 shim (exsc_crypto_openssl.c) bound
+// to OpenSSL 3 libcrypto (EVP API).
+//
+// Primitives (boring, mainstream NIST/IETF standards only):
+//   - SHA-256                 (FIPS 180-4)
+//   - AES-256-GCM             (NIST SP 800-38D)
+//   - ChaCha20-Poly1305-IETF  (RFC 8439)
+//   - Ed25519                 (RFC 8032)
+//   - X25519                  (RFC 7748)
+//   - CSPRNG, constant-time compare, secure zeroing
+
+publica structura tentor {
+    sigillum: u64
+    fons: u64
+}
+
+externus("C", abi: sysv_amd64) {
+    functio exsc_crypto_init(cap: &mutabilis tentor, fons: u64) -> u64
+    functio exsc_crypto_revoke(cap: &mutabilis tentor) -> u64
+    functio exsc_crypto_random_bytes(cap: &tentor, out: &mutabilis acies<u8, 32>, len: u64) -> u64
+    functio exsc_crypto_sha256(cap: &tentor, msg: &acies<u8, 128>, msg_len: u64, digest_out: &mutabilis acies<u8, 32>) -> u64
+    functio exsc_crypto_aes256_gcm_seal(cap: &tentor, key: &acies<u8, 32>, nonce: &acies<u8, 12>, aad: &acies<u8, 32>, aad_len: u64, pt: &acies<u8, 128>, pt_len: u64, ct_out: &mutabilis acies<u8, 128>, tag_out: &mutabilis acies<u8, 16>) -> u64
+    functio exsc_crypto_aes256_gcm_open(cap: &tentor, key: &acies<u8, 32>, nonce: &acies<u8, 12>, aad: &acies<u8, 32>, aad_len: u64, ct: &acies<u8, 128>, ct_len: u64, tag: &acies<u8, 16>, pt_out: &mutabilis acies<u8, 128>) -> u64
+    functio exsc_crypto_chacha20_poly1305_seal(cap: &tentor, key: &acies<u8, 32>, nonce: &acies<u8, 12>, aad: &acies<u8, 32>, aad_len: u64, pt: &acies<u8, 128>, pt_len: u64, ct_out: &mutabilis acies<u8, 128>, tag_out: &mutabilis acies<u8, 16>) -> u64
+    functio exsc_crypto_chacha20_poly1305_open(cap: &tentor, key: &acies<u8, 32>, nonce: &acies<u8, 12>, aad: &acies<u8, 32>, aad_len: u64, ct: &acies<u8, 128>, ct_len: u64, tag: &acies<u8, 16>, pt_out: &mutabilis acies<u8, 128>) -> u64
+    functio exsc_crypto_ed25519_pubkey(cap: &tentor, seed: &acies<u8, 32>, pk_out: &mutabilis acies<u8, 32>) -> u64
+    functio exsc_crypto_ed25519_sign(cap: &tentor, seed: &acies<u8, 32>, msg: &acies<u8, 128>, msg_len: u64, sig_out: &mutabilis acies<u8, 64>) -> u64
+    functio exsc_crypto_ed25519_verify(cap: &tentor, pk: &acies<u8, 32>, msg: &acies<u8, 128>, msg_len: u64, sig: &acies<u8, 64>) -> u64
+    functio exsc_crypto_x25519_pubkey(cap: &tentor, sk: &acies<u8, 32>, pk_out: &mutabilis acies<u8, 32>) -> u64
+    functio exsc_crypto_x25519(cap: &tentor, sk: &acies<u8, 32>, peer_pk: &acies<u8, 32>, shared_out: &mutabilis acies<u8, 32>) -> u64
+    functio exsc_crypto_const_eq(cap: &tentor, a: &acies<u8, 64>, b: &acies<u8, 64>, len: u64) -> u64
+    functio exsc_crypto_zeroize(cap: &tentor, buf: &mutabilis acies<u8, 32>, len: u64) -> u64
+}
+
+// ---- Public capability-bearing facade (§3.3-§3.4 morpheme-checked) --------
+
+publica functio cape_custodiam(cap: &mutabilis tentor, fons: u64) -> u64 {
+    redde exsc_crypto_init(cap, fons);
+}
+
+publica functio solve_custodiam(cap: &mutabilis tentor) -> u64 {
+    redde exsc_crypto_revoke(cap);
+}
+
+publica functio plica_sha256(cap: &tentor, msg: &acies<u8, 128>, msg_len: u64, out: &mutabilis acies<u8, 32>) -> u64 {
+    redde exsc_crypto_sha256(cap, msg, msg_len, out);
+}
+
+publica functio scribe_signum(cap: &tentor, seed: &acies<u8, 32>, msg: &acies<u8, 128>, msg_len: u64, sig_out: &mutabilis acies<u8, 64>) -> u64 {
+    redde exsc_crypto_ed25519_sign(cap, seed, msg, msg_len, sig_out);
+}
+
+publica functio lege_signum(cap: &tentor, pk: &acies<u8, 32>, msg: &acies<u8, 128>, msg_len: u64, sig: &acies<u8, 64>) -> u64 {
+    redde exsc_crypto_ed25519_verify(cap, pk, msg, msg_len, sig);
+}
+
+publica functio iunge_claves(cap: &tentor, sk: &acies<u8, 32>, peer_pk: &acies<u8, 32>, shared_out: &mutabilis acies<u8, 32>) -> u64 {
+    redde exsc_crypto_x25519(cap, sk, peer_pk, shared_out);
+}
+
+// ---- Internal helpers for the verification suite --------------------------
+
+functio eq32(cap: &tentor, a: &acies<u8, 32>, b: &acies<u8, 32>) -> u64 {
+    mutabilis ba: acies<u8, 64> = [0; 64];
+    mutabilis bb: acies<u8, 64> = [0; 64];
+    per i in 0..32 {
+        ba[i] = (*a)[i];
+        bb[i] = (*b)[i];
+    }
+    redde exsc_crypto_const_eq(cap, ba, bb, 32);
+}
+
+functio eq16(cap: &tentor, a: &acies<u8, 16>, b: &acies<u8, 16>) -> u64 {
+    mutabilis ba: acies<u8, 64> = [0; 64];
+    mutabilis bb: acies<u8, 64> = [0; 64];
+    per i in 0..16 {
+        ba[i] = (*a)[i];
+        bb[i] = (*b)[i];
+    }
+    redde exsc_crypto_const_eq(cap, ba, bb, 16);
+}
+
+functio est_nihil128(buf: &acies<u8, 128>, len: mensura) -> u64 {
+    per i in 0..len {
+        si (*buf)[i] ne 0 {
+            redde 1;
+        }
+    }
+    redde 0;
+}
+
+functio est_nihil32(buf: &acies<u8, 32>) -> u64 {
+    per i in 0..32 {
+        si (*buf)[i] ne 0 {
+            redde 1;
+        }
+    }
+    redde 0;
+}
+
+// ---- Suite 1: Explicit capability enforcement -----------------------------
+
+functio proba_cap() -> u64 {
+    firma bad0 = tentor { sigillum: 0, fons: 0 };
+    firma bad1 = tentor { sigillum: 12345, fons: 1 };
+    firma msg: acies<u8, 128> = [0; 128];
+    mutabilis dig: acies<u8, 32> = [0; 32];
+    mutabilis rnd: acies<u8, 32> = [0; 32];
+    firma k: acies<u8, 32> = [0; 32];
+    firma n: acies<u8, 12> = [0; 12];
+    firma aad: acies<u8, 32> = [0; 32];
+    mutabilis ct: acies<u8, 128> = [0; 128];
+    mutabilis tag: acies<u8, 16> = [0; 16];
+    mutabilis sig: acies<u8, 64> = [0; 64];
+    firma z64: acies<u8, 64> = [0; 64];
+
+    si exsc_crypto_sha256(bad0, msg, 0, dig) ne 1 { redde 101; }
+    si exsc_crypto_sha256(bad1, msg, 0, dig) ne 1 { redde 102; }
+    si exsc_crypto_random_bytes(bad0, rnd, 32) ne 1 { redde 103; }
+    si exsc_crypto_aes256_gcm_seal(bad0, k, n, aad, 0, msg, 16, ct, tag) ne 1 { redde 104; }
+    si exsc_crypto_chacha20_poly1305_seal(bad1, k, n, aad, 0, msg, 16, ct, tag) ne 1 { redde 105; }
+    si exsc_crypto_ed25519_sign(bad0, k, msg, 0, sig) ne 1 { redde 106; }
+    si exsc_crypto_x25519(bad0, k, k, dig) ne 1 { redde 107; }
+    si exsc_crypto_const_eq(bad0, z64, z64, 32) ne 1 { redde 108; }
+    si exsc_crypto_zeroize(bad0, dig, 32) ne 1 { redde 109; }
+    redde 0;
+}
+
+// ---- Suite 2: SHA-256 (FIPS 180-4 NIST vectors) ---------------------------
+
+functio proba_sha256(cap: &tentor) -> u64 {
+    mutabilis msg: acies<u8, 128> = [0; 128];
+    mutabilis dig: acies<u8, 32> = [0; 32];
+
+    // Vector 1: SHA-256("abc")
+    msg[0] = 0x61;
+    msg[1] = 0x62;
+    msg[2] = 0x63;
+    si plica_sha256(cap, msg, 3, dig) ne 0 { redde 110; }
+    firma exp_abc: acies<u8, 32> = [
+        0xba, 0x78, 0x16, 0xbf, 0x8f, 0x01, 0xcf, 0xea,
+        0x41, 0x41, 0x40, 0xde, 0x5d, 0xae, 0x22, 0x23,
+        0xb0, 0x03, 0x61, 0xa3, 0x96, 0x17, 0x7a, 0x9c,
+        0xb4, 0x10, 0xff, 0x61, 0xf2, 0x00, 0x15, 0xad
+    ];
+    si eq32(cap, dig, exp_abc) ne 0 { redde 111; }
+
+    // Vector 2: SHA-256("")
+    si plica_sha256(cap, msg, 0, dig) ne 0 { redde 112; }
+    firma exp_empty: acies<u8, 32> = [
+        0xe3, 0xb0, 0xc4, 0x42, 0x98, 0xfc, 0x1c, 0x14,
+        0x9a, 0xfb, 0xf4, 0xc8, 0x99, 0x6f, 0xb9, 0x24,
+        0x27, 0xae, 0x41, 0xe4, 0x64, 0x9b, 0x93, 0x4c,
+        0xa4, 0x95, 0x99, 0x1b, 0x78, 0x52, 0xb8, 0x55
+    ];
+    si eq32(cap, dig, exp_empty) ne 0 { redde 113; }
+    redde 0;
+}
+
+// ---- Suite 3: AES-256-GCM (NIST SP 800-38D + 5 red-team tamper tests) -----
+
+functio proba_aes_gcm(cap: &tentor) -> u64 {
+    // NIST SP 800-38D Test Case 14: 0-key, 0-iv, 16x 0x00 pt, empty aad
+    firma key0: acies<u8, 32> = [0; 32];
+    firma iv0: acies<u8, 12> = [0; 12];
+    firma aad0: acies<u8, 32> = [0; 32];
+    firma pt0: acies<u8, 128> = [0; 128];
+    mutabilis ct: acies<u8, 128> = [0; 128];
+    mutabilis tag: acies<u8, 16> = [0; 16];
+
+    si exsc_crypto_aes256_gcm_seal(cap, key0, iv0, aad0, 0, pt0, 16, ct, tag) ne 0 { redde 120; }
+    firma exp_ct: acies<u8, 16> = [
+        0xce, 0xa7, 0x40, 0x3d, 0x4d, 0x60, 0x6b, 0x6e,
+        0x07, 0x4e, 0xc5, 0xd3, 0xba, 0xf3, 0x9d, 0x18
+    ];
+    firma exp_tag: acies<u8, 16> = [
+        0xd0, 0xd1, 0xc8, 0xa7, 0x99, 0x99, 0x6b, 0xf0,
+        0x26, 0x5b, 0x98, 0xb5, 0xd4, 0x8a, 0xb9, 0x19
+    ];
+    per i in 0..16 {
+        si ct[i] ne exp_ct[i] { redde 121; }
+    }
+    si eq16(cap, tag, exp_tag) ne 0 { redde 122; }
+
+    // Round-trip with non-empty key, nonce, AAD, plaintext + 5 tamper attacks
+    mutabilis key: acies<u8, 32> = [0; 32];
+    mutabilis nonce: acies<u8, 12> = [0; 12];
+    mutabilis aad: acies<u8, 32> = [0; 32];
+    mutabilis pt: acies<u8, 128> = [0; 128];
+    mutabilis out: acies<u8, 128> = [0xaa; 128];
+    per i in 0..32 { key[i] = (i + 1) sicut u8; }
+    per i in 0..12 { nonce[i] = (i + 0x10) sicut u8; }
+    per i in 0..12 { aad[i] = (i + 0x50) sicut u8; }
+    per i in 0..24 { pt[i] = (i + 0x30) sicut u8; }
+
+    si exsc_crypto_aes256_gcm_seal(cap, key, nonce, aad, 12, pt, 24, ct, tag) ne 0 { redde 123; }
+    si exsc_crypto_aes256_gcm_open(cap, key, nonce, aad, 12, ct, 24, tag, out) ne 0 { redde 124; }
+    per i in 0..24 {
+        si out[i] ne pt[i] { redde 125; }
+    }
+
+    // Attack 1: 1-bit flip in ciphertext -> MUST fail (4) & zero out[0..24]
+    ct[5] = ct[5] ^ 0x01;
+    per i in 0..24 { out[i] = 0xaa; }
+    si exsc_crypto_aes256_gcm_open(cap, key, nonce, aad, 12, ct, 24, tag, out) ne 4 { redde 126; }
+    si est_nihil128(out, 24) ne 0 { redde 127; }
+    ct[5] = ct[5] ^ 0x01;
+
+    // Attack 2: 1-bit flip in tag -> MUST fail (4) & zero out[0..24]
+    tag[15] = tag[15] ^ 0x80;
+    per i in 0..24 { out[i] = 0xaa; }
+    si exsc_crypto_aes256_gcm_open(cap, key, nonce, aad, 12, ct, 24, tag, out) ne 4 { redde 128; }
+    si est_nihil128(out, 24) ne 0 { redde 129; }
+    tag[15] = tag[15] ^ 0x80;
+
+    // Attack 3: 1-bit flip in AAD -> MUST fail (4) & zero out[0..24]
+    aad[3] = aad[3] ^ 0x04;
+    per i in 0..24 { out[i] = 0xaa; }
+    si exsc_crypto_aes256_gcm_open(cap, key, nonce, aad, 12, ct, 24, tag, out) ne 4 { redde 130; }
+    si est_nihil128(out, 24) ne 0 { redde 131; }
+    aad[3] = aad[3] ^ 0x04;
+
+    // Attack 4: wrong key (1-bit flip) -> MUST fail (4) & zero out[0..24]
+    key[0] = key[0] ^ 0x01;
+    per i in 0..24 { out[i] = 0xaa; }
+    si exsc_crypto_aes256_gcm_open(cap, key, nonce, aad, 12, ct, 24, tag, out) ne 4 { redde 132; }
+    si est_nihil128(out, 24) ne 0 { redde 133; }
+    key[0] = key[0] ^ 0x01;
+
+    // Attack 5: wrong nonce (1-bit flip) -> MUST fail (4) & zero out[0..24]
+    nonce[11] = nonce[11] ^ 0x01;
+    per i in 0..24 { out[i] = 0xaa; }
+    si exsc_crypto_aes256_gcm_open(cap, key, nonce, aad, 12, ct, 24, tag, out) ne 4 { redde 134; }
+    si est_nihil128(out, 24) ne 0 { redde 135; }
+    redde 0;
+}
+
+// ---- Suite 4: ChaCha20-Poly1305-IETF (RFC 8439 Section 2.8.2 + 5 tamper tests) ---
+
+functio proba_chacha(cap: &tentor) -> u64 {
+    mutabilis key: acies<u8, 32> = [
+        0x80, 0x81, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87,
+        0x88, 0x89, 0x8a, 0x8b, 0x8c, 0x8d, 0x8e, 0x8f,
+        0x90, 0x91, 0x92, 0x93, 0x94, 0x95, 0x96, 0x97,
+        0x98, 0x99, 0x9a, 0x9b, 0x9c, 0x9d, 0x9e, 0x9f
+    ];
+    mutabilis nonce: acies<u8, 12> = [
+        0x07, 0x00, 0x00, 0x00, 0x40, 0x41, 0x42, 0x43,
+        0x44, 0x45, 0x46, 0x47
+    ];
+    mutabilis aad: acies<u8, 32> = [0; 32];
+    aad[0] = 0x50; aad[1] = 0x51; aad[2] = 0x52; aad[3] = 0x53;
+    aad[4] = 0xc0; aad[5] = 0xc1; aad[6] = 0xc2; aad[7] = 0xc3;
+    aad[8] = 0xc4; aad[9] = 0xc5; aad[10] = 0xc6; aad[11] = 0xc7;
+
+    // RFC 8439 Section 2.8.2 plaintext (114 bytes):
+    // "Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future, sunscreen would be it."
+    firma pt: acies<u8, 128> = [
+        0x4c, 0x61, 0x64, 0x69, 0x65, 0x73, 0x20, 0x61, 0x6e, 0x64, 0x20, 0x47,
+        0x65, 0x6e, 0x74, 0x6c, 0x65, 0x6d, 0x65, 0x6e, 0x20, 0x6f, 0x66, 0x20,
+        0x74, 0x68, 0x65, 0x20, 0x63, 0x6c, 0x61, 0x73, 0x73, 0x20, 0x6f, 0x66,
+        0x20, 0x27, 0x39, 0x39, 0x3a, 0x20, 0x49, 0x66, 0x20, 0x49, 0x20, 0x63,
+        0x6f, 0x75, 0x6c, 0x64, 0x20, 0x6f, 0x66, 0x66, 0x65, 0x72, 0x20, 0x79,
+        0x6f, 0x75, 0x20, 0x6f, 0x6e, 0x6c, 0x79, 0x20, 0x6f, 0x6e, 0x65, 0x20,
+        0x74, 0x69, 0x70, 0x20, 0x66, 0x6f, 0x72, 0x20, 0x74, 0x68, 0x65, 0x20,
+        0x66, 0x75, 0x74, 0x75, 0x72, 0x65, 0x2c, 0x20, 0x73, 0x75, 0x6e, 0x73,
+        0x63, 0x72, 0x65, 0x65, 0x6e, 0x20, 0x77, 0x6f, 0x75, 0x6c, 0x64, 0x20,
+        0x62, 0x65, 0x20, 0x69, 0x74, 0x2e,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+    ];
+    mutabilis ct: acies<u8, 128> = [0; 128];
+    mutabilis tag: acies<u8, 16> = [0; 16];
+    mutabilis out: acies<u8, 128> = [0; 128];
+
+    si exsc_crypto_chacha20_poly1305_seal(cap, key, nonce, aad, 12, pt, 114, ct, tag) ne 0 { redde 140; }
+    firma exp_tag: acies<u8, 16> = [
+        0x1a, 0xe1, 0x0b, 0x59, 0x4f, 0x09, 0xe2, 0x6a,
+        0x7e, 0x90, 0x2e, 0xcb, 0xd0, 0x60, 0x06, 0x91
+    ];
+    si eq16(cap, tag, exp_tag) ne 0 { redde 141; }
+
+    // Decrypt valid
+    si exsc_crypto_chacha20_poly1305_open(cap, key, nonce, aad, 12, ct, 114, tag, out) ne 0 { redde 142; }
+    per i in 0..114 {
+        si out[i] ne pt[i] { redde 143; }
+    }
+
+    // Attack 1: 1-bit flip in ciphertext -> MUST fail (4) & zero out
+    ct[0] = ct[0] ^ 0x01;
+    per i in 0..114 { out[i] = 0xaa; }
+    si exsc_crypto_chacha20_poly1305_open(cap, key, nonce, aad, 12, ct, 114, tag, out) ne 4 { redde 144; }
+    si est_nihil128(out, 114) ne 0 { redde 145; }
+    ct[0] = ct[0] ^ 0x01;
+
+    // Attack 2: 1-bit flip in tag -> MUST fail (4) & zero out
+    tag[7] = tag[7] ^ 0x02;
+    per i in 0..114 { out[i] = 0xaa; }
+    si exsc_crypto_chacha20_poly1305_open(cap, key, nonce, aad, 12, ct, 114, tag, out) ne 4 { redde 146; }
+    si est_nihil128(out, 114) ne 0 { redde 147; }
+    tag[7] = tag[7] ^ 0x02;
+
+    // Attack 3: 1-bit flip in AAD -> MUST fail (4) & zero out
+    aad[11] = aad[11] ^ 0x01;
+    per i in 0..114 { out[i] = 0xaa; }
+    si exsc_crypto_chacha20_poly1305_open(cap, key, nonce, aad, 12, ct, 114, tag, out) ne 4 { redde 148; }
+    si est_nihil128(out, 114) ne 0 { redde 149; }
+    aad[11] = aad[11] ^ 0x01;
+
+    // Attack 4: wrong key -> MUST fail (4) & zero out
+    key[31] = key[31] ^ 0x01;
+    per i in 0..114 { out[i] = 0xaa; }
+    si exsc_crypto_chacha20_poly1305_open(cap, key, nonce, aad, 12, ct, 114, tag, out) ne 4 { redde 150; }
+    si est_nihil128(out, 114) ne 0 { redde 151; }
+    key[31] = key[31] ^ 0x01;
+
+    // Attack 5: wrong nonce -> MUST fail (4) & zero out
+    nonce[0] = nonce[0] ^ 0x01;
+    per i in 0..114 { out[i] = 0xaa; }
+    si exsc_crypto_chacha20_poly1305_open(cap, key, nonce, aad, 12, ct, 114, tag, out) ne 4 { redde 152; }
+    si est_nihil128(out, 114) ne 0 { redde 153; }
+    redde 0;
+}
+
+// ---- Suite 5: Ed25519 (RFC 8032 Section 7.1 TV1 & TV2 + 3 tamper tests) ----------
+
+functio proba_ed25519(cap: &tentor) -> u64 {
+    // RFC 8032 Section 7.1 Test Vector 1 (empty message)
+    firma sk1: acies<u8, 32> = [
+        0x9d, 0x61, 0xb1, 0x9d, 0xef, 0xfd, 0x5a, 0x60,
+        0xba, 0x84, 0x4a, 0xf4, 0x92, 0xec, 0x2c, 0xc4,
+        0x44, 0x49, 0xc5, 0x69, 0x7b, 0x32, 0x69, 0x19,
+        0x70, 0x3b, 0xac, 0x03, 0x1c, 0xae, 0x7f, 0x60
+    ];
+    firma exp_pk1: acies<u8, 32> = [
+        0xd7, 0x5a, 0x98, 0x01, 0x82, 0xb1, 0x0a, 0xb7,
+        0xd5, 0x4b, 0xfe, 0xd3, 0xc9, 0x64, 0x07, 0x3a,
+        0x0e, 0xe1, 0x72, 0xf3, 0xda, 0xa6, 0x23, 0x25,
+        0xaf, 0x02, 0x1a, 0x68, 0xf7, 0x07, 0x51, 0x1a
+    ];
+    firma exp_sig1: acies<u8, 64> = [
+        0xe5, 0x56, 0x43, 0x00, 0xc3, 0x60, 0xac, 0x72,
+        0x90, 0x86, 0xe2, 0xcc, 0x80, 0x6e, 0x82, 0x8a,
+        0x84, 0x87, 0x7f, 0x1e, 0xb8, 0xe5, 0xd9, 0x74,
+        0xd8, 0x73, 0xe0, 0x65, 0x22, 0x49, 0x01, 0x55,
+        0x5f, 0xb8, 0x82, 0x15, 0x90, 0xa3, 0x3b, 0xac,
+        0xc6, 0x1e, 0x39, 0x70, 0x1c, 0xf9, 0xb4, 0x6b,
+        0xd2, 0x5b, 0xf5, 0xf0, 0x59, 0x5b, 0xbe, 0x24,
+        0x65, 0x51, 0x41, 0x43, 0x8e, 0x7a, 0x10, 0x0b
+    ];
+    mutabilis pk: acies<u8, 32> = [0; 32];
+    mutabilis msg: acies<u8, 128> = [0; 128];
+    mutabilis sig: acies<u8, 64> = [0; 64];
+
+    si exsc_crypto_ed25519_pubkey(cap, sk1, pk) ne 0 { redde 160; }
+    si eq32(cap, pk, exp_pk1) ne 0 { redde 161; }
+    si scribe_signum(cap, sk1, msg, 0, sig) ne 0 { redde 162; }
+    si exsc_crypto_const_eq(cap, sig, exp_sig1, 64) ne 0 { redde 163; }
+    si lege_signum(cap, pk, msg, 0, sig) ne 0 { redde 164; }
+
+    // RFC 8032 Section 7.1 Test Vector 2 (1-byte message 0x72)
+    firma sk2: acies<u8, 32> = [
+        0x4c, 0xcd, 0x08, 0x9b, 0x28, 0xff, 0x96, 0xda,
+        0x9d, 0xb6, 0xc3, 0x46, 0xec, 0x11, 0x4e, 0x0f,
+        0x5b, 0x8a, 0x31, 0x9f, 0x35, 0xab, 0xa6, 0x24,
+        0xda, 0x8c, 0xf6, 0xed, 0x4f, 0xb8, 0xa6, 0xfb
+    ];
+    firma exp_pk2: acies<u8, 32> = [
+        0x3d, 0x40, 0x17, 0xc3, 0xe8, 0x43, 0x89, 0x5a,
+        0x92, 0xb7, 0x0a, 0xa7, 0x4d, 0x1b, 0x7e, 0xbc,
+        0x9c, 0x98, 0x2c, 0xcf, 0x2e, 0xc4, 0x96, 0x8c,
+        0xc0, 0xcd, 0x55, 0xf1, 0x2a, 0xf4, 0x66, 0x0c
+    ];
+    firma exp_sig2: acies<u8, 64> = [
+        0x92, 0xa0, 0x09, 0xa9, 0xf0, 0xd4, 0xca, 0xb8,
+        0x72, 0x0e, 0x82, 0x0b, 0x5f, 0x64, 0x25, 0x40,
+        0xa2, 0xb2, 0x7b, 0x54, 0x16, 0x50, 0x3f, 0x8f,
+        0xb3, 0x76, 0x22, 0x23, 0xeb, 0xdb, 0x69, 0xda,
+        0x08, 0x5a, 0xc1, 0xe4, 0x3e, 0x15, 0x99, 0x6e,
+        0x45, 0x8f, 0x36, 0x13, 0xd0, 0xf1, 0x1d, 0x8c,
+        0x38, 0x7b, 0x2e, 0xae, 0xb4, 0x30, 0x2a, 0xee,
+        0xb0, 0x0d, 0x29, 0x16, 0x12, 0xbb, 0x0c, 0x00
+    ];
+    msg[0] = 0x72;
+    si exsc_crypto_ed25519_pubkey(cap, sk2, pk) ne 0 { redde 165; }
+    si eq32(cap, pk, exp_pk2) ne 0 { redde 166; }
+    si scribe_signum(cap, sk2, msg, 1, sig) ne 0 { redde 167; }
+    si exsc_crypto_const_eq(cap, sig, exp_sig2, 64) ne 0 { redde 168; }
+    si lege_signum(cap, pk, msg, 1, sig) ne 0 { redde 169; }
+
+    // Attack 1: 1-bit flip in message -> MUST fail (4)
+    msg[0] = msg[0] ^ 0x01;
+    si lege_signum(cap, pk, msg, 1, sig) ne 4 { redde 170; }
+    msg[0] = msg[0] ^ 0x01;
+
+    // Attack 2: 1-bit flip in signature -> MUST fail (4)
+    sig[63] = sig[63] ^ 0x01;
+    si lege_signum(cap, pk, msg, 1, sig) ne 4 { redde 171; }
+    sig[63] = sig[63] ^ 0x01;
+
+    // Attack 3: wrong public key (TV1 pubkey for TV2 sig) -> MUST fail (4)
+    si lege_signum(cap, exp_pk1, msg, 1, sig) ne 4 { redde 172; }
+    redde 0;
+}
+
+// ---- Suite 6: X25519 (RFC 7748 Section 6.1 + low-order/all-zero rejection) -------
+
+functio proba_x25519(cap: &tentor) -> u64 {
+    firma alice_sk: acies<u8, 32> = [
+        0x77, 0x07, 0x6d, 0x0a, 0x73, 0x18, 0xa5, 0x7d,
+        0x3c, 0x16, 0xc1, 0x72, 0x51, 0xb2, 0x66, 0x45,
+        0xdf, 0x4c, 0x2f, 0x87, 0xeb, 0xc0, 0x99, 0x2a,
+        0xb1, 0x77, 0xfb, 0xa5, 0x1d, 0xb9, 0x2c, 0x2a
+    ];
+    firma exp_alice_pk: acies<u8, 32> = [
+        0x85, 0x20, 0xf0, 0x09, 0x89, 0x30, 0xa7, 0x54,
+        0x74, 0x8b, 0x7d, 0xdc, 0xb4, 0x3e, 0xf7, 0x5a,
+        0x0d, 0xbf, 0x3a, 0x0d, 0x26, 0x38, 0x1a, 0xf4,
+        0xeb, 0xa4, 0xa9, 0x8e, 0xaa, 0x9b, 0x4e, 0x6a
+    ];
+    firma bob_sk: acies<u8, 32> = [
+        0x5d, 0xab, 0x08, 0x7e, 0x62, 0x4a, 0x8a, 0x4b,
+        0x79, 0xe1, 0x7f, 0x8b, 0x83, 0x80, 0x0e, 0xe6,
+        0x6f, 0x3b, 0xb1, 0x29, 0x26, 0x18, 0xb6, 0xfd,
+        0x1c, 0x2f, 0x8b, 0x27, 0xff, 0x88, 0xe0, 0xeb
+    ];
+    firma exp_bob_pk: acies<u8, 32> = [
+        0xde, 0x9e, 0xdb, 0x7d, 0x7b, 0x7d, 0xc1, 0xb4,
+        0xd3, 0x5b, 0x61, 0xc2, 0xec, 0xe4, 0x35, 0x37,
+        0x3f, 0x83, 0x43, 0xc8, 0x5b, 0x78, 0x67, 0x4d,
+        0xad, 0xfc, 0x7e, 0x14, 0x6f, 0x88, 0x2b, 0x4f
+    ];
+    firma exp_shared: acies<u8, 32> = [
+        0x4a, 0x5d, 0x9d, 0x5b, 0xa4, 0xce, 0x2d, 0xe1,
+        0x72, 0x8e, 0x3b, 0xf4, 0x80, 0x35, 0x0f, 0x25,
+        0xe0, 0x7e, 0x21, 0xc9, 0x47, 0xd1, 0x9e, 0x33,
+        0x76, 0xf0, 0x9b, 0x3c, 0x1e, 0x16, 0x17, 0x42
+    ];
+
+    mutabilis alice_pk: acies<u8, 32> = [0; 32];
+    mutabilis bob_pk: acies<u8, 32> = [0; 32];
+    mutabilis sh_a: acies<u8, 32> = [0; 32];
+    mutabilis sh_b: acies<u8, 32> = [0; 32];
+
+    si exsc_crypto_x25519_pubkey(cap, alice_sk, alice_pk) ne 0 { redde 180; }
+    si eq32(cap, alice_pk, exp_alice_pk) ne 0 { redde 181; }
+    si exsc_crypto_x25519_pubkey(cap, bob_sk, bob_pk) ne 0 { redde 182; }
+    si eq32(cap, bob_pk, exp_bob_pk) ne 0 { redde 183; }
+
+    si iunge_claves(cap, alice_sk, bob_pk, sh_a) ne 0 { redde 184; }
+    si iunge_claves(cap, bob_sk, alice_pk, sh_b) ne 0 { redde 185; }
+    si eq32(cap, sh_a, exp_shared) ne 0 { redde 186; }
+    si eq32(cap, sh_b, exp_shared) ne 0 { redde 187; }
+
+    // Attack 1: all-zero peer public key -> MUST reject (5) & zero output
+    firma low0: acies<u8, 32> = [0; 32];
+    per i in 0..32 { sh_a[i] = 0xaa; }
+    si iunge_claves(cap, alice_sk, low0, sh_a) ne 5 { redde 188; }
+    si est_nihil32(sh_a) ne 0 { redde 189; }
+
+    // Attack 2: low-order point u = 1 -> MUST reject (5) & zero output
+    mutabilis low1: acies<u8, 32> = [0; 32];
+    low1[0] = 1;
+    per i in 0..32 { sh_a[i] = 0xaa; }
+    si iunge_claves(cap, alice_sk, low1, sh_a) ne 5 { redde 190; }
+    si est_nihil32(sh_a) ne 0 { redde 191; }
+
+    // Attack 3: order-8 low-order Curve25519 point -> MUST reject (5) & zero output
+    firma low8: acies<u8, 32> = [
+        0xe0, 0xeb, 0x7a, 0x7c, 0x3b, 0x41, 0xb8, 0xae,
+        0x16, 0x56, 0xe3, 0xfa, 0xf1, 0x9f, 0xc4, 0x6a,
+        0xda, 0x09, 0x8d, 0xeb, 0x9c, 0x32, 0xb1, 0xfd,
+        0x86, 0x62, 0x05, 0x16, 0x5f, 0x49, 0xb8, 0x00
+    ];
+    per i in 0..32 { sh_a[i] = 0xaa; }
+    si iunge_claves(cap, alice_sk, low8, sh_a) ne 5 { redde 192; }
+    si est_nihil32(sh_a) ne 0 { redde 193; }
+    redde 0;
+}
+
+// ---- Suite 7: Constant-time compare, secure zeroing, CSPRNG, revocation ---
+
+functio proba_utilia(cap: &tentor) -> u64 {
+    mutabilis a: acies<u8, 64> = [0; 64];
+    mutabilis b: acies<u8, 64> = [0; 64];
+    per i in 0..32 {
+        a[i] = (i + 7) sicut u8;
+        b[i] = (i + 7) sicut u8;
+    }
+    si exsc_crypto_const_eq(cap, a, b, 32) ne 0 { redde 200; }
+    // 1-bit flip at start, middle, end
+    b[0] = b[0] ^ 0x01;
+    si exsc_crypto_const_eq(cap, a, b, 32) ne 4 { redde 201; }
+    b[0] = b[0] ^ 0x01;
+    b[15] = b[15] ^ 0x80;
+    si exsc_crypto_const_eq(cap, a, b, 32) ne 4 { redde 202; }
+    b[15] = b[15] ^ 0x80;
+    b[31] = b[31] ^ 0x01;
+    si exsc_crypto_const_eq(cap, a, b, 32) ne 4 { redde 203; }
+
+    // Secure zeroing (OPENSSL_cleanse)
+    mutabilis secret: acies<u8, 32> = [0x5a; 32];
+    si exsc_crypto_zeroize(cap, secret, 32) ne 0 { redde 204; }
+    si est_nihil32(secret) ne 0 { redde 205; }
+
+    // Explicit CSPRNG (two 32-byte draws must be non-zero and distinct)
+    mutabilis r1: acies<u8, 32> = [0; 32];
+    mutabilis r2: acies<u8, 32> = [0; 32];
+    si exsc_crypto_random_bytes(cap, r1, 32) ne 0 { redde 206; }
+    si exsc_crypto_random_bytes(cap, r2, 32) ne 0 { redde 207; }
+    si est_nihil32(r1) eq 0 { redde 208; }
+    si est_nihil32(r2) eq 0 { redde 209; }
+    si eq32(cap, r1, r2) eq 0 { redde 210; }
+
+    redde 0;
+}
+
+publica functio applica_probas() -> u64 {
+    mutabilis rc: u64 = proba_cap();
+    si rc ne 0 { redde rc; }
+
+    mutabilis cap = tentor { sigillum: 0, fons: 0 };
+    rc = cape_custodiam(cap, 1);
+    si rc ne 0 { redde 100; }
+
+    rc = proba_sha256(cap);
+    si rc ne 0 { redde rc; }
+
+    rc = proba_aes_gcm(cap);
+    si rc ne 0 { redde rc; }
+
+    rc = proba_chacha(cap);
+    si rc ne 0 { redde rc; }
+
+    rc = proba_ed25519(cap);
+    si rc ne 0 { redde rc; }
+
+    rc = proba_x25519(cap);
+    si rc ne 0 { redde rc; }
+
+    rc = proba_utilia(cap);
+    si rc ne 0 { redde rc; }
+
+    // Revocation: after solve_custodiam, capability MUST be rejected
+    mutabilis r_after: acies<u8, 32> = [0; 32];
+    si solve_custodiam(cap) ne 0 { redde 211; }
+    si exsc_crypto_random_bytes(cap, r_after, 32) ne 1 { redde 212; }
+
+    redde 0;
+}

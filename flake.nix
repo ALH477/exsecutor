@@ -320,14 +320,19 @@
         , host
         , pkgs ? null
         , hospes ? (if pkgs == null then "x86_64-linux" else hospesForPkgs pkgs)
+        , buildInputs ? [ ]
         , cflags ? [ ]
+        , ldflags ? [ ]
         , postInstall ? ""
         , meta ? { }
         }:
+        let
+          hostSources = if builtins.isList host then host else [ host ];
+        in
         # pkgs given (cross support): compile C with that pkgs' stdenv (e.g.
         # pkgsCross.riscv64) and run exsc natively on the build platform.
         (if pkgs == null then buildPkgs else pkgs).stdenv.mkDerivation {
-          inherit pname version src meta postInstall;
+          inherit pname version src buildInputs meta postInstall;
           nativeBuildInputs = [ (if pkgs == null then exscPkg else buildPlatformExsc) ];
           dontConfigure = true;
           buildPhase = ''
@@ -337,7 +342,8 @@
               -o ${nixpkgsLib.escapeShellArg pname}.c
             $CC -std=c11 -O2 -ffp-contract=off -fno-fast-math \
               ${nixpkgsLib.escapeShellArgs cflags} \
-              ${nixpkgsLib.escapeShellArg pname}.c ${nixpkgsLib.escapeShellArg host} \
+              ${nixpkgsLib.escapeShellArg pname}.c ${nixpkgsLib.escapeShellArgs hostSources} \
+              ${nixpkgsLib.escapeShellArgs ldflags} \
               -o ${nixpkgsLib.escapeShellArg pname}
             runHook postBuild
           '';
@@ -417,6 +423,32 @@
         };
       };
       somniumCPkg = buildExsecutorCProgram somniumCArgs;
+
+      # examples/cryptographia/: vetted standard cryptography integration
+      # (OpenSSL 3 libcrypto via audited C11 shim; ADR 0023).
+      cryptographiaSrc = nixpkgsLib.fileset.toSource {
+        root = ./.;
+        fileset = ./examples/cryptographia;
+      };
+      cryptographiaCPkg = buildExsecutorCProgram {
+        pname = "cryptographia";
+        version = "0.1.0";
+        src = cryptographiaSrc;
+        sources = [ "examples/cryptographia/cryptographia.exsc" ];
+        host = [
+          "examples/cryptographia/exsc_crypto_openssl.c"
+          "examples/cryptographia/proba.c"
+        ];
+        buildInputs = [ pkgs.openssl ];
+        cflags = [ "-Iexamples/cryptographia" ];
+        ldflags = [ "-lcrypto" ];
+        meta = {
+          description = "cryptographia -- demonstrated vetted standard cryptography integration (OpenSSL 3 libcrypto)";
+          license = nixpkgsLib.licenses.gpl3Plus;
+          platforms = [ system ];
+          mainProgram = "cryptographia";
+        };
+      };
 
       # ----------------------------------------------------------------------
       # lib.buildExsecutorGuard -- a buildExsecutorProgram whose syscall
@@ -908,18 +940,23 @@
             , host
             , pkgs ? null
             , hospes ? (if pkgs == null then defaultHospes else hospesForPkgs pkgs)
+            , buildInputs ? [ ]
             , cflags ? [ ]
+            , ldflags ? [ ]
             , postInstall ? ""
             , meta ? { }
             }:
+            let
+              hostSources = if builtins.isList host then host else [ host ];
+            in
             (if pkgs == null then targetPkgs else pkgs).stdenv.mkDerivation {
-              inherit pname version src meta postInstall;
+              inherit pname version src buildInputs meta postInstall;
               nativeBuildInputs = [ (if pkgs == null then targetExsc else buildPlatformExsc) ];
               dontConfigure = true;
               buildPhase = ''
                 runHook preBuild
                 exsc aedifica --hospes ${nixpkgsLib.escapeShellArg hospes} --emitte c                   ${nixpkgsLib.escapeShellArgs sources}                   -o ${nixpkgsLib.escapeShellArg pname}.c
-                $CC -std=c11 -O2 -ffp-contract=off -fno-fast-math                   ${nixpkgsLib.escapeShellArgs cflags}                   ${nixpkgsLib.escapeShellArg pname}.c ${nixpkgsLib.escapeShellArg host}                   -o ${nixpkgsLib.escapeShellArg pname}
+                $CC -std=c11 -O2 -ffp-contract=off -fno-fast-math                   ${nixpkgsLib.escapeShellArgs cflags}                   ${nixpkgsLib.escapeShellArg pname}.c ${nixpkgsLib.escapeShellArgs hostSources}                   ${nixpkgsLib.escapeShellArgs ldflags}                   -o ${nixpkgsLib.escapeShellArg pname}
                 runHook postBuild
               '';
               installPhase = ''
@@ -966,6 +1003,7 @@
           exsc = exscPkg;
           somnium = somniumPkg;
           somnium-c = somniumCPkg;
+          cryptographia-c = cryptographiaCPkg;
           custos-filtrum = custosFiltrumPkg;
           default = if compilerExists then exscPkg else fasmg-x86;
         };
