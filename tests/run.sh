@@ -2068,6 +2068,8 @@ run_differential_tests() {
   #   an unknown triple            exit 4: not a row of the table
   #   riscv64-linux without c      exit 4: a row whose only backend is the C
   #                                one, asked for without asking for it
+  #   aarch64-linux without c      exit 4: the same, for the third 64-bit row
+  #                                (ADR 0028)
   #   mips64-none-o64 without c    exit 4: the same, for a second reason --
   #                                its addresses are 32-bit and the reference
   #                                emitter refuses a narrow address by name
@@ -2120,22 +2122,36 @@ run_differential_tests() {
     }
     drv_case "--emitte c without -o" 2 \
       aedifica --hospes x86_64-linux --emitte c "${hw[@]}"
-    drv_case "--hospes aarch64-linux (not in the table)" 4 \
-      aedifica --hospes aarch64-linux --emitte c "${hw[@]}" -o "$workdir/a.c"
+    # wasm32-wasi, not aarch64-linux: aarch64-linux was the unknown triple
+    # here until ADR 0028 added it to the closed table as a 64-bit,
+    # --emitte c only row, and this case then failed with exit 0.
+    drv_case "--hospes wasm32-wasi (not in the table)" 4 \
+      aedifica --hospes wasm32-wasi --emitte c "${hw[@]}" -o "$workdir/a.c"
     drv_case "--hospes mips64-none-o64 without --emitte c" 4 \
       aedifica --hospes mips64-none-o64 "${hw[@]}" -o "$workdir/a.asm"
     drv_case "--hospes riscv64-linux without --emitte c" 4 \
       aedifica --hospes riscv64-linux "${hw[@]}" -o "$workdir/a.asm"
+    drv_case "--hospes aarch64-linux without --emitte c" 4 \
+      aedifica --hospes aarch64-linux "${hw[@]}" -o "$workdir/a.asm"
     drv_case "--hospes x86_64-linux --emitte c" 0 \
       aedifica --hospes x86_64-linux --emitte c "${hw[@]}" -o "$workdir/x86.c"
     drv_case "--hospes riscv64-linux --emitte c" 0 \
       aedifica --hospes riscv64-linux --emitte c "${hw[@]}" -o "$workdir/rv.c"
+    drv_case "--hospes aarch64-linux --emitte c" 0 \
+      aedifica --hospes aarch64-linux --emitte c "${hw[@]}" -o "$workdir/a64.c"
     drv_case "--hospes mips64-none-o64 --emitte c" 0 \
       aedifica --hospes mips64-none-o64 --emitte c "${hw[@]}" -o "$workdir/o64.c"
     if cmp -s "$workdir/x86.c" "$workdir/rv.c"; then
       ok "driver: the two 64-bit rows emit byte-identical units"
     else
       bad "driver: the two 64-bit rows differ, and both are 64-bit"
+    fi
+    # aarch64-linux is the third 64-bit row (ADR 0028): same mensura, so the
+    # same bytes as x86_64-linux.
+    if cmp -s "$workdir/x86.c" "$workdir/a64.c"; then
+      ok "driver: aarch64-linux emits a unit byte-identical to x86_64-linux"
+    else
+      bad "driver: aarch64-linux differs from x86_64-linux, and both are 64-bit"
     fi
     # The 32-bit row must emit something DIFFERENT, and the difference must
     # not be confined to the prologue's one `_Static_assert` line. Reading

@@ -252,9 +252,9 @@ with no arguments prints its usage, its options, and its exit-status table.
 id: adr-count
 kind: glob_count
 glob: docs/decisions/0*.md
-equals: 28
+equals: 29
 -->
-`docs/decisions/` holds twenty-eight ADRs — `0001` through `0027` plus the
+`docs/decisions/` holds twenty-nine ADRs — `0001` through `0028` plus the
 companion `0017-refero-expression-form` — immutable once
 written; superseded, never edited (a status line and an Open list may be
 updated).

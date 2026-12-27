@@ -229,7 +229,7 @@ drv_m_emptyhospes db 'aedifica: --hospes: TRIPLE must not be empty',0
 ; said "there is no second backend to pick", which stopped being true the
 ; day `--emitte c` existed -- text is not permanent (spec 8.3), and this is
 ; the amendment.
-drv_m_hospesunsup db 'aedifica: --hospes: not a value this build accepts. The closed table is x86_64-linux (both backends), riscv64-linux (--emitte c only) and mips64-none-o64 (--emitte c only, and its mensura is 32). Spec 9.5 forbids guessing one. Got: ',0
+drv_m_hospesunsup db 'aedifica: --hospes: not a value this build accepts. The closed table is x86_64-linux (both backends), riscv64-linux (--emitte c only), aarch64-linux (--emitte c only) and mips64-none-o64 (--emitte c only, and its mensura is 32). Spec 9.5 forbids guessing one. Got: ',0
 drv_m_hospesnoc db 'aedifica: --hospes: this value names no reference backend, so it needs --emitte c. The reference backend emits x86-64 fasmg text and targets x86_64-linux alone. Got: ',0
 ; The driver's `--hospes` row travels into `bfc_emit_unit` unchanged, so the
 ; two enumerations must agree value for value. Asserted at ASSEMBLY time
@@ -240,6 +240,7 @@ assert DRV_HOSPES_NONE    = BFC_HOSPES_NONE
 assert DRV_HOSPES_X86_64  = BFC_HOSPES_X86_64
 assert DRV_HOSPES_RISCV64 = BFC_HOSPES_RISCV64
 assert DRV_HOSPES_MIPS64  = BFC_HOSPES_MIPS64
+assert DRV_HOSPES_AARCH64 = BFC_HOSPES_AARCH64
 
 drv_m_emitcnoout db 'aedifica: --emitte c, h and rs require -o OUT. Unlike tokens, cst and ast, each emits an ARTIFACT rather than a stage dump: spec 12 makes OUT the emitted text exsc never assembles, and the reproducibility gates diff OUT files. A C translation unit on stdout would be the one emitted text with no file to diff.',0
 drv_m_nosrc  db 'aedifica: no SOURCE given',0
@@ -1108,6 +1109,18 @@ proc drv_aedifica, argc, argv
 	jl	.hospes_needs_c		; c, h and rs all take the C path
 	jmp	.hospes_known
   .not_riscv:
+	mov	rdi, [r15 + DrvCtx.hospes]
+	mov	rsi, [r15 + DrvCtx.hospesn]
+	lea	rdx, [drv_v_aarch64]
+	call	drv_arg_is
+	test	eax, eax
+	jz	.not_aarch64
+	mov	dword [drvhos], DRV_HOSPES_AARCH64
+	; this row names no reference backend, so it needs --emitte c
+	cmp	dword [r15 + DrvCtx.emitte], DRV_EMIT_C
+	jl	.hospes_needs_c		; c, h and rs all take the C path
+	jmp	.hospes_known
+  .not_aarch64:
 	mov	rdi, [r15 + DrvCtx.hospes]
 	mov	rsi, [r15 + DrvCtx.hospesn]
 	lea	rdx, [drv_v_mips64]

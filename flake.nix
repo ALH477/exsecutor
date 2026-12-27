@@ -877,7 +877,9 @@
       # flakes can emit portable C11 from .exsc at Nix build time instead of
       # committing generated C. Hand-enumerated (no flake-utils input).
       defaultHospesFor = targetSystem:
-        if targetSystem == "riscv64-linux" then "riscv64-linux" else "x86_64-linux";
+        if targetSystem == "riscv64-linux" then "riscv64-linux"
+        else if targetSystem == "aarch64-linux" then "aarch64-linux"
+        else "x86_64-linux";
 
       mkEmulatedExsc = targetSystem:
         let
@@ -889,6 +891,36 @@
 
       exscFor = targetSystem:
         if targetSystem == system then exscPkg else mkEmulatedExsc targetSystem;
+
+      # Native C11 bootstrapped compiler (ADR 0028, Issue #27). Built natively
+      # on x86_64-linux, aarch64-linux, and riscv64-linux with no qemu-user.
+      # Separate from packages.<system>.exsc, whose build closure stays strictly [ fasmg ].
+      mkBootstrapExsc = targetSystem:
+        let
+          targetPkgs = import nixpkgs { system = targetSystem; };
+        in
+        targetPkgs.stdenv.mkDerivation {
+          pname = "exsc-bootstrap";
+          version = "0.0.0-unreleased";
+          src = ./compiler/bootstrap;
+          dontConfigure = true;
+          buildPhase = ''
+            runHook preBuild
+            $CC -std=c11 -O2 -Wall -Wextra -Werror \
+              exsc_bootstrap.c exsc_host.c -o exsc-bootstrap
+            runHook postBuild
+          '';
+          installPhase = ''
+            runHook preInstall
+            install -Dm0755 exsc-bootstrap "$out/bin/exsc-bootstrap"
+            runHook postInstall
+          '';
+          meta = {
+            description = "Self-hosted Exsecutor -> C11 bootstrap compiler (native C11 build)";
+            license = nixpkgsLib.licenses.gpl3Plus;
+            platforms = [ "x86_64-linux" "aarch64-linux" "riscv64-linux" ];
+          };
+        };
 
       # exsc as it runs on the build platform: the native audited binary on
       # x86_64-linux (always, as system is pinned there), or the qemu-user
@@ -903,6 +935,7 @@
       hospesForPkgs = p:
         let hp = p.stdenv.hostPlatform; in
         if hp.isRiscV64 then "riscv64-linux"
+        else if hp.isAarch64 then "aarch64-linux"
         else if hp.isMips && hp.isBigEndian && hp.is32bit then "mips64-none-o64"
         else "x86_64-linux";
 
@@ -1009,6 +1042,7 @@
           inherit fasmg-x86;
           fasmg = fasmgPkg;
           exsc = exscPkg;
+          exsc-bootstrap = mkBootstrapExsc system;
           somnium = somniumPkg;
           somnium-c = somniumCPkg;
           cryptographia-c = cryptographiaCPkg;
@@ -1017,10 +1051,12 @@
         };
         aarch64-linux = rec {
           exsc = exscFor "aarch64-linux";
+          exsc-bootstrap = mkBootstrapExsc "aarch64-linux";
           default = exsc;
         };
         riscv64-linux = rec {
           exsc = exscFor "riscv64-linux";
+          exsc-bootstrap = mkBootstrapExsc "riscv64-linux";
           default = exsc;
         };
       };

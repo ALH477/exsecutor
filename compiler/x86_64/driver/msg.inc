@@ -307,6 +307,7 @@ drv_s_usage:
 	db '                       is the target`s usize and so its address width:', 10
 	db '                         x86_64-linux     64  both backends', 10
 	db '                         riscv64-linux    64  --emitte c only', 10
+	db '                         aarch64-linux    64  --emitte c only', 10
 	db '                         mips64-none-o64  32  --emitte c only', 10
 	db '                       On the o64 row `mensura` is 32, so `+` traps at', 10
 	db '                       2^32 rather than 2^64 -- the target`s semantics,', 10

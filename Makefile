@@ -22,7 +22,7 @@ export INCLUDE
 SRC     = compiler/x86_64/exsc.asm
 OUT     = build/exsc
 
-.PHONY: all clean test test-device test-lisp audit reproduce smoke spec-check map-order-probe check
+.PHONY: all clean test test-device test-lisp audit reproduce smoke spec-check map-order-probe bootstrap bootstrap-redteam check
 
 all: $(OUT)
 
@@ -63,6 +63,15 @@ endif
 
 test: $(EXSC_DEP)
 	tests/run.sh
+
+# Self-hosted C11 bootstrap compiler (Issue #27, ADR 0028).
+# Runs Stage 0 -> Stage 1 -> Stage 2 == Stage 3 fixed-point verification.
+bootstrap: $(EXSC_DEP)
+	FASMG=$(FASMG) tools/bootstrap-verify.sh
+
+# Red-team security & ASan/UBSan audit of the bootstrapped compiler.
+bootstrap-redteam: $(EXSC_DEP)
+	tools/bootstrap-redteam.sh
 
 # Lisp frontend (.exsl -> .exsc) unit and fasmg/C11 differential tests.
 test-lisp: $(EXSC_DEP)
