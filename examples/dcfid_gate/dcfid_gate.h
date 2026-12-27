@@ -29,5 +29,5 @@ uint64_t exs_admitte_signum(unsigned char *b, uint64_t n, uint64_t genus);
 uint64_t exs_admitte_summam(uint64_t c);
 uint64_t exs_admitte_formam_signaturae(unsigned char *b, uint64_t n);
 
-_Noreturn void exsrt_abortus(unsigned kind);
+int exsrt_abortus(unsigned kind);
 #endif

@@ -26,5 +26,5 @@ uint64_t exs_ordo_ipv4(unsigned char *b, uint64_t n);
 uint64_t exs_admitte_portum(unsigned char *b, uint64_t n);
 uint64_t exs_admitte_intervallum(unsigned char *b, uint64_t n);
 
-_Noreturn void exsrt_abortus(unsigned kind);
+int exsrt_abortus(unsigned kind);
 #endif

@@ -18,7 +18,7 @@
 #include <string.h>
 #include "dcfs_gate.h"
 
-_Noreturn void exsrt_abortus(unsigned kind)
+int exsrt_abortus(unsigned kind)
 {
   fprintf(stderr, "dcfs_gate: exsrt_abortus(%u)\n", kind);
   abort();

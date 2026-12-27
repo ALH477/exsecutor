@@ -15,7 +15,7 @@
 #include <string.h>
 #include "watchdawg_gate.h"
 
-_Noreturn void exsrt_abortus(unsigned kind)
+int exsrt_abortus(unsigned kind)
 {
   fprintf(stderr, "watchdawg_gate: exsrt_abortus(%u)\n", kind);
   abort();

@@ -15,7 +15,7 @@
 #include <string.h>
 #include "dcf_net_gate.h"
 
-_Noreturn void exsrt_abortus(unsigned kind)
+int exsrt_abortus(unsigned kind)
 {
   fprintf(stderr, "dcf_net_gate: exsrt_abortus(%u)\n", kind);
   abort();

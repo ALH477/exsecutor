@@ -75,7 +75,7 @@
 LEX_ROOT_COUNT = 18
 LEX_SUFFIX_COUNT = 6
 LEX_PREFIX_COUNT = 8
-LEX_LOAN_COUNT = 168
+LEX_LOAN_COUNT = 169
 
 ; ---- prefix-law codes -------------------------------------------------------
 ; 0 is never a real law (NONE is not emitted by any table row); a law field
@@ -265,6 +265,7 @@ lex_loan_text:
 	db	7,'Sarcina'
 	db	11,'redundantia'
 	db	7,'admitte'
+	db	4,'ordo'
 	db	7,'auditus'
 	db	7,'Auditum'
 	db	6,'Status'
@@ -331,6 +332,7 @@ lex_loan_text:
 	db	11,'revertendum'
 	db	4,'alea'
 	db	5,'summa'
+	db	4,'para'
 	db	6,'Pascha'
 	db	7,'titulus'
 	db	6,'subest'
@@ -378,7 +380,6 @@ lex_loan_text:
 	db	8,'suffixum'
 	db	9,'Registrum'
 	db	8,'Receptum'
-	db	4,'para'
 	db	7,'concede'
 	db	5,'migra'
 	db	4,'adeo'
@@ -436,6 +437,7 @@ lex_loan_kind:
 	db	LEXKIND_STRUCT	; Sarcina
 	db	LEXKIND_FN	; redundantia
 	db	LEXKIND_FN	; admitte
+	db	LEXKIND_FN	; ordo
 	db	LEXKIND_FN	; auditus
 	db	LEXKIND_STRUCT	; Auditum
 	db	LEXKIND_STRUCT	; Status
@@ -502,6 +504,7 @@ lex_loan_kind:
 	db	LEXKIND_FN	; revertendum
 	db	LEXKIND_FN	; alea
 	db	LEXKIND_FN	; summa
+	db	LEXKIND_FN	; para
 	db	LEXKIND_FN	; Pascha
 	db	LEXKIND_FN	; titulus
 	db	LEXKIND_FN	; subest
@@ -549,7 +552,6 @@ lex_loan_kind:
 	db	LEXKIND_FN	; suffixum
 	db	LEXKIND_STRUCT	; Registrum
 	db	LEXKIND_STRUCT	; Receptum
-	db	LEXKIND_FN	; para
 	db	LEXKIND_FN	; concede
 	db	LEXKIND_FN	; migra
 	db	LEXKIND_FN	; adeo

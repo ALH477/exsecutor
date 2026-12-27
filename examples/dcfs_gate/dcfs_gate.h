@@ -23,5 +23,5 @@
 uint64_t exs_admitte_caput(unsigned char *b, uint64_t n);
 uint64_t exs_admitte_corpus(unsigned char *b, uint64_t n);
 
-_Noreturn void exsrt_abortus(unsigned kind);
+int exsrt_abortus(unsigned kind);
 #endif
