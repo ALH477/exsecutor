@@ -229,6 +229,56 @@ else
   FAIL=$((FAIL + 1))
 fi
 
+# T12c/T12d: Overflow, underflow, INT64_MIN / -1, overshift under UBSan (no UB, clean abortus 1)
+check_rt_trap() {
+  local label="$1"
+  local file="$2"
+  local tag="$3"
+  "$WORKDIR/exsc-stage2-san" aedifica --hospes x86_64-linux --emitte c "$file" -o "$WORKDIR/${tag}.c"
+  "$CC" -std=c11 -O1 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all "$WORKDIR/${tag}.c" "$SHIM" -o "$WORKDIR/${tag}_bin"
+  set +e
+  "$WORKDIR/${tag}_bin" 2>"$WORKDIR/${tag}.err"
+  local rc=$?
+  set -e
+  if [ "$rc" -eq 132 ] && grep -q "exsecutor: abortus 1" "$WORKDIR/${tag}.err"; then
+    echo "  [PASS] $label (exit 132, exsrt_abortus(1), zero UBSan)"
+    PASS=$((PASS + 1))
+  else
+    echo "  [FAIL] $label rc=$rc err=$(cat "$WORKDIR/${tag}.err")" >&2
+    FAIL=$((FAIL + 1))
+  fi
+}
+
+cat > "$WORKDIR/t12c_add_ovf.exsc" <<'EOF'
+publica functio initium(m: Christus) -> u8 {
+    mutabilis a: u64 = 18446744073709551615;
+    mutabilis b: u64 = 1;
+    firma c: u64 = a + b;
+    redde (c + 7) sicut u8;
+}
+EOF
+check_rt_trap "T12c: u64::MAX + 1 traps cleanly under UBSan" "$WORKDIR/t12c_add_ovf.exsc" "t12c"
+
+cat > "$WORKDIR/t12d_div_min.exsc" <<'EOF'
+publica functio initium(m: Christus) -> u8 {
+    mutabilis a: i64 = -9223372036854775807 - 1;
+    mutabilis b: i64 = -1;
+    firma c: i64 = a / b;
+    redde c sicut u8;
+}
+EOF
+check_rt_trap "T12d: i64 INT64_MIN / -1 traps cleanly under UBSan" "$WORKDIR/t12d_div_min.exsc" "t12d"
+
+cat > "$WORKDIR/t12e_shl_ovf.exsc" <<'EOF'
+publica functio initium(m: Christus) -> u8 {
+    mutabilis a: u64 = 1;
+    mutabilis s: u64 = 64;
+    firma c: u64 = a << s;
+    redde c sicut u8;
+}
+EOF
+check_rt_trap "T12e: u64 overshift traps cleanly under UBSan" "$WORKDIR/t12e_shl_ovf.exsc" "t12e"
+
 # T13: CLI hardening (bad hospes, duplicate source, missing -o)
 set +e
 "$WORKDIR/exsc-stage2-san" aedifica --hospes sparc64-linux --emitte c "$SRC" -o "$WORKDIR/bad_h.c" >/dev/null 2>&1
