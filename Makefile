@@ -22,7 +22,7 @@ export INCLUDE
 SRC     = compiler/x86_64/exsc.asm
 OUT     = build/exsc
 
-.PHONY: all clean test test-device test-lisp audit reproduce smoke spec-check map-order-probe bootstrap bootstrap-redteam mesh-cross-arch check
+.PHONY: all clean test test-device test-lisp fmt fmt-check lint test-fmt audit reproduce smoke spec-check map-order-probe bootstrap bootstrap-redteam mesh-cross-arch check
 
 all: $(OUT)
 
@@ -81,6 +81,25 @@ mesh-cross-arch: $(EXSC_DEP)
 test-lisp: $(EXSC_DEP)
 	python3 tools/lisp/exsl.py --check-dict all
 	python3 -m unittest -v tools/lisp/test_exsl.py tools/lisp/test_dicts.py
+
+# Formatter and linter for .exsc source (tools/exsfmt.py, tools/exslint.py).
+# Separate Python 3 tools; exsc itself is unchanged. `fmt` rewrites the
+# tracked .exsc files in place, `fmt-check` only reports, `lint` runs the
+# default rules. None of them is a prerequisite of `check`: some fixtures
+# deliberately hold the violations they test (CRLF, the legacy Mundus name).
+EXSC_SOURCES = $(shell git ls-files '*.exsc' 2>/dev/null)
+
+fmt:
+	python3 tools/exsfmt.py $(EXSC_SOURCES)
+
+fmt-check:
+	python3 tools/exsfmt.py --check $(EXSC_SOURCES)
+
+lint:
+	python3 tools/exslint.py $(EXSC_SOURCES)
+
+test-fmt: $(EXSC_DEP)
+	python3 -m unittest -v tools/test_exsfmt_lint.py
 
 # The device phase needs an AMD GPU and the ROCm runtime -- hardware, not a
 # flake input -- so it is a separate target rather than part of `test`.
