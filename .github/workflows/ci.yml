@@ -3,8 +3,12 @@
 # (spec §18.2), so there is nothing to put in a matrix.
 name: ci
 
+# A pull request from a branch in this repository fires both `push` and
+# `pull_request`, so an unrestricted `push` ran every PR's CI twice. `push`
+# is limited to `main` (post-merge); every PR is covered by `pull_request`.
 on:
   push:
+    branches: [main]
   pull_request:
 
 jobs:
@@ -41,14 +45,35 @@ jobs:
       - name: make reproduce
         run: nix develop --command make reproduce
 
-      - name: tests/run.sh
-        run: nix develop --command tests/run.sh
+      # tests/run.sh is not repeated here: `nix flake check` above already
+      # runs it in full, as `checks.test` (flake.nix). `make audit` stays,
+      # because it audits the devShell build of build/exsc.
 
       - name: tools/spec-check.sh
         run: nix develop --command tools/spec-check.sh
 
       - name: tools/syscall-audit.sh --self-test
         run: nix develop --command tools/syscall-audit.sh --self-test
+
+      # Neither of these was run by CI before: the Lisp frontend's unit and
+      # differential tests, and the C11 bootstrap fixed point (ADR 0028).
+      - name: make test-lisp
+        run: nix develop --command make test-lisp
+
+      - name: make bootstrap
+        run: nix develop --command make bootstrap
+
+      # Any tools/test_*.py suite, if one is added. None exists today; the
+      # Lisp suites under tools/lisp/ are run by `make test-lisp` above.
+      - name: tools/test_*.py
+        run: |
+          shopt -s nullglob
+          suites=(tools/test_*.py)
+          if [ ${#suites[@]} -eq 0 ]; then
+            echo "no tools/test_*.py suites present"
+            exit 0
+          fi
+          nix develop --command python3 -m unittest -v "${suites[@]}"
 
   # Every file's copyright and licence is declared, in its own SPDX header or
   # in REUSE.toml, with the licence text in LICENSES/.
