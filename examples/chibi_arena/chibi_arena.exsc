@@ -1,0 +1,899 @@
+// examples/chibi_arena/chibi_arena.exsc -- The Exsecutor Council's
+// Pixel-Chibi Neural NPC Pet Arena.
+//
+// Three individually designed and trained pixel-chibi neural NPC pets
+// share a deterministic 64.0 x 64.0 arena with three glowing orbs:
+//   * Pet 0: Parilis  (Council Member 1, steel-and-amber register golem)
+//   * Pet 1: Thecula  (Council Member 2, mint-teal craft-fox)
+//   * Pet 2: Normula  (Council Member 3, laurel-crowned royal-violet owl)
+//
+// Each pet is controlled by its own 90-parameter f64 MLP (8 -> 8 -> 2,
+// fast_tanh(z) = z / (1 + |z|)). The simulation kernel, neural forward
+// pass, 1-step gradient weight update, and 128 x 128 RGBA8 software
+// framebuffer renderer (Superficies) are zero-capability and
+// allocation-free: authority enters once at initium(m: Christus) to
+// print the verified summary and compact ASCII arena map.
+//
+// Bit-exact across the freestanding x86-64 fasmg backend and the C11
+// backend (--emitte c under gcc/clang -O0/-O2 with UBSan).
+
+// ---- trained 8->8->2 f64 MLP weights (90 params each) -----------------------
+// Loaded into Arena in pondera_init (module-scope f64 aggregates are avoided).
+
+// ---- 8-color RGBA palettes (32 u8 each, index 0 transparent) ----------------
+
+firma paleta_parilis: acies<u8, 32> = [
+    0, 0, 0, 0, 20, 22, 32, 255,
+    86, 100, 124, 255, 176, 190, 210, 255,
+    232, 150, 40, 255, 255, 220, 110, 255,
+    236, 118, 132, 255, 44, 70, 150, 255
+];
+
+firma paleta_thecula: acies<u8, 32> = [
+    0, 0, 0, 0, 22, 26, 36, 255,
+    72, 196, 176, 255, 168, 236, 216, 255,
+    255, 122, 102, 255, 255, 244, 226, 255,
+    255, 214, 92, 255, 255, 150, 160, 255
+];
+
+firma paleta_normula: acies<u8, 32> = [
+    0, 0, 0, 0, 24, 18, 36, 255,
+    98, 52, 160, 255, 176, 138, 226, 255,
+    236, 190, 64, 255, 246, 234, 204, 255,
+    252, 248, 255, 255, 40, 24, 70, 255
+];
+
+// ---- 16x16 pixel-chibi sprites packed as 128 u8 bytes (4 bpp) --------------
+
+firma imago_parilis_a: acies<u8, 128> = [
+    0, 0, 0, 64, 4, 0, 0, 0, 0, 0, 0, 16, 1, 0, 0, 0,
+    0, 0, 17, 17, 17, 1, 0, 0, 0, 16, 51, 51, 51, 19, 0, 0,
+    0, 49, 83, 53, 83, 53, 19, 0, 0, 49, 83, 49, 83, 49, 19, 0,
+    0, 49, 99, 51, 51, 54, 19, 0, 0, 16, 51, 67, 52, 51, 1, 0,
+    0, 0, 49, 51, 51, 19, 0, 0, 0, 0, 16, 17, 17, 1, 0, 0,
+    0, 119, 49, 51, 51, 113, 7, 0, 112, 23, 67, 68, 68, 19, 119, 0,
+    112, 23, 51, 68, 52, 19, 119, 0, 0, 23, 49, 51, 51, 17, 7, 0,
+    0, 0, 17, 0, 0, 17, 0, 0, 0, 16, 17, 0, 16, 17, 0, 0
+];
+firma imago_parilis_b: acies<u8, 128> = [
+    0, 0, 0, 0, 64, 4, 0, 0, 0, 0, 0, 0, 17, 0, 0, 0,
+    0, 0, 17, 17, 17, 1, 0, 0, 0, 16, 51, 51, 51, 19, 0, 0,
+    0, 49, 83, 53, 83, 53, 19, 0, 0, 49, 83, 49, 83, 49, 19, 0,
+    0, 49, 99, 51, 51, 54, 19, 0, 0, 16, 51, 67, 52, 51, 1, 0,
+    0, 0, 49, 51, 51, 19, 0, 0, 0, 0, 16, 17, 17, 1, 0, 0,
+    112, 119, 49, 51, 51, 113, 119, 0, 119, 23, 67, 68, 68, 19, 119, 7,
+    112, 23, 51, 68, 52, 19, 119, 0, 0, 23, 49, 51, 51, 17, 7, 0,
+    0, 0, 17, 0, 0, 16, 1, 0, 0, 16, 17, 0, 0, 0, 17, 0
+];
+
+firma imago_thecula_a: acies<u8, 128> = [
+    0, 17, 0, 0, 0, 0, 17, 0, 16, 51, 1, 0, 0, 16, 51, 1,
+    16, 35, 18, 0, 0, 33, 50, 1, 16, 34, 50, 17, 17, 35, 34, 1,
+    16, 98, 102, 102, 102, 102, 38, 1, 16, 34, 34, 34, 34, 34, 34, 1,
+    16, 18, 81, 34, 34, 21, 33, 1, 16, 18, 17, 34, 34, 17, 33, 1,
+    16, 39, 82, 85, 85, 37, 114, 1, 0, 33, 82, 21, 81, 37, 18, 0,
+    0, 16, 66, 68, 68, 36, 1, 0, 0, 16, 66, 85, 85, 36, 81, 0,
+    0, 16, 66, 84, 69, 36, 37, 1, 0, 16, 66, 68, 68, 36, 33, 1,
+    0, 0, 33, 18, 33, 18, 0, 0, 0, 0, 16, 1, 16, 1, 0, 0
+];
+firma imago_thecula_b: acies<u8, 128> = [
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 17, 0, 0, 0, 0, 17, 0,
+    16, 51, 1, 0, 0, 16, 51, 1, 16, 35, 18, 0, 0, 33, 50, 1,
+    16, 34, 50, 17, 17, 35, 34, 1, 16, 98, 102, 102, 102, 102, 38, 1,
+    16, 34, 34, 34, 34, 34, 34, 1, 16, 18, 81, 34, 34, 21, 33, 1,
+    16, 18, 17, 34, 34, 17, 33, 1, 16, 39, 82, 85, 85, 37, 114, 1,
+    0, 33, 82, 21, 81, 37, 18, 0, 0, 16, 66, 68, 68, 36, 33, 5,
+    0, 16, 66, 85, 85, 36, 37, 1, 0, 16, 66, 84, 69, 36, 33, 1,
+    0, 0, 33, 18, 33, 18, 0, 0, 0, 0, 16, 17, 17, 1, 0, 0
+];
+
+firma imago_normula_a: acies<u8, 128> = [
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0,
+    0, 16, 20, 68, 68, 68, 65, 1, 0, 33, 34, 68, 68, 68, 34, 18,
+    16, 34, 34, 34, 34, 34, 34, 18, 16, 34, 102, 34, 34, 98, 38, 18,
+    16, 34, 103, 34, 34, 98, 39, 18, 16, 34, 34, 34, 68, 34, 34, 18,
+    16, 34, 34, 34, 34, 34, 34, 18, 0, 33, 50, 34, 34, 50, 34, 1,
+    0, 49, 51, 51, 51, 51, 51, 1, 16, 18, 51, 53, 83, 53, 19, 18,
+    16, 34, 49, 83, 53, 19, 34, 1, 0, 33, 49, 51, 51, 19, 18, 0,
+    0, 16, 65, 17, 17, 20, 1, 0, 0, 0, 16, 1, 16, 1, 0, 0
+];
+firma imago_normula_b: acies<u8, 128> = [
+    0, 0, 1, 0, 0, 0, 1, 0, 0, 16, 20, 68, 68, 68, 65, 1,
+    0, 33, 34, 68, 68, 68, 34, 18, 16, 34, 34, 34, 34, 34, 34, 18,
+    17, 34, 102, 34, 34, 98, 38, 18, 33, 34, 103, 34, 34, 98, 39, 18,
+    33, 34, 34, 34, 68, 34, 34, 18, 16, 34, 34, 34, 34, 34, 34, 18,
+    16, 34, 50, 34, 34, 50, 34, 1, 0, 49, 51, 51, 51, 51, 51, 1,
+    16, 18, 51, 53, 83, 53, 19, 18, 16, 34, 49, 83, 53, 19, 34, 1,
+    0, 33, 49, 51, 51, 19, 18, 0, 0, 16, 65, 17, 17, 20, 1, 0,
+    0, 0, 65, 20, 65, 20, 0, 0, 0, 0, 16, 1, 16, 1, 0, 0
+];
+
+// ---- arena & framebuffer state ----------------------------------------------
+
+structura Arena {
+    px: acies<f64, 3>
+    py: acies<f64, 3>
+    vx: acies<f64, 3>
+    vy: acies<f64, 3>
+    ox: acies<f64, 3>
+    oy: acies<f64, 3>
+    puncta: acies<u64, 3>
+    obs0: acies<f64, 8>
+    w0: acies<f64, 90>
+    w1: acies<f64, 90>
+    w2: acies<f64, 90>
+    rng: u64
+}
+
+structura Superficies {
+    pixela: acies<u8, 65536>
+}
+
+structura Exitum {
+    fb_hash: u64
+    weight_hash: u64
+    combined_hash: u64
+}
+
+// ---- pure arithmetic & hashing helpers --------------------------------------
+
+functio abs_f64(z: f64) -> f64 {
+    si z lt 0.0 { redde 0.0 - z; }
+    redde z;
+}
+
+functio fast_tanh(z: f64) -> f64 {
+    redde z / (1.0 + abs_f64(z));
+}
+
+functio clamp_f64(v: f64, lo: f64, hi: f64) -> f64 {
+    si v lt lo { redde lo; }
+    si v gt hi { redde hi; }
+    redde v;
+}
+
+functio xorshift32(s: u64) -> u64 {
+    mutabilis x: u64 = s atque 4294967295;
+    x = (x aut ((x sursum 13) atque 4294967295)) atque 4294967295;
+    x = (x aut (x deorsum 17)) atque 4294967295;
+    x = (x aut ((x sursum 5) atque 4294967295)) atque 4294967295;
+    redde x;
+}
+
+functio fnv1a_byte(h: u64, b: u64) -> u64 {
+    firma x: u64 = (h aut (b atque 255)) atque 4294967295;
+    redde (x * 16777619) atque 4294967295;
+}
+
+functio fnv1a_u32(h: u64, v: u64) -> u64 {
+    mutabilis a: u64 = fnv1a_byte(h, v atque 255);
+    a = fnv1a_byte(a, (v deorsum 8) atque 255);
+    a = fnv1a_byte(a, (v deorsum 16) atque 255);
+    a = fnv1a_byte(a, (v deorsum 24) atque 255);
+    redde a;
+}
+
+// ---- neural inference (8->8->2 f64 MLP) & 1-step backprop -------------------
+
+functio pondera_init_parilis(ar: &mutabilis Arena) -> u8 {
+    (*ar).w0[0] = 0.870587052;
+    (*ar).w0[1] = 0.37614663;
+    (*ar).w0[2] = -0.176441779;
+    (*ar).w0[3] = 0.404632405;
+    (*ar).w0[4] = 0.982203237;
+    (*ar).w0[5] = -1.678820192;
+    (*ar).w0[6] = -0.056101694;
+    (*ar).w0[7] = -0.299114071;
+    (*ar).w0[8] = 0.603123444;
+    (*ar).w0[9] = -1.376095524;
+    (*ar).w0[10] = 1.637556546;
+    (*ar).w0[11] = 0.915650958;
+    (*ar).w0[12] = 0.369686351;
+    (*ar).w0[13] = 0.316982648;
+    (*ar).w0[14] = 0.317534713;
+    (*ar).w0[15] = 0.494155093;
+    (*ar).w0[16] = 1.979771492;
+    (*ar).w0[17] = -1.434768618;
+    (*ar).w0[18] = 1.10014908;
+    (*ar).w0[19] = 0.526467321;
+    (*ar).w0[20] = 0.980717758;
+    (*ar).w0[21] = -1.858373619;
+    (*ar).w0[22] = -0.211584981;
+    (*ar).w0[23] = 0.359171846;
+    (*ar).w0[24] = 1.482655873;
+    (*ar).w0[25] = -0.375860946;
+    (*ar).w0[26] = -0.179173641;
+    (*ar).w0[27] = -0.569055434;
+    (*ar).w0[28] = 0.47417865;
+    (*ar).w0[29] = 0.263130934;
+    (*ar).w0[30] = -1.145208461;
+    (*ar).w0[31] = 0.652997561;
+    (*ar).w0[32] = 0.423161019;
+    (*ar).w0[33] = 0.27145011;
+    (*ar).w0[34] = 1.497861708;
+    (*ar).w0[35] = 0.754796615;
+    (*ar).w0[36] = 0.635915599;
+    (*ar).w0[37] = 0.955141322;
+    (*ar).w0[38] = -1.144676225;
+    (*ar).w0[39] = -1.148866121;
+    (*ar).w0[40] = 1.102985466;
+    (*ar).w0[41] = -0.891533724;
+    (*ar).w0[42] = 0.600752621;
+    (*ar).w0[43] = -0.943371868;
+    (*ar).w0[44] = -1.331122892;
+    (*ar).w0[45] = -0.543608807;
+    (*ar).w0[46] = 0.129277848;
+    (*ar).w0[47] = 0.32301479;
+    (*ar).w0[48] = 0.351233143;
+    (*ar).w0[49] = 1.939843965;
+    (*ar).w0[50] = 0.25464213;
+    (*ar).w0[51] = 0.969790866;
+    (*ar).w0[52] = -1.983290124;
+    (*ar).w0[53] = 0.934347345;
+    (*ar).w0[54] = -0.155185336;
+    (*ar).w0[55] = -0.052649377;
+    (*ar).w0[56] = 0.913821134;
+    (*ar).w0[57] = -1.010170083;
+    (*ar).w0[58] = 0.36511749;
+    (*ar).w0[59] = -0.001345082;
+    (*ar).w0[60] = 1.815871038;
+    (*ar).w0[61] = 1.181179275;
+    (*ar).w0[62] = -2.001617653;
+    (*ar).w0[63] = -2.101317484;
+    (*ar).w0[64] = 0.658399953;
+    (*ar).w0[65] = -0.021453118;
+    (*ar).w0[66] = 2.38308676;
+    (*ar).w0[67] = -0.129782277;
+    (*ar).w0[68] = -1.856985141;
+    (*ar).w0[69] = -0.99537816;
+    (*ar).w0[70] = -0.697268438;
+    (*ar).w0[71] = -0.605698078;
+    (*ar).w0[72] = 0.057186873;
+    (*ar).w0[73] = 2.606977523;
+    (*ar).w0[74] = 0.912207428;
+    (*ar).w0[75] = 0.967857598;
+    (*ar).w0[76] = -1.271145137;
+    (*ar).w0[77] = 1.865560899;
+    (*ar).w0[78] = 0.859994644;
+    (*ar).w0[79] = -1.637572532;
+    (*ar).w0[80] = 1.942426325;
+    (*ar).w0[81] = -0.00846525;
+    (*ar).w0[82] = 1.043473238;
+    (*ar).w0[83] = -0.049096469;
+    (*ar).w0[84] = 0.886006025;
+    (*ar).w0[85] = 0.077869421;
+    (*ar).w0[86] = 0.368023069;
+    (*ar).w0[87] = 0.254845149;
+    (*ar).w0[88] = 0.068700063;
+    (*ar).w0[89] = 0.78940828;
+    redde 0;
+}
+
+functio pondera_init_thecula(ar: &mutabilis Arena) -> u8 {
+    (*ar).w1[0] = -1.216801126;
+    (*ar).w1[1] = 0.523496618;
+    (*ar).w1[2] = 1.376093394;
+    (*ar).w1[3] = -0.084414783;
+    (*ar).w1[4] = -0.590876798;
+    (*ar).w1[5] = -0.49777651;
+    (*ar).w1[6] = 0.923329523;
+    (*ar).w1[7] = 0.034789769;
+    (*ar).w1[8] = -0.729393758;
+    (*ar).w1[9] = 0.329441474;
+    (*ar).w1[10] = 0.914028029;
+    (*ar).w1[11] = 1.555688359;
+    (*ar).w1[12] = -2.100550203;
+    (*ar).w1[13] = -1.156333889;
+    (*ar).w1[14] = 1.188830008;
+    (*ar).w1[15] = 1.357619182;
+    (*ar).w1[16] = -0.007313442;
+    (*ar).w1[17] = 0.036277183;
+    (*ar).w1[18] = 1.251211595;
+    (*ar).w1[19] = -0.287285548;
+    (*ar).w1[20] = -0.459523521;
+    (*ar).w1[21] = -0.063962419;
+    (*ar).w1[22] = -1.160152408;
+    (*ar).w1[23] = -1.808657206;
+    (*ar).w1[24] = -0.377578819;
+    (*ar).w1[25] = 0.5978507;
+    (*ar).w1[26] = 1.598683297;
+    (*ar).w1[27] = 1.727513966;
+    (*ar).w1[28] = -1.353499395;
+    (*ar).w1[29] = -0.507300432;
+    (*ar).w1[30] = 1.046289263;
+    (*ar).w1[31] = 0.984221939;
+    (*ar).w1[32] = 0.513485325;
+    (*ar).w1[33] = -1.288088407;
+    (*ar).w1[34] = -0.621830103;
+    (*ar).w1[35] = 0.560584355;
+    (*ar).w1[36] = -1.056940557;
+    (*ar).w1[37] = 0.151145046;
+    (*ar).w1[38] = 1.425023645;
+    (*ar).w1[39] = -1.482702704;
+    (*ar).w1[40] = 1.358186799;
+    (*ar).w1[41] = 1.909389005;
+    (*ar).w1[42] = -1.333893874;
+    (*ar).w1[43] = 0.473297245;
+    (*ar).w1[44] = -2.089516356;
+    (*ar).w1[45] = 1.866098832;
+    (*ar).w1[46] = 0.447197859;
+    (*ar).w1[47] = -0.1720191;
+    (*ar).w1[48] = -1.296678758;
+    (*ar).w1[49] = 0.131168568;
+    (*ar).w1[50] = 0.636104677;
+    (*ar).w1[51] = 1.016203479;
+    (*ar).w1[52] = 0.069828569;
+    (*ar).w1[53] = 1.641883077;
+    (*ar).w1[54] = -0.326035388;
+    (*ar).w1[55] = 0.282135692;
+    (*ar).w1[56] = -0.013007731;
+    (*ar).w1[57] = 1.4984337;
+    (*ar).w1[58] = -0.092469907;
+    (*ar).w1[59] = -0.116655951;
+    (*ar).w1[60] = -0.329787047;
+    (*ar).w1[61] = 0.802658763;
+    (*ar).w1[62] = 1.525972173;
+    (*ar).w1[63] = -1.350576344;
+    (*ar).w1[64] = -0.75127848;
+    (*ar).w1[65] = 1.024358886;
+    (*ar).w1[66] = -1.928510475;
+    (*ar).w1[67] = -0.51366018;
+    (*ar).w1[68] = -0.315008003;
+    (*ar).w1[69] = -0.106732557;
+    (*ar).w1[70] = -0.129140809;
+    (*ar).w1[71] = 1.282833401;
+    (*ar).w1[72] = -0.340577393;
+    (*ar).w1[73] = 0.338966389;
+    (*ar).w1[74] = -0.48886822;
+    (*ar).w1[75] = 1.65778281;
+    (*ar).w1[76] = 0.445388765;
+    (*ar).w1[77] = 2.951123426;
+    (*ar).w1[78] = 0.116141526;
+    (*ar).w1[79] = 0.523608556;
+    (*ar).w1[80] = 0.546956734;
+    (*ar).w1[81] = 2.141893137;
+    (*ar).w1[82] = 0.421131234;
+    (*ar).w1[83] = -0.065759001;
+    (*ar).w1[84] = -0.823223712;
+    (*ar).w1[85] = 0.389887013;
+    (*ar).w1[86] = -2.053351456;
+    (*ar).w1[87] = -0.400701885;
+    (*ar).w1[88] = -0.393130637;
+    (*ar).w1[89] = -0.35235987;
+    redde 0;
+}
+
+functio pondera_init_normula(ar: &mutabilis Arena) -> u8 {
+    (*ar).w2[0] = 0.246492172;
+    (*ar).w2[1] = -0.011210743;
+    (*ar).w2[2] = 0.616843871;
+    (*ar).w2[3] = -1.703411839;
+    (*ar).w2[4] = -1.041915898;
+    (*ar).w2[5] = -1.610997393;
+    (*ar).w2[6] = -1.769464869;
+    (*ar).w2[7] = -1.011323662;
+    (*ar).w2[8] = -1.773156965;
+    (*ar).w2[9] = 0.101287698;
+    (*ar).w2[10] = 1.424845637;
+    (*ar).w2[11] = 0.126290027;
+    (*ar).w2[12] = 2.101877436;
+    (*ar).w2[13] = -0.870944755;
+    (*ar).w2[14] = 1.616134395;
+    (*ar).w2[15] = 1.654034322;
+    (*ar).w2[16] = 0.124282313;
+    (*ar).w2[17] = 1.829281589;
+    (*ar).w2[18] = 1.090861423;
+    (*ar).w2[19] = -0.171617324;
+    (*ar).w2[20] = -2.424047779;
+    (*ar).w2[21] = 0.315485685;
+    (*ar).w2[22] = 2.699931201;
+    (*ar).w2[23] = -1.296927739;
+    (*ar).w2[24] = -0.213061903;
+    (*ar).w2[25] = 0.082207583;
+    (*ar).w2[26] = -0.122583731;
+    (*ar).w2[27] = -0.343376424;
+    (*ar).w2[28] = 0.359120184;
+    (*ar).w2[29] = 1.796174105;
+    (*ar).w2[30] = -1.198541535;
+    (*ar).w2[31] = 1.741884242;
+    (*ar).w2[32] = 0.665214077;
+    (*ar).w2[33] = 1.183728316;
+    (*ar).w2[34] = 3.258473163;
+    (*ar).w2[35] = -2.477272311;
+    (*ar).w2[36] = 0.269649375;
+    (*ar).w2[37] = 0.102305398;
+    (*ar).w2[38] = -1.551313068;
+    (*ar).w2[39] = -0.009590168;
+    (*ar).w2[40] = -1.329042235;
+    (*ar).w2[41] = 0.255374073;
+    (*ar).w2[42] = -1.622445478;
+    (*ar).w2[43] = 0.055103998;
+    (*ar).w2[44] = 2.460677673;
+    (*ar).w2[45] = 1.151008432;
+    (*ar).w2[46] = 2.007060385;
+    (*ar).w2[47] = -0.714582452;
+    (*ar).w2[48] = 2.083397446;
+    (*ar).w2[49] = -2.015568804;
+    (*ar).w2[50] = 1.470123437;
+    (*ar).w2[51] = -0.244732424;
+    (*ar).w2[52] = -2.781310141;
+    (*ar).w2[53] = 0.825794612;
+    (*ar).w2[54] = -0.329708123;
+    (*ar).w2[55] = -1.873781076;
+    (*ar).w2[56] = 0.133053073;
+    (*ar).w2[57] = -0.987487023;
+    (*ar).w2[58] = -0.432238815;
+    (*ar).w2[59] = -1.561910246;
+    (*ar).w2[60] = 0.412337781;
+    (*ar).w2[61] = -0.530009652;
+    (*ar).w2[62] = -1.060837115;
+    (*ar).w2[63] = -2.254718138;
+    (*ar).w2[64] = -0.806860414;
+    (*ar).w2[65] = 0.616055286;
+    (*ar).w2[66] = 0.554785747;
+    (*ar).w2[67] = 0.28666489;
+    (*ar).w2[68] = 0.21143945;
+    (*ar).w2[69] = -0.448159115;
+    (*ar).w2[70] = -0.565092782;
+    (*ar).w2[71] = 0.411936469;
+    (*ar).w2[72] = 0.671164945;
+    (*ar).w2[73] = 0.149083916;
+    (*ar).w2[74] = 2.310677882;
+    (*ar).w2[75] = -1.857329192;
+    (*ar).w2[76] = -0.992437988;
+    (*ar).w2[77] = -0.550665628;
+    (*ar).w2[78] = -0.464771919;
+    (*ar).w2[79] = -0.633075201;
+    (*ar).w2[80] = 0.350607024;
+    (*ar).w2[81] = 2.029511367;
+    (*ar).w2[82] = 1.517856103;
+    (*ar).w2[83] = 0.734870936;
+    (*ar).w2[84] = -0.065800503;
+    (*ar).w2[85] = 0.598951384;
+    (*ar).w2[86] = -0.324461064;
+    (*ar).w2[87] = -0.519968404;
+    (*ar).w2[88] = -0.295989175;
+    (*ar).w2[89] = 0.093107922;
+    redde 0;
+}
+
+functio pondus_lege(ar: &mutabilis Arena, pi: mensura, idx: mensura) -> f64 {
+    si pi eq 0 { redde (*ar).w0[idx]; }
+    si pi eq 1 { redde (*ar).w1[idx]; }
+    redde (*ar).w2[idx];
+}
+
+functio mlp_infere(ar: &mutabilis Arena, pi: mensura, obs: &acies<f64, 8>, out: &mutabilis acies<f64, 2>) -> u8 {
+    mutabilis h: acies<f64, 8> = [0.0; 8];
+    per j in 0..8 {
+        mutabilis s: f64 = pondus_lege(ar, pi, 64 + j);
+        firma base: mensura = j * 8;
+        per i in 0..8 {
+            s = s + pondus_lege(ar, pi, base + i) * (*obs)[i];
+        }
+        h[j] = fast_tanh(s);
+    }
+    mutabilis o0: f64 = pondus_lege(ar, pi, 88);
+    per j in 0..8 { o0 = o0 + pondus_lege(ar, pi, 72 + j) * h[j]; }
+    (*out)[0] = fast_tanh(o0);
+    mutabilis o1: f64 = pondus_lege(ar, pi, 89);
+    per j in 0..8 { o1 = o1 + pondus_lege(ar, pi, 80 + j) * h[j]; }
+    (*out)[1] = fast_tanh(o1);
+    redde 0;
+}
+
+functio mlp_gradus_hash(ar: &mutabilis Arena, obs: &acies<f64, 8>) -> u64 {
+    mutabilis w: acies<f64, 90> = [0.0; 90];
+    per i in 0..90 { w[i] = (*ar).w0[i]; }
+    mutabilis z1: acies<f64, 8> = [0.0; 8];
+    mutabilis h: acies<f64, 8> = [0.0; 8];
+    per j in 0..8 {
+        mutabilis s: f64 = w[64 + j];
+        firma base: mensura = j * 8;
+        per i in 0..8 { s = s + w[base + i] * (*obs)[i]; }
+        z1[j] = s;
+        h[j] = fast_tanh(s);
+    }
+    mutabilis z20: f64 = w[88];
+    per j in 0..8 { z20 = z20 + w[72 + j] * h[j]; }
+    firma out0: f64 = fast_tanh(z20);
+    mutabilis z21: f64 = w[89];
+    per j in 0..8 { z21 = z21 + w[80 + j] * h[j]; }
+    firma out1: f64 = fast_tanh(z21);
+
+    firma d20_den: f64 = 1.0 + abs_f64(z20);
+    firma d20: f64 = (out0 - 0.5) / (d20_den * d20_den);
+    firma d21_den: f64 = 1.0 + abs_f64(z21);
+    firma d21: f64 = (out1 - (-0.25)) / (d21_den * d21_den);
+
+    mutabilis dh: acies<f64, 8> = [0.0; 8];
+    per j in 0..8 { dh[j] = d20 * w[72 + j] + d21 * w[80 + j]; }
+
+    firma lr: f64 = 0.05;
+    w[88] = w[88] - lr * d20;
+    w[89] = w[89] - lr * d21;
+    per j in 0..8 {
+        w[72 + j] = w[72 + j] - lr * d20 * h[j];
+        w[80 + j] = w[80 + j] - lr * d21 * h[j];
+    }
+    per j in 0..8 {
+        firma d1_den: f64 = 1.0 + abs_f64(z1[j]);
+        firma d1: f64 = dh[j] / (d1_den * d1_den);
+        w[64 + j] = w[64 + j] - lr * d1;
+        firma base: mensura = j * 8;
+        per i in 0..8 { w[base + i] = w[base + i] - lr * d1 * (*obs)[i]; }
+    }
+
+    mutabilis wh: u64 = 2166136261;
+    per i in 0..90 {
+        firma scaled: f64 = w[i] * 1000000.0;
+        firma q: i64 = scaled sicut i64;
+        firma biased: u64 = (q + 1000000000) sicut u64;
+        wh = fnv1a_u32(wh, biased atque 4294967295);
+    }
+    redde wh;
+}
+
+// ---- arena simulation -------------------------------------------------------
+
+functio orbis_nova(ar: &mutabilis Arena, oi: mensura) -> u8 {
+    firma r1: u64 = xorshift32((*ar).rng);
+    firma rx: u64 = r1 atque 65535;
+    firma r2: u64 = xorshift32(r1);
+    firma ry: u64 = r2 atque 65535;
+    (*ar).rng = r2;
+    firma fx: f64 = rx sicut f64;
+    firma fy: f64 = ry sicut f64;
+    (*ar).ox[oi] = 8.0 + (fx * 48.0) / 65535.0;
+    (*ar).oy[oi] = 8.0 + (fy * 48.0) / 65535.0;
+    redde 0;
+}
+
+functio proximus_orbis(ar: &mutabilis Arena, px: f64, py: f64) -> mensura {
+    mutabilis best: mensura = 0;
+    mutabilis bd: f64 = 1000000000000.0;
+    per i in 0..3 {
+        firma dx: f64 = (*ar).ox[i] - px;
+        firma dy: f64 = (*ar).oy[i] - py;
+        firma d: f64 = dx * dx + dy * dy;
+        si d lt bd { bd = d; best = i; }
+    }
+    redde best;
+}
+
+functio proximus_alius(ar: &mutabilis Arena, me: mensura) -> mensura {
+    firma px: f64 = (*ar).px[me];
+    firma py: f64 = (*ar).py[me];
+    mutabilis best: mensura = 0;
+    mutabilis bd: f64 = 1000000000000.0;
+    per i in 0..3 {
+        si i ne me {
+            firma dx: f64 = (*ar).px[i] - px;
+            firma dy: f64 = (*ar).py[i] - py;
+            firma d: f64 = dx * dx + dy * dy;
+            si d lt bd { bd = d; best = i; }
+        }
+    }
+    redde best;
+}
+
+functio arena_init(ar: &mutabilis Arena) -> u8 {
+    (*ar).px[0] = 16.0; (*ar).py[0] = 18.0;
+    (*ar).px[1] = 48.0; (*ar).py[1] = 18.0;
+    (*ar).px[2] = 32.0; (*ar).py[2] = 48.0;
+    per i in 0..3 {
+        (*ar).vx[i] = 0.0;
+        (*ar).vy[i] = 0.0;
+        (*ar).puncta[i] = 0;
+    }
+    (*ar).rng = 20261228;
+    pondera_init_parilis(ar); pondera_init_thecula(ar); pondera_init_normula(ar);
+    per oi in 0..3 { orbis_nova(ar, oi); }
+    redde 0;
+}
+
+functio arena_gradus(ar: &mutabilis Arena) -> u8 {
+    mutabilis ax: acies<f64, 3> = [0.0; 3];
+    mutabilis ay: acies<f64, 3> = [0.0; 3];
+    mutabilis obs: acies<f64, 8> = [0.0; 8];
+    mutabilis out: acies<f64, 2> = [0.0; 2];
+
+    per pi in 0..3 {
+        firma px: f64 = (*ar).px[pi];
+        firma py: f64 = (*ar).py[pi];
+        firma oi: mensura = proximus_orbis(ar, px, py);
+        firma ni: mensura = proximus_alius(ar, pi);
+        obs[0] = ((*ar).ox[oi] - px) / 64.0;
+        obs[1] = ((*ar).oy[oi] - py) / 64.0;
+        obs[2] = ((*ar).px[ni] - px) / 64.0;
+        obs[3] = ((*ar).py[ni] - py) / 64.0;
+        obs[4] = (px - 32.0) / 32.0;
+        obs[5] = (py - 32.0) / 32.0;
+        obs[6] = (*ar).vx[pi] / 2.0;
+        obs[7] = (*ar).vy[pi] / 2.0;
+        si pi eq 0 {
+            per k in 0..8 { (*ar).obs0[k] = obs[k]; }
+        }
+        mlp_infere(ar, pi, obs, out);
+        ax[pi] = out[0];
+        ay[pi] = out[1];
+    }
+
+    per pi in 0..3 {
+        firma nvx: f64 = clamp_f64((*ar).vx[pi] * 0.72 + ax[pi] * 0.95, -2.0, 2.0);
+        firma nvy: f64 = clamp_f64((*ar).vy[pi] * 0.72 + ay[pi] * 0.95, -2.0, 2.0);
+        firma nx: f64 = clamp_f64((*ar).px[pi] + nvx, 4.0, 60.0);
+        firma ny: f64 = clamp_f64((*ar).py[pi] + nvy, 4.0, 60.0);
+        (*ar).px[pi] = nx;
+        (*ar).py[pi] = ny;
+        (*ar).vx[pi] = nvx;
+        (*ar).vy[pi] = nvy;
+    }
+
+    per pi in 0..3 {
+        per oi in 0..3 {
+            firma dx: f64 = (*ar).ox[oi] - (*ar).px[pi];
+            firma dy: f64 = (*ar).oy[oi] - (*ar).py[pi];
+            si dx * dx + dy * dy le 16.0 {
+                (*ar).puncta[pi] = (*ar).puncta[pi] + 1;
+                orbis_nova(ar, oi);
+            }
+        }
+    }
+    redde 0;
+}
+
+// ---- software 128x128 RGBA8 framebuffer renderer ----------------------------
+
+functio imago_octetus(pi: mensura, phase: u64, idx: mensura) -> u8 {
+    si pi eq 0 {
+        si phase eq 0 { redde imago_parilis_a[idx]; }
+        redde imago_parilis_b[idx];
+    }
+    si pi eq 1 {
+        si phase eq 0 { redde imago_thecula_a[idx]; }
+        redde imago_thecula_b[idx];
+    }
+    si phase eq 0 { redde imago_normula_a[idx]; }
+    redde imago_normula_b[idx];
+}
+
+functio paleta_lege(pi: mensura, idx: mensura) -> u8 {
+    si pi eq 0 { redde paleta_parilis[idx]; }
+    si pi eq 1 { redde paleta_thecula[idx]; }
+    redde paleta_normula[idx];
+}
+
+functio pinge_arenam(ar: &mutabilis Arena, sup: &mutabilis Superficies, tick: u64) -> u8 {
+    per y in 0..128 {
+        per x in 0..128 {
+            firma idx: mensura = (y * 128 + x) * 4;
+            si x eq 8 vel x eq 119 vel y eq 8 vel y eq 119 {
+                (*sup).pixela[idx] = 56;
+                (*sup).pixela[idx + 1] = 68;
+                (*sup).pixela[idx + 2] = 96;
+                (*sup).pixela[idx + 3] = 255;
+            } aliter si (x residuum 16) eq 0 vel (y residuum 16) eq 0 {
+                (*sup).pixela[idx] = 24;
+                (*sup).pixela[idx + 1] = 30;
+                (*sup).pixela[idx + 2] = 44;
+                (*sup).pixela[idx + 3] = 255;
+            } aliter {
+                (*sup).pixela[idx] = 14;
+                (*sup).pixela[idx + 1] = 17;
+                (*sup).pixela[idx + 2] = 26;
+                (*sup).pixela[idx + 3] = 255;
+            }
+        }
+    }
+
+    per oi in 0..3 {
+        firma fx: f64 = (*ar).ox[oi] * 2.0;
+        firma fy: f64 = (*ar).oy[oi] * 2.0;
+        firma cx: i64 = fx sicut i64;
+        firma cy: i64 = fy sicut i64;
+        per udy in 0..11 {
+            firma dy: i64 = (udy sicut i64) - 5;
+            firma py: i64 = cy + dy;
+            si py ge 0 et py lt 128 {
+                per udx in 0..11 {
+                    firma dx: i64 = (udx sicut i64) - 5;
+                    firma px: i64 = cx + dx;
+                    si px ge 0 et px lt 128 {
+                        firma d2: i64 = dx * dx + dy * dy;
+                        si d2 le 25 {
+                            firma idx: mensura = ((py sicut mensura) * 128 + (px sicut mensura)) * 4;
+                            si d2 le 4 {
+                                (*sup).pixela[idx] = 255;
+                                (*sup).pixela[idx + 1] = 248;
+                                (*sup).pixela[idx + 2] = 196;
+                                (*sup).pixela[idx + 3] = 255;
+                            } aliter si d2 le 10 {
+                                (*sup).pixela[idx] = 255;
+                                (*sup).pixela[idx + 1] = 204;
+                                (*sup).pixela[idx + 2] = 72;
+                                (*sup).pixela[idx + 3] = 255;
+                            } aliter {
+                                mutabilis r: u64 = ((*sup).pixela[idx] sicut u64) + 72;
+                                mutabilis g: u64 = ((*sup).pixela[idx + 1] sicut u64) + 54;
+                                mutabilis b: u64 = ((*sup).pixela[idx + 2] sicut u64) + 18;
+                                si r gt 255 { r = 255; }
+                                si g gt 255 { g = 255; }
+                                si b gt 255 { b = 255; }
+                                (*sup).pixela[idx] = r sicut u8;
+                                (*sup).pixela[idx + 1] = g sicut u8;
+                                (*sup).pixela[idx + 2] = b sicut u8;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    firma phase: u64 = (tick / 4) residuum 2;
+    per pi in 0..3 {
+        firma fx: f64 = (*ar).px[pi] * 2.0;
+        firma fy: f64 = (*ar).py[pi] * 2.0;
+        firma cx: i64 = fx sicut i64;
+        firma cy: i64 = fy sicut i64;
+        per udy in 6..9 {
+            firma py: i64 = cy + (udy sicut i64);
+            si py ge 0 et py lt 128 {
+                per udx in 0..11 {
+                    firma dx: i64 = (udx sicut i64) - 5;
+                    firma px: i64 = cx + dx;
+                    si px ge 0 et px lt 128 {
+                        firma idx: mensura = ((py sicut mensura) * 128 + (px sicut mensura)) * 4;
+                        (*sup).pixela[idx] = (((*sup).pixela[idx] sicut u64) / 2) sicut u8;
+                        (*sup).pixela[idx + 1] = (((*sup).pixela[idx + 1] sicut u64) / 2) sicut u8;
+                        (*sup).pixela[idx + 2] = (((*sup).pixela[idx + 2] sicut u64) / 2) sicut u8;
+                    }
+                }
+            }
+        }
+        firma x0: i64 = cx - 8;
+        firma y0: i64 = cy - 8;
+        per sy in 0..16 {
+            firma py: i64 = y0 + (sy sicut i64);
+            si py ge 0 et py lt 128 {
+                firma row_base: mensura = sy * 8;
+                per sx in 0..16 {
+                    firma px: i64 = x0 + (sx sicut i64);
+                    si px ge 0 et px lt 128 {
+                        firma b: u64 = imago_octetus(pi, phase, row_base + (sx / 2)) sicut u64;
+                        mutabilis nib: u64 = b atque 15;
+                        si (sx residuum 2) eq 1 { nib = (b deorsum 4) atque 15; }
+                        si nib ne 0 {
+                            firma idx: mensura = ((py sicut mensura) * 128 + (px sicut mensura)) * 4;
+                            firma pidx: mensura = (nib sicut mensura) * 4;
+                            (*sup).pixela[idx] = paleta_lege(pi, pidx);
+                            (*sup).pixela[idx + 1] = paleta_lege(pi, pidx + 1);
+                            (*sup).pixela[idx + 2] = paleta_lege(pi, pidx + 2);
+                            (*sup).pixela[idx + 3] = paleta_lege(pi, pidx + 3);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    redde 0;
+}
+
+functio simula_et_pinge(ar: &mutabilis Arena, sup: &mutabilis Superficies, ex: &mutabilis Exitum) -> u8 {
+    arena_init(ar);
+    per t in 0..180 { arena_gradus(ar); }
+    mutabilis last_obs: acies<f64, 8> = [0.0; 8];
+    per k in 0..8 { last_obs[k] = (*ar).obs0[k]; }
+    firma wh: u64 = mlp_gradus_hash(ar, last_obs);
+    pinge_arenam(ar, sup, 179);
+    mutabilis fbh: u64 = 2166136261;
+    per i in 0..65536 { fbh = fnv1a_byte(fbh, (*sup).pixela[i] sicut u64); }
+    mutabilis comb: u64 = fbh;
+    per pi in 0..3 { comb = fnv1a_u32(comb, (*ar).puncta[pi]); }
+    comb = fnv1a_u32(comb, wh);
+    (*ex).fb_hash = fbh;
+    (*ex).weight_hash = wh;
+    (*ex).combined_hash = comb;
+    redde 0;
+}
+
+// ---- formatting & output (boundary only) ------------------------------------
+
+functio scribe_decimale(s: Scriptor, n: u64) -> mensura {
+    mutabilis scripta: mensura = 0;
+    si n ge 10 { scripta = scribe_decimale(s, n / 10); }
+    firma d: u64 = n residuum 10;
+    scripta = scripta + s.scribe_octeto((d + 48) sicut u8);
+    redde scripta;
+}
+
+functio scribe_hex32(s: Scriptor, v: u64) -> mensura {
+    mutabilis n: mensura = s.scribe("0x");
+    per k in 0..8 {
+        firma shift: u64 = (7 - (k sicut u64)) * 4;
+        firma nib: u64 = (v deorsum shift) atque 15;
+        si nib lt 10 {
+            n = n + s.scribe_octeto((nib + 48) sicut u8);
+        } aliter {
+            n = n + s.scribe_octeto((nib - 10 + 97) sicut u8);
+        }
+    }
+    redde n;
+}
+
+functio scribe_tabulam_ascii(s: Scriptor, ar: &Arena) -> u8 {
+    mutabilis grid: acies<u8, 512> = [46; 512];
+    per oi in 0..3 {
+        firma fx: f64 = (*ar).ox[oi] / 2.0;
+        firma fy: f64 = (*ar).oy[oi] / 4.0;
+        mutabilis gx: i64 = fx sicut i64;
+        mutabilis gy: i64 = fy sicut i64;
+        si gx lt 0 { gx = 0; }
+        si gx gt 31 { gx = 31; }
+        si gy lt 0 { gy = 0; }
+        si gy gt 15 { gy = 15; }
+        grid[(gy sicut mensura) * 32 + (gx sicut mensura)] = 42;
+    }
+    firma signa: acies<u8, 3> = [80, 84, 78];
+    per pi in 0..3 {
+        firma fx: f64 = (*ar).px[pi] / 2.0;
+        firma fy: f64 = (*ar).py[pi] / 4.0;
+        mutabilis gx: i64 = fx sicut i64;
+        mutabilis gy: i64 = fy sicut i64;
+        si gx lt 0 { gx = 0; }
+        si gx gt 31 { gx = 31; }
+        si gy lt 0 { gy = 0; }
+        si gy gt 15 { gy = 15; }
+        grid[(gy sicut mensura) * 32 + (gx sicut mensura)] = signa[pi];
+    }
+    s.scribe("+--------------------------------+");
+    s.scribe_octeto(10);
+    per gy in 0..16 {
+        s.scribe_octeto(124);
+        per gx in 0..32 { s.scribe_octeto(grid[gy * 32 + gx]); }
+        s.scribe_octeto(124);
+        s.scribe_octeto(10);
+    }
+    s.scribe("+--------------------------------+");
+    s.scribe_octeto(10);
+    redde 0;
+}
+
+// ---- entry point ------------------------------------------------------------
+
+publica functio initium(m: Christus) -> u8 {
+    mutabilis ar: Arena = Arena {
+        px: [0.0; 3], py: [0.0; 3], vx: [0.0; 3], vy: [0.0; 3],
+        ox: [0.0; 3], oy: [0.0; 3], puncta: [0; 3], obs0: [0.0; 8],
+        w0: [0.0; 90], w1: [0.0; 90], w2: [0.0; 90], rng: 0
+    };
+    mutabilis sup: Superficies = Superficies { pixela: [0; 65536] };
+    mutabilis ex: Exitum = Exitum { fb_hash: 0, weight_hash: 0, combined_hash: 0 };
+
+    simula_et_pinge(ar, sup, ex);
+
+    firma a = m.ambitus();
+    sub ambitus = a;
+    firma s = Scriptor.ad_exitum(a);
+
+    s.scribe("Exsecutor Council -- Pixel-Chibi Neural NPC Arena");
+    s.scribe_octeto(10);
+    s.scribe("ticks: 180  seed: 20261228");
+    s.scribe_octeto(10);
+    s.scribe("Parilis  orbs: "); scribe_decimale(s, ar.puncta[0]); s.scribe_octeto(10);
+    s.scribe("Thecula  orbs: "); scribe_decimale(s, ar.puncta[1]); s.scribe_octeto(10);
+    s.scribe("Normula  orbs: "); scribe_decimale(s, ar.puncta[2]); s.scribe_octeto(10);
+    s.scribe("framebuffer fnv1a: "); scribe_hex32(s, ex.fb_hash); s.scribe_octeto(10);
+    s.scribe("weight-update fnv1a: "); scribe_hex32(s, ex.weight_hash); s.scribe_octeto(10);
+    s.scribe("combined fnv1a: "); scribe_hex32(s, ex.combined_hash); s.scribe_octeto(10);
+    scribe_tabulam_ascii(s, ar);
+
+    si ar.puncta[0] ne 3 { redde 11; }
+    si ar.puncta[1] ne 5 { redde 12; }
+    si ar.puncta[2] ne 2 { redde 13; }
+    si ex.fb_hash ne 1734308467 { redde 14; }
+    si ex.weight_hash ne 4257649375 { redde 15; }
+    si ex.combined_hash ne 4216305967 { redde 16; }
+    redde 0;
+}

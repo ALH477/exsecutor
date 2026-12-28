@@ -1,5 +1,10 @@
 # Exsecutor
 
+<p align="center">
+  <a href="https://github.com/ALH477/exsecutor/raw/main/docs/media/exsecutor-explainer.mp4"><img src="docs/media/exsecutor-explainer-poster.png" alt="Poster for the 72-second Exsecutor v0.4.0 explainer video" width="720"></a><br>
+  <em>72-second Exsecutor v0.4.0 explainer — click to watch (MP4)</em>
+</p>
+
 <img src="logo/exsecutor-logo.gif" alt="The Exsecutor mark: two crossed arrows forming an X, one ascending in dark navy, one descending in crimson" width="180" align="right">
 
 A systems language whose thesis is one line:
@@ -12,6 +17,8 @@ a machine, that dependency appears in its signature or the program does not
 compile.
 
 Exsecutor is a systems language where locale and target must be granted, never assumed. It's built for multilingual, multiplatform code you can audit byte for byte.
+
+<!-- exsecutor:age:start -->Project age: 3 months, 17 days (108 days, created 2026-09-11 UTC)<!-- exsecutor:age:end -->
 
 <!-- truth:claim
 id: spec-file
@@ -716,7 +723,7 @@ types, `nativus` order only, the value as its raw IEEE bit pattern
   a **differential phase**: 236 IR builds [236] and 308 program builds over 77
   eligible directories [236 and 59], in which
   the C backend's output must agree with the reference's on stdout bytes, exit
-  status and trap-or-not, across gcc and clang at `-O0` and `-O2`, every one
+  status and trap-or-not, across gcc and clang at `-O0`, `-O2` and `-O3`, every one
   under `-fsanitize=undefined -fno-sanitize-recover=all`. They agree
   everywhere; zero sanitizer reports. And a **cross phase**: fifteen of those
   directories [13] are also emitted for `--hospes mips64-none-o64`,
@@ -746,7 +753,7 @@ types, `nativus` order only, the value as its raw IEEE bit pattern
   so that any floor moving fails this bullet with it:
 
 ```bash truth:id=suite-floors truth:kind=command truth:expect_exit=0 truth:expect_stdout=9
-grep -cE "FLOOR:-(227|78|197|236|120|480|84|18|6)\}" tests/run.sh
+grep -cE "FLOOR:-(227|78|197|354|120|720|84|18|6)\}" tests/run.sh
 ```
 
 - `tests/run.sh --device=amdgcn` (measured 2026-09-21, not part of the

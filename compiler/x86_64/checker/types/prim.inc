@@ -300,6 +300,25 @@ CHK_TY_PRE_PLICA_UNI	= CHK_TY_PRE_COUNT + 1
 CHK_TY_PRE_PLICA_SERM	= CHK_TY_PRE_COUNT + 2
 CHK_TY_PRE_OCTETI	= CHK_TY_PRE_COUNT + 3
 CHK_TY_PRE_NUMERUS	= CHK_TY_PRE_COUNT + 4
+CHK_TY_PRE_F32_RADIX	= CHK_TY_PRE_COUNT + 5
+CHK_TY_PRE_F32_ABS	= CHK_TY_PRE_COUNT + 6
+CHK_TY_PRE_F32_MIN	= CHK_TY_PRE_COUNT + 7
+CHK_TY_PRE_F32_MAX	= CHK_TY_PRE_COUNT + 8
+CHK_TY_PRE_F32_PAVIMENTUM	= CHK_TY_PRE_COUNT + 9
+CHK_TY_PRE_F32_TECTUM	= CHK_TY_PRE_COUNT + 10
+CHK_TY_PRE_F32_TRUNCA	= CHK_TY_PRE_COUNT + 11
+CHK_TY_PRE_F32_OCTETI_U32	= CHK_TY_PRE_COUNT + 12
+CHK_TY_PRE_F64_OCTETI_U64	= CHK_TY_PRE_COUNT + 13
+CHK_TY_PRE_U32_AD_F32	= CHK_TY_PRE_COUNT + 14
+CHK_TY_PRE_U64_AD_F64	= CHK_TY_PRE_COUNT + 15
+; Synthetic rows for f64 shared method names (mapped by __chk_ty_pre_member)
+CHK_TY_PRE_F64_RADIX	= CHK_TY_PRE_COUNT + 16
+CHK_TY_PRE_F64_ABS	= CHK_TY_PRE_COUNT + 17
+CHK_TY_PRE_F64_MIN	= CHK_TY_PRE_COUNT + 18
+CHK_TY_PRE_F64_MAX	= CHK_TY_PRE_COUNT + 19
+CHK_TY_PRE_F64_PAVIMENTUM	= CHK_TY_PRE_COUNT + 20
+CHK_TY_PRE_F64_TECTUM	= CHK_TY_PRE_COUNT + 21
+CHK_TY_PRE_F64_TRUNCA	= CHK_TY_PRE_COUNT + 22
 
 ; ---- primitive pool indices ------------------------------------------------
 CHK_TY_P_MENSURA	= 1
@@ -509,6 +528,17 @@ chk_ty_pre_names:
 	db 13,'plica_sermone'
 	db 6,'octeti'
 	db 7,'numerus'
+	db 5,'radix'
+	db 3,'abs'
+	db 3,'min'
+	db 3,'max'
+	db 10,'pavimentum'
+	db 6,'tectum'
+	db 6,'trunca'
+	db 10,'octeti_u32'
+	db 10,'octeti_u64'
+	db 6,'ad_f32'
+	db 6,'ad_f64'
 CHK_TY_PRE_NAMES_LEN = $ - chk_ty_pre_names
 assert CHK_TY_PRE_ALLOC = 7
 assert CHK_TY_PRE_SCRIBE_OCT = 8
@@ -1390,6 +1420,42 @@ proc chk_ty_prelude_type, chkt_wp, chkt_kp
 	je	.fn_octeti
 	cmp	r12, CHK_TY_PRE_NUMERUS
 	je	.fn_numerus
+	cmp	r12, CHK_TY_PRE_F32_RADIX
+	je	.fn_f32_un
+	cmp	r12, CHK_TY_PRE_F32_ABS
+	je	.fn_f32_un
+	cmp	r12, CHK_TY_PRE_F32_MIN
+	je	.fn_f32_bin
+	cmp	r12, CHK_TY_PRE_F32_MAX
+	je	.fn_f32_bin
+	cmp	r12, CHK_TY_PRE_F32_PAVIMENTUM
+	je	.fn_f32_un
+	cmp	r12, CHK_TY_PRE_F32_TECTUM
+	je	.fn_f32_un
+	cmp	r12, CHK_TY_PRE_F32_TRUNCA
+	je	.fn_f32_un
+	cmp	r12, CHK_TY_PRE_F32_OCTETI_U32
+	je	.fn_f32_octeti_u32
+	cmp	r12, CHK_TY_PRE_F64_OCTETI_U64
+	je	.fn_f64_octeti_u64
+	cmp	r12, CHK_TY_PRE_U32_AD_F32
+	je	.fn_u32_ad_f32
+	cmp	r12, CHK_TY_PRE_U64_AD_F64
+	je	.fn_u64_ad_f64
+	cmp	r12, CHK_TY_PRE_F64_RADIX
+	je	.fn_f64_un
+	cmp	r12, CHK_TY_PRE_F64_ABS
+	je	.fn_f64_un
+	cmp	r12, CHK_TY_PRE_F64_MIN
+	je	.fn_f64_bin
+	cmp	r12, CHK_TY_PRE_F64_MAX
+	je	.fn_f64_bin
+	cmp	r12, CHK_TY_PRE_F64_PAVIMENTUM
+	je	.fn_f64_un
+	cmp	r12, CHK_TY_PRE_F64_TECTUM
+	je	.fn_f64_un
+	cmp	r12, CHK_TY_PRE_F64_TRUNCA
+	je	.fn_f64_un
 	mov	rdi, rbx
 	call	__chk_ty_err
 	return
@@ -3260,6 +3326,228 @@ proc chk_ty_prelude_type, chkt_wp, chkt_kp
 	call	ast_list_push
 	mov	rdi, rbx
 	call	__chk_ty_mensura
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	[chkt_ep], rax
+	mov	rdi, rbx
+	mov	rsi, [chkt_ep]
+	mov	rdx, 1
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_f32_un:
+	; functio(x: f32) -> f32
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, 32
+	call	ast_type_float
+	mov	[chkt_ap], rax
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_ap]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_ap]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	[chkt_ep], rax
+	mov	rdi, rbx
+	mov	rsi, [chkt_ep]
+	mov	rdx, 1
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_f32_bin:
+	; functio(x: f32, y: f32) -> f32
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, 32
+	call	ast_type_float
+	mov	[chkt_ap], rax
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_ap]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_ap]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_ap]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	[chkt_ep], rax
+	mov	rdi, rbx
+	mov	rsi, [chkt_ep]
+	mov	rdx, 2
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_f64_un:
+	; functio(x: f64) -> f64
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, 64
+	call	ast_type_float
+	mov	[chkt_ap], rax
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_ap]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_ap]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	[chkt_ep], rax
+	mov	rdi, rbx
+	mov	rsi, [chkt_ep]
+	mov	rdx, 1
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_f64_bin:
+	; functio(x: f64, y: f64) -> f64
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, 64
+	call	ast_type_float
+	mov	[chkt_ap], rax
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_ap]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_ap]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_ap]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	[chkt_ep], rax
+	mov	rdi, rbx
+	mov	rsi, [chkt_ep]
+	mov	rdx, 2
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_f32_octeti_u32:
+	; functio octeti_u32(x: f32) -> u32
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, 32
+	call	ast_type_float
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, AST_SIGN_U
+	mov	rdx, 32
+	mov	rcx, AST_ORD_NATIVUS
+	call	ast_type_int
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	[chkt_ep], rax
+	mov	rdi, rbx
+	mov	rsi, [chkt_ep]
+	mov	rdx, 1
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_f64_octeti_u64:
+	; functio octeti_u64(x: f64) -> u64
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, 64
+	call	ast_type_float
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, AST_SIGN_U
+	mov	rdx, 64
+	mov	rcx, AST_ORD_NATIVUS
+	call	ast_type_int
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	[chkt_ep], rax
+	mov	rdi, rbx
+	mov	rsi, [chkt_ep]
+	mov	rdx, 1
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_u32_ad_f32:
+	; functio ad_f32(b: u32) -> f32
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, AST_SIGN_U
+	mov	rdx, 32
+	mov	rcx, AST_ORD_NATIVUS
+	call	ast_type_int
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, 32
+	call	ast_type_float
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	[chkt_ep], rax
+	mov	rdi, rbx
+	mov	rsi, [chkt_ep]
+	mov	rdx, 1
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_u64_ad_f64:
+	; functio ad_f64(b: u64) -> f64
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, AST_SIGN_U
+	mov	rdx, 64
+	mov	rcx, AST_ORD_NATIVUS
+	call	ast_type_int
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, rax
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, 64
+	call	ast_type_float
 	mov	rdi, [rbx + ChkTyWork.wtre]
 	mov	rsi, rax
 	call	ast_list_push

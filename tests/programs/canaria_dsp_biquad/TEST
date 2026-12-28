@@ -1,0 +1,8 @@
+# The DSP canary: examples/canaries/dsp_biquad.exsc, one copy of the program
+# as in saluta/. An f64 transposed-direct-form-II biquad and the same filter
+# in Q14 fixed point, each run on an impulse and a square-wave tone; the
+# quantized responses are folded into FNV-1a hashes, compared in-program with
+# goldens from an independent Python model, and printed. Exit 0 means every
+# hash matched. The run phase holds the reference backend to expected.out;
+# the differential phase holds gcc/clang at -O0/-O2 through --emitte c to it.
+TEST: expect-exit=0 sources=examples/canaries/dsp_biquad.exsc

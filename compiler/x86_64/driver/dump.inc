@@ -118,15 +118,16 @@ drv_tk_string  db 'STRING',0
 drv_tk_number  db 'NUMBER',0
 drv_tk_annot   db 'ANNOT',0
 drv_tk_punct   db 'PUNCT',0
+drv_tk_hash    db 'HASH',0
 
-; Indexed directly by TOK_* -- TOK_EOF=0 .. TOK_PUNCT=6 (lexer/token.inc) --
-; so a lookup is one load, not a chain of compares, and adding an eighth kind
+; Indexed directly by TOK_* -- TOK_EOF=0 .. TOK_HASH=7 (lexer/token.inc) --
+; so a lookup is one load, not a chain of compares, and adding another kind
 ; there without touching this table fails loudly (`rassert` below) instead of
 ; printing a wrong name.
 drv_tk_tab:
 	dq drv_tk_eof, drv_tk_ident, drv_tk_keyword, drv_tk_string
-	dq drv_tk_number, drv_tk_annot, drv_tk_punct
-DRV_TK_TAB_COUNT = 7
+	dq drv_tk_number, drv_tk_annot, drv_tk_punct, drv_tk_hash
+DRV_TK_TAB_COUNT = 8
 
 ; drv_tok_kind_name(kind) -> rax = pointer, rdx = length. `kind` must be a
 ; TOK_* value; anything else is an internal contract violation (this driver

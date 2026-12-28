@@ -315,7 +315,28 @@ functio lex_all(c: &mutabilis State) -> u8 {
             dum i lt n et is_ident_cont((*c).src[i]) {
                 i = i + 1;
             }
-            si push_tok(c, 1, st, (i sicut u32) - st, line) ne 0 { redde 1; }
+            firma ilen: u32 = (i sicut u32) - st;
+            si ilen eq 6
+               et (*c).src[st sicut mensura] eq 115
+               et (*c).src[(st + 1) sicut mensura] eq 104
+               et (*c).src[(st + 2) sicut mensura] eq 97
+               et (*c).src[(st + 3) sicut mensura] eq 50
+               et (*c).src[(st + 4) sicut mensura] eq 53
+               et (*c).src[(st + 5) sicut mensura] eq 54
+               et i + 1 lt n
+               et (*c).src[i] eq 45
+               et is_hex_digit((*c).src[i + 1]) {
+                i = i + 1;
+                dum i lt n et is_hex_digit((*c).src[i]) {
+                    i = i + 1;
+                }
+                si i lt n et is_ident_cont((*c).src[i]) {
+                    redde set_err(c, 18, line);
+                }
+                si push_tok(c, 4, st, (i sicut u32) - st, line) ne 0 { redde 1; }
+            } aliter {
+                si push_tok(c, 1, st, ilen, line) ne 0 { redde 1; }
+            }
         } aliter si b ge 48 et b le 57 {
             firma st: u32 = i sicut u32;
             i = i + 1;

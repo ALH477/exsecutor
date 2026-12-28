@@ -190,6 +190,12 @@ BFA_OP_VDIV     = 64
 ; (`radix`), the twelfth scalar float opcode.
 BFA_OP_FSQRT    = 65
 BFA_OP_FADDR    = 66	; function address: %v = faddr @f -> ptr (ADR 0023)
+BFA_OP_FABS     = 67	; float abs: %v = fabs F %a -> F
+BFA_OP_FMIN     = 68	; float min (IEEE-754 minimum): %v = fmin F %a %b -> F
+BFA_OP_FMAX     = 69	; float max (IEEE-754 maximum): %v = fmax F %a %b -> F
+BFA_OP_FFLOOR   = 70	; float floor: %v = ffloor F %a -> F
+BFA_OP_FCEIL    = 71	; float ceil: %v = fceil F %a -> F
+BFA_OP_FTRUNCI  = 72	; float round-to-integral toward zero: %v = ftrunci F %a -> F
 
 ; ---- operand shapes (drives parse.inc's tokenizer AND print.inc's
 ; re-emission -- one interpreter for both directions, never two).
@@ -1343,6 +1349,12 @@ __bfa_opd_tab:
 	db	BFA_OPD_A or BFA_OPD_B		; 64 VDIV
 	db	BFA_OPD_A			; 65 FSQRT
 	db	0				; 66 FADDR    a=func id
+	db	BFA_OPD_A			; 67 FABS
+	db	BFA_OPD_A or BFA_OPD_B		; 68 FMIN
+	db	BFA_OPD_A or BFA_OPD_B		; 69 FMAX
+	db	BFA_OPD_A			; 70 FFLOOR
+	db	BFA_OPD_A			; 71 FCEIL
+	db	BFA_OPD_A			; 72 FTRUNCI
 __bfa_opd_tab_end:
 
 ; __bfa_opd_of(func, valueid) -> eax = the descriptor byte for this

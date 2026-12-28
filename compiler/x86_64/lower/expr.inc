@@ -2196,6 +2196,42 @@ proc __lwr_recv_is_type, lwrsp, lwrrecv
 	return
 endp
 
+; __lwr_plica_name(st, name) -> eax = 1 if `name` is `plica_unicode` or
+; `plica_sermone`, else 0. Both are 13 bytes.
+proc __lwr_plica_name, lwrsp, lwrnm
+	locals
+	endl
+	mov	rdi, [lwrsp]
+	mov	rdi, [rdi + LwrState.tree]
+	mov	rdi, [rdi + Ast.names]
+	mov	esi, [lwrnm]
+	call	intern_bytes
+	cmp	rdx, 13
+	jne	.no
+	cmp	dword [rax], 'plic'
+	jne	.no
+	cmp	dword [rax + 4], 'a_un'
+	jne	.serm
+	cmp	dword [rax + 8], 'icod'
+	jne	.no
+	cmp	byte [rax + 12], 'e'
+	jne	.no
+	mov	eax, 1
+	return
+  .serm:
+	cmp	dword [rax + 4], 'a_se'
+	jne	.no
+	cmp	dword [rax + 8], 'rmon'
+	jne	.no
+	cmp	byte [rax + 12], 'e'
+	jne	.no
+	mov	eax, 1
+	return
+  .no:
+	xor	eax, eax
+	return
+endp
+
 ; __lwr_call_member(st, lwrn, lwrdst) -> eax -- `recv.name(args)`.
 ;
 ; `Member.d` distinguishes the two cases and is the checker's: a USER member
@@ -2273,6 +2309,10 @@ proc __lwr_call_member, lwrsp, lwrn, lwrdst
 	je	.chk_octeti
 	cmp	eax, AST_TY_OCTETI
 	je	.chk_numerus
+	cmp	eax, AST_TY_FLOAT
+	je	.chk_float
+	cmp	eax, AST_TY_INT
+	je	.chk_int_bits
 	jmp	.pre_iface
 
   .chk_octeti:
@@ -2325,33 +2365,193 @@ proc __lwr_call_member, lwrsp, lwrn, lwrdst
 	call	lwr_load
 	return
 
+  .chk_float:
+	; Deterministic f32/f64 math intrinsics and bit-casts lower inline to pure IR.
+	mov	rdi, [rbx + LwrState.tree]
+	mov	rdi, [rdi + Ast.names]
+	mov	esi, [lwrnm]
+	call	intern_bytes
+	cmp	rdx, 3
+	je	.f_len3
+	cmp	rdx, 5
+	je	.f_len5
+	cmp	rdx, 6
+	je	.f_len6
+	cmp	rdx, 10
+	je	.f_len10
+	jmp	.pre_iface
+  .f_len3:
+	cmp	word [rax], 'ab'
+	jne	.f_try_min
+	cmp	byte [rax + 2], 's'
+	jne	.pre_iface
+	mov	r12d, BFA_OP_FABS
+	jmp	.emit_f_un
+  .f_try_min:
+	cmp	word [rax], 'mi'
+	jne	.f_try_max
+	cmp	byte [rax + 2], 'n'
+	jne	.pre_iface
+	mov	r12d, BFA_OP_FMIN
+	jmp	.emit_f_bin
+  .f_try_max:
+	cmp	word [rax], 'ma'
+	jne	.pre_iface
+	cmp	byte [rax + 2], 'x'
+	jne	.pre_iface
+	mov	r12d, BFA_OP_FMAX
+	jmp	.emit_f_bin
+  .f_len5:
+	cmp	dword [rax], 'radi'
+	jne	.pre_iface
+	cmp	byte [rax + 4], 'x'
+	jne	.pre_iface
+	mov	r12d, BFA_OP_FSQRT
+	jmp	.emit_f_un
+  .f_len6:
+	cmp	dword [rax], 'tect'
+	jne	.f_try_trunca
+	cmp	word [rax + 4], 'um'
+	jne	.pre_iface
+	mov	r12d, BFA_OP_FCEIL
+	jmp	.emit_f_un
+  .f_try_trunca:
+	cmp	dword [rax], 'trun'
+	jne	.pre_iface
+	cmp	word [rax + 4], 'ca'
+	jne	.pre_iface
+	mov	r12d, BFA_OP_FTRUNCI
+	jmp	.emit_f_un
+  .f_len10:
+	cmp	dword [rax], 'pavi'
+	jne	.f_try_octeti_u
+	cmp	dword [rax + 4], 'ment'
+	jne	.pre_iface
+	cmp	word [rax + 8], 'um'
+	jne	.pre_iface
+	mov	r12d, BFA_OP_FFLOOR
+	jmp	.emit_f_un
+  .f_try_octeti_u:
+	cmp	dword [rax], 'octe'
+	jne	.pre_iface
+	cmp	dword [rax + 4], 'ti_u'
+	jne	.pre_iface
+	mov	r12d, BFA_OP_BITCAST
+	jmp	.emit_f_un
+
+  .chk_int_bits:
+	; u32.ad_f32() / u64.ad_f64() bit-casts lower inline to BFA_OP_BITCAST.
+	mov	rdi, [rbx + LwrState.tree]
+	mov	rdi, [rdi + Ast.names]
+	mov	esi, [lwrnm]
+	call	intern_bytes
+	cmp	rdx, 6
+	jne	.pre_iface
+	cmp	dword [rax], 'ad_f'
+	jne	.pre_iface
+	mov	r12d, BFA_OP_BITCAST
+	jmp	.emit_f_un
+
+  .emit_f_un:
+	mov	rdi, rbx
+	mov	esi, [lwrn]
+	call	__lwr_nty
+	mov	rdi, rbx
+	mov	esi, eax
+	call	lwr_ty_ir
+	mov	[lwrir], eax
+	mov	rdi, rbx
+	mov	esi, [lwrrecv]
+	call	lwr_expr
+	mov	r13d, eax
+	mov	rdi, rbx
+	mov	esi, r12d
+	xor	rdx, rdx
+	mov	ecx, [lwrir]
+	mov	r8d, r13d
+	xor	r9, r9
+	call	lwr_emit
+	return
+
+  .emit_f_bin:
+	mov	rdi, rbx
+	mov	esi, [lwrn]
+	call	__lwr_nty
+	mov	rdi, rbx
+	mov	esi, eax
+	call	lwr_ty_ir
+	mov	[lwrir], eax
+	mov	rdi, rbx
+	mov	esi, [lwrrecv]
+	call	lwr_expr
+	mov	r13d, eax
+	mov	rdi, rbx
+	mov	esi, [lwrn]
+	call	__lwr_node
+	mov	esi, [rax + AstNode.b]
+	mov	rdi, rbx
+	xor	edx, edx
+	call	__lwr_listat
+	mov	rdi, rbx
+	mov	esi, eax
+	call	lwr_expr
+	mov	r9d, eax
+	mov	rdi, rbx
+	mov	esi, r12d
+	xor	rdx, rdx
+	mov	ecx, [lwrir]
+	mov	r8d, r13d
+	call	lwr_emit
+	return
+
   .pre_iface:
-	; `plica_unicode` `plica_sermone` ARE REFUSED HERE BY
-	; NAME, the way `lwr_expr` refuses `Try` and `Lambda`: the checker resolves
-	; them (checker/types/prim.inc rows 12..15, spec §5.1's text operations)
-	; and this pass cannot emit them. `__lwr_pre_row` looks a member up in
-	; `exsrt_iface_nomina`, and those four have no `prelude/interface.inc`
-	; part B record at all -- no symbol, no IR signature, nothing to call -- so
-	; it answers 0 and the `rassert` below traps. That is deliberate and it is
-	; the honest outcome: there is no standard library (§8.6 decision 5), the
-	; runtime has no UTF-8 case folder and no view type, and `lwr_ty_size`
-	; would reach its own `[UNIMPLEMENTED]` on `octeti` a moment later anyway.
-	;
-	; IT IS STILL A `ud2` AND NOT A DIAGNOSTIC, which is a choice about codes,
-	; not about kindness: no registered code means "this compiler does not
-	; implement that yet", §8.3 makes codes permanent, and CLAUDE.md forbids
-	; inventing one. So the refusal is a named trap rather than a message. The
-	; consequence is written down in docs/design/lowering.md's expression
-	; table: a `shape=code` conformance fixture never lowers, and NO
-	; `tests/programs/` directory may call these four until the runtime has
-	; them.
+	; `plica_unicode` `plica_sermone` have no `prelude/interface.inc`
+	; part B record -- no symbol, no IR signature, nothing to call -- so
+	; `__lwr_pre_row` answers 0 for them. They are RECORDED (`.norow` below),
+	; not trapped: `lwr_module` returns the call node with bit 32 set and the
+	; driver raises `EXS-E0305`, "operation not defined on the type", the code
+	; `t.scalares()` and `t.grapha()` already draw, and writes no artifact.
+	; `t.octeti()` and `b.numerus()` are lowered inline above (Issue #24).
+	; Any OTHER prelude member with no row is still the `rassert` below.
 	;
 	; An UNRESOLVED member is a different thing and is `EXS-E0301` in Stage 2,
 	; never here.
 	mov	rdi, rbx
 	mov	esi, [lwrnm]
 	call	__lwr_pre_row
+	test	eax, eax
+	jz	.norow
+	jmp	.haverow
+  .norow:
+	; `plica_unicode` and `plica_sermone` have a checker row and no runtime.
+	; Record the call and answer a placeholder; `lwr_module` returns the node
+	; with bit 32 set, and the driver raises EXS-E0305 there. Nothing emitted
+	; after this point is written out.
+	mov	rdi, rbx
+	mov	esi, [lwrnm]
+	call	__lwr_plica_name
+	test	eax, eax
+	jz	.traprow
+	cmp	dword [rbx + LwrState.badn], 0
+	jne	.plicakept
+	mov	eax, [lwrn]
+	mov	[rbx + LwrState.badn], eax
+	mov	dword [rbx + LwrState.badp], 1
+  .plicakept:
+	mov	eax, [lwrdst]
+	test	eax, eax
+	jnz	.plicaret
+	mov	rdi, rbx
+	mov	esi, [lwrn]
+	call	__lwr_nty
+	mov	esi, eax
+	mov	rdi, rbx
+	call	lwr_slot
+  .plicaret:
+	return
+  .traprow:
 	rassert	eax ne 0
+  .haverow:
 	mov	[lwrk], eax
 	mov	rdi, rax
 	call	__lwr_pre_decl

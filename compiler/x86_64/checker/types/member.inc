@@ -280,6 +280,10 @@ proc __chk_ty_pre_member, chkt_wPM, chkt_tPM, chkt_mPM
 	je	.no
 	cmp	rax, AST_TY_GRAPHA
 	je	.no
+	cmp	rax, AST_TY_FLOAT
+	je	.v_float
+	cmp	rax, AST_TY_INT
+	je	.v_int
 	jmp	.scriptor
   .v_textus:
 	cmp	r13, CHK_TY_PRE_PLICA_UNI
@@ -291,6 +295,54 @@ proc __chk_ty_pre_member, chkt_wPM, chkt_tPM, chkt_mPM
 	jmp	.no
   .v_octeti:
 	cmp	r13, CHK_TY_PRE_NUMERUS
+	je	.yes
+	jmp	.no
+
+  .v_float:
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, r12
+	call	ast_type_at
+	mov	ecx, [rax + AstType.width]
+	cmp	ecx, 32
+	je	.v_f32
+	cmp	ecx, 64
+	je	.v_f64
+	jmp	.no
+  .v_f32:
+	cmp	r13, CHK_TY_PRE_F32_RADIX
+	jb	.no
+	cmp	r13, CHK_TY_PRE_F32_OCTETI_U32
+	jbe	.yes
+	jmp	.no
+  .v_f64:
+	cmp	r13, CHK_TY_PRE_F64_OCTETI_U64
+	je	.yes
+	cmp	r13, CHK_TY_PRE_F32_RADIX
+	jb	.no
+	cmp	r13, CHK_TY_PRE_F32_TRUNCA
+	ja	.no
+	add	r13, CHK_TY_PRE_F64_RADIX - CHK_TY_PRE_F32_RADIX
+	jmp	.yes
+
+  .v_int:
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, r12
+	call	ast_type_at
+	movzx	edx, byte [rax + AstType.sign]
+	cmp	edx, AST_SIGN_U
+	jne	.no
+	mov	ecx, [rax + AstType.width]
+	cmp	ecx, 32
+	je	.v_u32
+	cmp	ecx, 64
+	je	.v_u64
+	jmp	.no
+  .v_u32:
+	cmp	r13, CHK_TY_PRE_U32_AD_F32
+	je	.yes
+	jmp	.no
+  .v_u64:
+	cmp	r13, CHK_TY_PRE_U64_AD_F64
 	je	.yes
 	jmp	.no
 

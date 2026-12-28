@@ -125,6 +125,118 @@ static inline uint32_t exsi_bits_from_f32(float f)
 static inline uint64_t exsi_bits_from_f64(double d)
 { uint64_t b; __builtin_memcpy(&b, &d, sizeof b); return b; }
 
+/* Deterministic IEEE-754 float math intrinsics: exact bit-for-bit parity with
+ * the SSE2 reference backend, zero libm dependency. */
+static inline float exsi_fabs_f32(float a)
+{ return exsi_f32_from_bits(exsi_bits_from_f32(a) & 0x7fffffffU); }
+static inline double exsi_fabs_f64(double a)
+{ return exsi_f64_from_bits(exsi_bits_from_f64(a) & 0x7fffffffffffffffULL); }
+
+static inline float exsi_fmin_f32(float a, float b) {
+    if (a != a) return a;
+    if (b != b) return b;
+    if (a < b) return a;
+    if (b < a) return b;
+    return exsi_f32_from_bits(exsi_bits_from_f32(a) | exsi_bits_from_f32(b));
+}
+static inline double exsi_fmin_f64(double a, double b) {
+    if (a != a) return a;
+    if (b != b) return b;
+    if (a < b) return a;
+    if (b < a) return b;
+    return exsi_f64_from_bits(exsi_bits_from_f64(a) | exsi_bits_from_f64(b));
+}
+
+static inline float exsi_fmax_f32(float a, float b) {
+    if (a != a) return a;
+    if (b != b) return b;
+    if (a > b) return a;
+    if (b > a) return b;
+    return exsi_f32_from_bits(exsi_bits_from_f32(a) & exsi_bits_from_f32(b));
+}
+static inline double exsi_fmax_f64(double a, double b) {
+    if (a != a) return a;
+    if (b != b) return b;
+    if (a > b) return a;
+    if (b > a) return b;
+    return exsi_f64_from_bits(exsi_bits_from_f64(a) & exsi_bits_from_f64(b));
+}
+
+static inline float exsi_ftrunci_f32(float a) {
+    uint32_t b = exsi_bits_from_f32(a);
+    int e = (int)((b >> 23) & 0xffU) - 127;
+    if (e >= 23) return a;
+    if (e < 0) return exsi_f32_from_bits(b & 0x80000000U);
+    uint32_t m = 0x007fffffU >> (unsigned)e;
+    return exsi_f32_from_bits(b & ~m);
+}
+static inline double exsi_ftrunci_f64(double a) {
+    uint64_t b = exsi_bits_from_f64(a);
+    int e = (int)((b >> 52) & 0x7ffULL) - 1023;
+    if (e >= 52) return a;
+    if (e < 0) return exsi_f64_from_bits(b & 0x8000000000000000ULL);
+    uint64_t m = 0x000fffffffffffffULL >> (unsigned)e;
+    return exsi_f64_from_bits(b & ~m);
+}
+
+static inline float exsi_ffloor_f32(float a) {
+    uint32_t b = exsi_bits_from_f32(a);
+    int e = (int)((b >> 23) & 0xffU) - 127;
+    if (e >= 23) return a;
+    if (e < 0) {
+        if ((b & 0x7fffffffU) == 0U) return a;
+        return (b & 0x80000000U) ? exsi_f32_from_bits(0xbf800000U)
+                                 : exsi_f32_from_bits(0x00000000U);
+    }
+    uint32_t m = 0x007fffffU >> (unsigned)e;
+    if ((b & m) == 0U) return a;
+    if (b & 0x80000000U) b += m + 1U;
+    return exsi_f32_from_bits(b & ~m);
+}
+static inline double exsi_ffloor_f64(double a) {
+    uint64_t b = exsi_bits_from_f64(a);
+    int e = (int)((b >> 52) & 0x7ffULL) - 1023;
+    if (e >= 52) return a;
+    if (e < 0) {
+        if ((b & 0x7fffffffffffffffULL) == 0ULL) return a;
+        return (b & 0x8000000000000000ULL) ? exsi_f64_from_bits(0xbff0000000000000ULL)
+                                           : exsi_f64_from_bits(0x0000000000000000ULL);
+    }
+    uint64_t m = 0x000fffffffffffffULL >> (unsigned)e;
+    if ((b & m) == 0ULL) return a;
+    if (b & 0x8000000000000000ULL) b += m + 1ULL;
+    return exsi_f64_from_bits(b & ~m);
+}
+
+static inline float exsi_fceil_f32(float a) {
+    uint32_t b = exsi_bits_from_f32(a);
+    int e = (int)((b >> 23) & 0xffU) - 127;
+    if (e >= 23) return a;
+    if (e < 0) {
+        if ((b & 0x7fffffffU) == 0U) return a;
+        return (b & 0x80000000U) ? exsi_f32_from_bits(0x80000000U)
+                                 : exsi_f32_from_bits(0x3f800000U);
+    }
+    uint32_t m = 0x007fffffU >> (unsigned)e;
+    if ((b & m) == 0U) return a;
+    if (!(b & 0x80000000U)) b += m + 1U;
+    return exsi_f32_from_bits(b & ~m);
+}
+static inline double exsi_fceil_f64(double a) {
+    uint64_t b = exsi_bits_from_f64(a);
+    int e = (int)((b >> 52) & 0x7ffULL) - 1023;
+    if (e >= 52) return a;
+    if (e < 0) {
+        if ((b & 0x7fffffffffffffffULL) == 0ULL) return a;
+        return (b & 0x8000000000000000ULL) ? exsi_f64_from_bits(0x8000000000000000ULL)
+                                           : exsi_f64_from_bits(0x3ff0000000000000ULL);
+    }
+    uint64_t m = 0x000fffffffffffffULL >> (unsigned)e;
+    if ((b & m) == 0ULL) return a;
+    if (!(b & 0x8000000000000000ULL)) b += m + 1ULL;
+    return exsi_f64_from_bits(b & ~m);
+}
+
 /* The vector float group (spec 5.4's vf32.N/vf64.N; ssa-ir.md 2.2: N lanes
  * of binary32/binary64, N in {2,4,8}), as C's vector_size extension -- one
  * of the GCC/Clang extensions ADR 0012's set already carries. One IR
@@ -382,18 +494,39 @@ static inline uint64_t exsi_shr_i(uint64_t a, uint64_t c, unsigned n)
 { if (c >= n) { exsrt_abortus(1); return 0; }
   return c == 0 ? a : (a >> c) | ((0 - (a >> 63)) << (64 - c)); }
 
-/* Byte-at-a-time, with explicit shifts: the emitted text depends on no
- * assumption about the C host's byte order and asserts none (c-backend.md
- * D2). p[i] is an unsigned char promoted to int and converted straight to
- * uint64_t by the | -- a value in 0..255, never operated on as an int. */
+/* Portable byte-at-a-time fallback for cross-endian and non-power-of-two
+ * widths, with a __builtin_memcpy fast path for fixed-width (1/2/4/8-byte)
+ * little-endian accesses on little-endian hosts. __builtin_memcpy into/from
+ * a fixed-width integer local is strict-aliasing safe, unaligned-access
+ * safe, free of UB under UBSan, and already on the prologue's freestanding
+ * extension set (exsi_f64_from_bits, exsi_ld_vf*); GCC and Clang lower it
+ * to a single native load/store instruction at -O2/-O3. Big-endian accesses
+ * and non-little-endian hosts keep the exact byte-at-a-time loop so
+ * cross-endian semantics remain bit-exact (c-backend.md D2). */
 static inline uint64_t exsi_ld_be(const unsigned char *p, unsigned k)
 { uint64_t v = 0; unsigned i; for (i = 0; i < k; i++) v = (v << 8) | p[i]; return v; }
 static inline uint64_t exsi_ld_le(const unsigned char *p, unsigned k)
-{ uint64_t v = 0; unsigned i; for (i = 0; i < k; i++) v |= (uint64_t)p[i] << (8 * i); return v; }
+{
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+  if (k == 1) { return p[0]; }
+  if (k == 2) { uint16_t v; __builtin_memcpy(&v, p, 2); return v; }
+  if (k == 4) { uint32_t v; __builtin_memcpy(&v, p, 4); return v; }
+  if (k == 8) { uint64_t v; __builtin_memcpy(&v, p, 8); return v; }
+#endif
+  uint64_t v = 0; unsigned i; for (i = 0; i < k; i++) v |= (uint64_t)p[i] << (8 * i); return v;
+}
 static inline void exsi_st_be(unsigned char *p, unsigned k, uint64_t v)
 { unsigned i; for (i = 0; i < k; i++) p[i] = (unsigned char)(v >> (8 * (k - 1 - i))); }
 static inline void exsi_st_le(unsigned char *p, unsigned k, uint64_t v)
-{ unsigned i; for (i = 0; i < k; i++) p[i] = (unsigned char)(v >> (8 * i)); }
+{
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+  if (k == 1) { p[0] = (unsigned char)v; return; }
+  if (k == 2) { uint16_t x = (uint16_t)v; __builtin_memcpy(p, &x, 2); return; }
+  if (k == 4) { uint32_t x = (uint32_t)v; __builtin_memcpy(p, &x, 4); return; }
+  if (k == 8) { __builtin_memcpy(p, &v, 8); return; }
+#endif
+  unsigned i; for (i = 0; i < k; i++) p[i] = (unsigned char)(v >> (8 * i));
+}
 #if __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
 # define exsi_ld_n exsi_ld_le
 # define exsi_st_n exsi_st_le
