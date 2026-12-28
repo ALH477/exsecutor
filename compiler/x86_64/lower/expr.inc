@@ -2196,6 +2196,42 @@ proc __lwr_recv_is_type, lwrsp, lwrrecv
 	return
 endp
 
+; __lwr_plica_name(st, name) -> eax = 1 if `name` is `plica_unicode` or
+; `plica_sermone`, else 0. Both are 13 bytes.
+proc __lwr_plica_name, lwrsp, lwrnm
+	locals
+	endl
+	mov	rdi, [lwrsp]
+	mov	rdi, [rdi + LwrState.tree]
+	mov	rdi, [rdi + Ast.names]
+	mov	esi, [lwrnm]
+	call	intern_bytes
+	cmp	rdx, 13
+	jne	.no
+	cmp	dword [rax], 'plic'
+	jne	.no
+	cmp	dword [rax + 4], 'a_un'
+	jne	.serm
+	cmp	dword [rax + 8], 'icod'
+	jne	.no
+	cmp	byte [rax + 12], 'e'
+	jne	.no
+	mov	eax, 1
+	return
+  .serm:
+	cmp	dword [rax + 4], 'a_se'
+	jne	.no
+	cmp	dword [rax + 8], 'rmon'
+	jne	.no
+	cmp	byte [rax + 12], 'e'
+	jne	.no
+	mov	eax, 1
+	return
+  .no:
+	xor	eax, eax
+	return
+endp
+
 ; __lwr_call_member(st, lwrn, lwrdst) -> eax -- `recv.name(args)`.
 ;
 ; `Member.d` distinguishes the two cases and is the checker's: a USER member
@@ -2326,32 +2362,53 @@ proc __lwr_call_member, lwrsp, lwrn, lwrdst
 	return
 
   .pre_iface:
-	; `plica_unicode` `plica_sermone` ARE REFUSED HERE BY
-	; NAME, the way `lwr_expr` refuses `Try` and `Lambda`: the checker resolves
-	; them (checker/types/prim.inc rows 12..15, spec §5.1's text operations)
-	; and this pass cannot emit them. `__lwr_pre_row` looks a member up in
-	; `exsrt_iface_nomina`, and those four have no `prelude/interface.inc`
-	; part B record at all -- no symbol, no IR signature, nothing to call -- so
-	; it answers 0 and the `rassert` below traps. That is deliberate and it is
-	; the honest outcome: there is no standard library (§8.6 decision 5), the
-	; runtime has no UTF-8 case folder and no view type, and `lwr_ty_size`
-	; would reach its own `[UNIMPLEMENTED]` on `octeti` a moment later anyway.
-	;
-	; IT IS STILL A `ud2` AND NOT A DIAGNOSTIC, which is a choice about codes,
-	; not about kindness: no registered code means "this compiler does not
-	; implement that yet", §8.3 makes codes permanent, and CLAUDE.md forbids
-	; inventing one. So the refusal is a named trap rather than a message. The
-	; consequence is written down in docs/design/lowering.md's expression
-	; table: a `shape=code` conformance fixture never lowers, and NO
-	; `tests/programs/` directory may call these four until the runtime has
-	; them.
+	; `plica_unicode` `plica_sermone` have no `prelude/interface.inc`
+	; part B record -- no symbol, no IR signature, nothing to call -- so
+	; `__lwr_pre_row` answers 0 for them. They are RECORDED (`.norow` below),
+	; not trapped: `lwr_module` returns the call node with bit 32 set and the
+	; driver raises `EXS-E0305`, "operation not defined on the type", the code
+	; `t.scalares()` and `t.grapha()` already draw, and writes no artifact.
+	; `t.octeti()` and `b.numerus()` are lowered inline above (Issue #24).
+	; Any OTHER prelude member with no row is still the `rassert` below.
 	;
 	; An UNRESOLVED member is a different thing and is `EXS-E0301` in Stage 2,
 	; never here.
 	mov	rdi, rbx
 	mov	esi, [lwrnm]
 	call	__lwr_pre_row
+	test	eax, eax
+	jz	.norow
+	jmp	.haverow
+  .norow:
+	; `plica_unicode` and `plica_sermone` have a checker row and no runtime.
+	; Record the call and answer a placeholder; `lwr_module` returns the node
+	; with bit 32 set, and the driver raises EXS-E0305 there. Nothing emitted
+	; after this point is written out.
+	mov	rdi, rbx
+	mov	esi, [lwrnm]
+	call	__lwr_plica_name
+	test	eax, eax
+	jz	.traprow
+	cmp	dword [rbx + LwrState.badn], 0
+	jne	.plicakept
+	mov	eax, [lwrn]
+	mov	[rbx + LwrState.badn], eax
+	mov	dword [rbx + LwrState.badp], 1
+  .plicakept:
+	mov	eax, [lwrdst]
+	test	eax, eax
+	jnz	.plicaret
+	mov	rdi, rbx
+	mov	esi, [lwrn]
+	call	__lwr_nty
+	mov	esi, eax
+	mov	rdi, rbx
+	call	lwr_slot
+  .plicaret:
+	return
+  .traprow:
 	rassert	eax ne 0
+  .haverow:
 	mov	[lwrk], eax
 	mov	rdi, rax
 	call	__lwr_pre_decl

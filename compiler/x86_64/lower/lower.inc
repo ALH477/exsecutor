@@ -1974,5 +1974,11 @@ proc lwr_module, lwrtree, lwrmodp, lwriarn, lwrsarn
 	call	__lwr_items
 
 	mov	eax, [rbx + LwrState.badn]	; 0, or the first unprovided atom
+	test	eax, eax
+	jz	.nobad
+	cmp	dword [rbx + LwrState.badp], 0
+	je	.nobad
+	bts	rax, 32			; bit 32: the node is an unimplemented `plica_*` call
+  .nobad:
 	return
 endp

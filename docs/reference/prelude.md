@@ -380,8 +380,8 @@ Spec §5.1. These four rows are in the checker's table in
 |---|---|---|
 | `functio octeti(t: textus) -> octeti` | `t.octeti()` | types and runs (`tests/programs/textus_octeti/`) |
 | `functio numerus(b: octeti) -> mensura` | `b.numerus()` | types and runs; the byte count |
-| `functio plica_unicode(t: textus) -> textus` | `t.plica_unicode()` | the checker accepts it, but requesting an artifact (`-o`, either backend) ends `exsc` with exit 132 (SIGILL): the lowering refuses it by name (`docs/design/lowering.md`) |
-| `functio plica_sermone(t: textus, s: sermo) -> textus` | `t.plica_sermone(sermo)` | same as `plica_unicode`; the `sermo` capability travels as the argument |
+| `functio plica_unicode(t: textus) -> textus` | `t.plica_unicode()` | the checker accepts it, but requesting an artifact (`-o`, either backend) is refused with `EXS-E0305` and exit 1, and no artifact is written: the runtime has no UTF-8 case folder (`docs/design/lowering.md`). Without `-o` the front end still exits 0 |
+| `functio plica_sermone(t: textus, s: sermo) -> textus` | `t.plica_sermone(sermo)` | same as `plica_unicode`; the `sermo` capability travels as the argument. Called without `sermo` in scope it is the checker's `EXS-E0421` |
 
 `t.scalares()` and `t.grapha()` have no prelude row and are `EXS-E0305`.
 `numerus` is defined on `octeti` only. An `octeti` view can be indexed by
