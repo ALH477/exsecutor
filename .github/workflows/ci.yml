@@ -63,8 +63,8 @@ jobs:
       - name: make bootstrap
         run: nix develop --command make bootstrap
 
-      # Any tools/test_*.py suite, if one is added. None exists today; the
-      # Lisp suites under tools/lisp/ are run by `make test-lisp` above.
+      # tools/test_*.py suites (formatter/linter and LSP). The Lisp suites
+      # under tools/lisp/ are run by `make test-lisp` above.
       - name: tools/test_*.py
         run: |
           shopt -s nullglob
