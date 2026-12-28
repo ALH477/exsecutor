@@ -126,6 +126,11 @@ __bfa_op_shape_tab:
 	db	BFA_SH_UN		; 70 FFLOOR
 	db	BFA_SH_UN		; 71 FCEIL
 	db	BFA_SH_UN		; 72 FTRUNCI
+	db	BFA_SH_UN		; 73 FSIN
+	db	BFA_SH_UN		; 74 FCOS
+	db	BFA_SH_BIN		; 75 FATAN2
+	db	BFA_SH_UN		; 76 FEXP
+	db	BFA_SH_UN		; 77 FLN
 __bfa_op_shape_tab_end:
 
 ; __bfa_op_shape(op) -> eax = BFA_SH_*.
@@ -147,6 +152,7 @@ struct BfaPrintCtx
 	field curblk,    dd	; emit.inc only: the internal id of the block being
 				; emitted, i.e. the PREDECESSOR a `jmp`/`br` edge
 				; leaves -- a phi's operand is chosen by it
+	field math_used, dd	; emit.inc only: nonzero if a transcendental helper was called
 end struct
 
 ; ============================================================================
@@ -502,6 +508,11 @@ proc __bfa_print_opname, ctx, op, aux
 	__bfa_opname_case op, BFA_OP_FFLOOR, 'ffloor'
 	__bfa_opname_case op, BFA_OP_FCEIL, 'fceil'
 	__bfa_opname_case op, BFA_OP_FTRUNCI, 'ftrunci'
+	__bfa_opname_case op, BFA_OP_FSIN, 'fsin'
+	__bfa_opname_case op, BFA_OP_FCOS, 'fcos'
+	__bfa_opname_case op, BFA_OP_FATAN2, 'fatan2'
+	__bfa_opname_case op, BFA_OP_FEXP, 'fexp'
+	__bfa_opname_case op, BFA_OP_FLN, 'fln'
 	__bfa_opname_case op, BFA_OP_CHK, 'chk'
 	__bfa_opname_case op, BFA_OP_RETAIN, 'retain'
 	__bfa_opname_case op, BFA_OP_RELEASE, 'release'

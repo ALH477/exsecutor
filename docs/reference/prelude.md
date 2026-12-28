@@ -403,9 +403,12 @@ today. `poscit alloc` can still be written in a row.
 
 Spec §5.4. These rows live in the checker's table in `checker/types/prim.inc`
 and lower inline to pure SSA IR (`fsqrt`, `fabs`, `fmin`, `fmax`, `ffloor`,
-`fceil`, `ftrunci`, `bitcast`) with byte-identical IEEE-754 results on both
-the freestanding SSE2 `fasmg` backend and the C11 backend (`--emitte c`), with
-zero `libm` dependency.
+`fceil`, `ftrunci`, `fsin`, `fcos`, `fatan2`, `fexp`, `fln`, `bitcast`, plus
+`fmax`+`fmin` for `clampa` and non-contracted `fmul`+`fadd` for `fma`) with
+bit-for-bit identical IEEE-754 results on both the freestanding SSE2 `fasmg`
+backend and the C11 backend (`--emitte c`), with zero `libm` dependency.
+`f32` transcendentals widen to `f64`, execute the identical `f64` kernel, and
+round back to `f32` (canonicalizing NaN to `0x7fc00000`).
 
 ### `f32`
 
@@ -418,6 +421,13 @@ zero `libm` dependency.
 | `functio pavimentum(x: f32) -> f32` | `x.pavimentum()` | round to integral toward `-Inf` (floor), bit-exact |
 | `functio tectum(x: f32) -> f32` | `x.tectum()` | round to integral toward `+Inf` (ceil), bit-exact |
 | `functio trunca(x: f32) -> f32` | `x.trunca()` | round to integral toward zero (trunc), bit-exact |
+| `functio clampa(x: f32, lo: f32, hi: f32) -> f32` | `x.clampa(lo, hi)` | `x.max(lo).min(hi)`: NaN-propagating, `-0.0 < +0.0` |
+| `functio fma(x: f32, a: f32, b: f32) -> f32` | `x.fma(a, b)` | deterministic non-contracted `(x * a) + b` (two IEEE-754 roundings; matches the SSE2 baseline with no FMA3 contraction) |
+| `functio sinus(x: f32) -> f32` | `x.sinus()` | deterministic sine (3-part Cody-Waite for `|x| < 2^19`, Payne-Hanek for `|x| >= 2^19`; `<= 1 ULP`) |
+| `functio cosinus(x: f32) -> f32` | `x.cosinus()` | deterministic cosine (same range reduction as `sinus`; `<= 1 ULP`) |
+| `functio atan2(y: f32, x: f32) -> f32` | `y.atan2(x)` | deterministic four-quadrant `atan2(y, x)` (receiver is `y`, argument is `x`; IEEE-754 edge cases; `<= 1 ULP`) |
+| `functio exp(x: f32) -> f32` | `x.exp()` | deterministic base-*e* exponential (subnormal-safe; `<= 1 ULP`) |
+| `functio ln(x: f32) -> f32` | `x.ln()` | deterministic natural logarithm (subnormal-safe; `<= 1 ULP`; `±0 -> -Inf`, negative -> qNaN) |
 | `functio octeti_u32(x: f32) -> u32` | `x.octeti_u32()` | raw IEEE-754 binary32 bit pattern |
 
 ### `f64`
@@ -431,6 +441,13 @@ zero `libm` dependency.
 | `functio pavimentum(x: f64) -> f64` | `x.pavimentum()` | round to integral toward `-Inf` (floor), bit-exact |
 | `functio tectum(x: f64) -> f64` | `x.tectum()` | round to integral toward `+Inf` (ceil), bit-exact |
 | `functio trunca(x: f64) -> f64` | `x.trunca()` | round to integral toward zero (trunc), bit-exact |
+| `functio clampa(x: f64, lo: f64, hi: f64) -> f64` | `x.clampa(lo, hi)` | `x.max(lo).min(hi)`: NaN-propagating, `-0.0 < +0.0` |
+| `functio fma(x: f64, a: f64, b: f64) -> f64` | `x.fma(a, b)` | deterministic non-contracted `(x * a) + b` (two IEEE-754 roundings; matches the SSE2 baseline with no FMA3 contraction) |
+| `functio sinus(x: f64) -> f64` | `x.sinus()` | deterministic sine (3-part Cody-Waite for `|x| < 2^19`, Payne-Hanek for `|x| >= 2^19`; `<= 6 ULP` near multiples of `pi/2`, `<= 1 ULP` on large arguments up to `DBL_MAX`) |
+| `functio cosinus(x: f64) -> f64` | `x.cosinus()` | deterministic cosine (same range reduction as `sinus`) |
+| `functio atan2(y: f64, x: f64) -> f64` | `y.atan2(x)` | deterministic four-quadrant `atan2(y, x)` (receiver is `y`, argument is `x`; IEEE-754 edge cases; `<= 3 ULP`) |
+| `functio exp(x: f64) -> f64` | `x.exp()` | deterministic base-*e* exponential (subnormal-safe; `<= 2 ULP`) |
+| `functio ln(x: f64) -> f64` | `x.ln()` | deterministic natural logarithm (subnormal-safe; `<= 1 ULP`; `±0 -> -Inf`, negative -> qNaN) |
 | `functio octeti_u64(x: f64) -> u64` | `x.octeti_u64()` | raw IEEE-754 binary64 bit pattern |
 
 ### `u32` and `u64` bit-casts
@@ -440,4 +457,4 @@ zero `libm` dependency.
 | `functio ad_f32(b: u32) -> f32` | `b.ad_f32()` | reinterpret raw IEEE-754 binary32 bits as `f32` |
 | `functio ad_f64(b: u64) -> f64` | `b.ad_f64()` | reinterpret raw IEEE-754 binary64 bits as `f64` |
 
-Worked differential test: `tests/programs/float_math_intrinsics/`.
+Worked differential tests: `tests/programs/float_math_intrinsics/` and `tests/programs/float_transcendentals/`.

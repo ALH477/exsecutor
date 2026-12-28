@@ -313,6 +313,10 @@ proc __chk_ty_pre_member, chkt_wPM, chkt_tPM, chkt_mPM
 	jb	.no
 	cmp	r13, CHK_TY_PRE_F32_OCTETI_U32
 	jbe	.yes
+	cmp	r13, CHK_TY_PRE_F32_CLAMPA
+	jb	.no
+	cmp	r13, CHK_TY_PRE_F32_LN
+	jbe	.yes
 	jmp	.no
   .v_f64:
 	cmp	r13, CHK_TY_PRE_F64_OCTETI_U64
@@ -320,8 +324,15 @@ proc __chk_ty_pre_member, chkt_wPM, chkt_tPM, chkt_mPM
 	cmp	r13, CHK_TY_PRE_F32_RADIX
 	jb	.no
 	cmp	r13, CHK_TY_PRE_F32_TRUNCA
-	ja	.no
+	ja	.v_f64_trans
 	add	r13, CHK_TY_PRE_F64_RADIX - CHK_TY_PRE_F32_RADIX
+	jmp	.yes
+  .v_f64_trans:
+	cmp	r13, CHK_TY_PRE_F32_CLAMPA
+	jb	.no
+	cmp	r13, CHK_TY_PRE_F32_LN
+	ja	.no
+	add	r13, CHK_TY_PRE_F64_CLAMPA - CHK_TY_PRE_F32_CLAMPA
 	jmp	.yes
 
   .v_int:

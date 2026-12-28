@@ -237,6 +237,390 @@ static inline double exsi_fceil_f64(double a) {
     return exsi_f64_from_bits(b & ~m);
 }
 
+
+/* Deterministic IEEE-754 transcendental helpers: exact bit-for-bit parity with
+ * compiler/x86_64/prelude/math.asm, zero libm dependency. Every multiply and
+ * add is a separate statement so Clang -ffp-contract=on cannot contract. */
+static inline double exsi_fexp_f64(double x) {
+    uint64_t ux = exsi_bits_from_f64(x);
+    uint64_t ax = ux & 0x7fffffffffffffffULL;
+    if (ax > 0x7ff0000000000000ULL) return exsi_f64_from_bits(0x7ff8000000000000ULL);
+    if (x > exsi_f64_from_bits(0x40862e42fefa39efULL)) return exsi_f64_from_bits(0x7ff0000000000000ULL);
+    if (x < exsi_f64_from_bits(0xc0874910d52d3051ULL)) return exsi_f64_from_bits(0x0000000000000000ULL);
+    if (ax < 0x3c90000000000000ULL) {
+        double one = exsi_f64_from_bits(0x3ff0000000000000ULL);
+        return x + one;
+    }
+    double inv_ln2 = exsi_f64_from_bits(0x3ff71547652b82feULL);
+    double magic   = exsi_f64_from_bits(0x4338000000000000ULL);
+    double t = x * inv_ln2;
+    double kf = t + magic;
+    int64_t k = (int64_t)(exsi_bits_from_f64(kf) - 0x4338000000000000ULL);
+    double kd = kf - magic;
+
+    double ln2_hi = exsi_f64_from_bits(0x3fe62e42fee00000ULL);
+    double ln2_lo = exsi_f64_from_bits(0x3dea39ef35793c76ULL);
+    double t1 = kd * ln2_hi;
+    double r1 = x - t1;
+    double t2 = kd * ln2_lo;
+    double r = r1 - t2;
+
+    double p = exsi_f64_from_bits(0x3e21eed8eff8d898ULL);
+    p = p * r; p = p + exsi_f64_from_bits(0x3e5ae64567f544e4ULL);
+    p = p * r; p = p + exsi_f64_from_bits(0x3e927e4fb7789f5cULL);
+    p = p * r; p = p + exsi_f64_from_bits(0x3ec71de3a556c734ULL);
+    p = p * r; p = p + exsi_f64_from_bits(0x3efa01a01a01a01aULL);
+    p = p * r; p = p + exsi_f64_from_bits(0x3f2a01a01a01a01aULL);
+    p = p * r; p = p + exsi_f64_from_bits(0x3f56c16c16c16c17ULL);
+    p = p * r; p = p + exsi_f64_from_bits(0x3f81111111111111ULL);
+    p = p * r; p = p + exsi_f64_from_bits(0x3fa5555555555555ULL);
+    p = p * r; p = p + exsi_f64_from_bits(0x3fc5555555555555ULL);
+    p = p * r; p = p + exsi_f64_from_bits(0x3fe0000000000000ULL);
+    double r2 = r * r;
+    double pr2 = p * r2;
+    double pr = r + pr2;
+    double y = pr + exsi_f64_from_bits(0x3ff0000000000000ULL);
+
+    if (k > 1023) {
+        double s1 = exsi_f64_from_bits((uint64_t)(512 + 1023) << 52);
+        double s2 = exsi_f64_from_bits((uint64_t)((k - 512) + 1023) << 52);
+        y = y * s1;
+        return y * s2;
+    }
+    if (k < -1021) {
+        double s1 = exsi_f64_from_bits((uint64_t)(-512 + 1023) << 52);
+        double s2 = exsi_f64_from_bits((uint64_t)((k + 512) + 1023) << 52);
+        y = y * s1;
+        return y * s2;
+    }
+    double scale = exsi_f64_from_bits((uint64_t)(k + 1023) << 52);
+    return y * scale;
+}
+static inline float exsi_fexp_f32(float a) {
+    double r = exsi_fexp_f64((double)a);
+    if (r != r) return exsi_f32_from_bits(0x7fc00000U);
+    return (float)r;
+}
+
+static inline double exsi_fln_f64(double x) {
+    uint64_t ux = exsi_bits_from_f64(x);
+    uint64_t ax = ux & 0x7fffffffffffffffULL;
+    if (ax > 0x7ff0000000000000ULL) return exsi_f64_from_bits(0x7ff8000000000000ULL);
+    if (ax == 0ULL) return exsi_f64_from_bits(0xfff0000000000000ULL);
+    if (ux & 0x8000000000000000ULL) return exsi_f64_from_bits(0x7ff8000000000000ULL);
+    if (ux == 0x7ff0000000000000ULL) return exsi_f64_from_bits(0x7ff0000000000000ULL);
+    if (ux == 0x3ff0000000000000ULL) return exsi_f64_from_bits(0x0000000000000000ULL);
+
+    int64_t e = 0;
+    if ((ux >> 52) == 0ULL) {
+        double two54 = exsi_f64_from_bits(0x4350000000000000ULL);
+        x = x * two54;
+        ux = exsi_bits_from_f64(x);
+        e = -54;
+    }
+    e = e + ((int64_t)(ux >> 52) - 1023);
+    uint64_t um = (ux & 0x000fffffffffffffULL) | 0x3ff0000000000000ULL;
+    if (um > 0x3ff6a09e667f3bcdULL) {
+        um = um - 0x0010000000000000ULL;
+        e = e + 1;
+    }
+    double m = exsi_f64_from_bits(um);
+    double one = exsi_f64_from_bits(0x3ff0000000000000ULL);
+    double two = exsi_f64_from_bits(0x4000000000000000ULL);
+    double half = exsi_f64_from_bits(0x3fe0000000000000ULL);
+    double f = m - one;
+    double denom = two + f;
+    double s = f / denom;
+    double w = s * s;
+
+    double p = exsi_f64_from_bits(0x3faaf286bca1af28ULL);
+    p = p * w; p = p + exsi_f64_from_bits(0x3fae1e1e1e1e1e1eULL);
+    p = p * w; p = p + exsi_f64_from_bits(0x3fb1111111111111ULL);
+    p = p * w; p = p + exsi_f64_from_bits(0x3fb3b13b13b13b14ULL);
+    p = p * w; p = p + exsi_f64_from_bits(0x3fb745d1745d1746ULL);
+    p = p * w; p = p + exsi_f64_from_bits(0x3fbc71c71c71c71cULL);
+    p = p * w; p = p + exsi_f64_from_bits(0x3fc2492492492492ULL);
+    p = p * w; p = p + exsi_f64_from_bits(0x3fc999999999999aULL);
+    p = p * w; p = p + exsi_f64_from_bits(0x3fd5555555555555ULL);
+    double R = p * w;
+    R = R * two;
+
+    double f2 = f * f;
+    double hfsq = f2 * half;
+    double hr = R + hfsq;
+    double shr = s * hr;
+    double fh = f - hfsq;
+    double ln_m = fh + shr;
+
+    if (e == 0) return ln_m;
+    double ed = (double)e;
+    double ln2_hi = exsi_f64_from_bits(0x3fe62e42fee00000ULL);
+    double ln2_lo = exsi_f64_from_bits(0x3dea39ef35793c76ULL);
+    double elo = ed * ln2_lo;
+    double lo = ln_m + elo;
+    double hi = ed * ln2_hi;
+    return lo + hi;
+}
+static inline float exsi_fln_f32(float a) {
+    double r = exsi_fln_f64((double)a);
+    if (r != r) return exsi_f32_from_bits(0x7fc00000U);
+    return (float)r;
+}
+
+static inline double exsi_sin_core(double r) {
+    double z = r * r;
+    double p = exsi_f64_from_bits(0x3de5d93a5acfd57cULL);
+    p = p * z; p = p + exsi_f64_from_bits(0xbe5ae5e68a2b9cebULL);
+    p = p * z; p = p + exsi_f64_from_bits(0x3ec71de357b1fe7dULL);
+    p = p * z; p = p + exsi_f64_from_bits(0xbf2a01a019c161d5ULL);
+    p = p * z; p = p + exsi_f64_from_bits(0x3f8111111110f8a6ULL);
+    p = p * z; p = p + exsi_f64_from_bits(0xbfc5555555555549ULL);
+    double pz = p * z;
+    double pr = pz * r;
+    return r + pr;
+}
+
+static inline double exsi_cos_core(double r) {
+    double z = r * r;
+    double p = exsi_f64_from_bits(0xbda8fae9be8838d4ULL);
+    p = p * z; p = p + exsi_f64_from_bits(0x3e21ee9ebdb4b1c4ULL);
+    p = p * z; p = p + exsi_f64_from_bits(0xbe927e4f809c52adULL);
+    p = p * z; p = p + exsi_f64_from_bits(0x3efa01a019ddbcd9ULL);
+    p = p * z; p = p + exsi_f64_from_bits(0xbf56c16c16c15177ULL);
+    p = p * z; p = p + exsi_f64_from_bits(0x3fa555555555554cULL);
+    double hz = exsi_f64_from_bits(0x3fe0000000000000ULL) * z;
+    double one = exsi_f64_from_bits(0x3ff0000000000000ULL);
+    double w = one - hz;
+    double rem = one - w;
+    rem = rem - hz;
+    double z2 = z * z;
+    double pz2 = p * z2;
+    double tail = pz2 + rem;
+    return w + tail;
+}
+
+static inline double exsi_trig_f64(double x, int is_cos) {
+    uint64_t ux = exsi_bits_from_f64(x);
+    uint64_t ax = ux & 0x7fffffffffffffffULL;
+    if (ax >= 0x7ff0000000000000ULL) return exsi_f64_from_bits(0x7ff8000000000000ULL);
+    if (ax == 0ULL) return is_cos ? exsi_f64_from_bits(0x3ff0000000000000ULL) : x;
+
+    int64_t k;
+    double r;
+    if (ax < 0x4120000000000000ULL) {
+        double inv_pio2 = exsi_f64_from_bits(0x3fe45f306dc9c883ULL);
+        double magic    = exsi_f64_from_bits(0x4338000000000000ULL);
+        double t = x * inv_pio2;
+        double kf = t + magic;
+        k = (int64_t)(exsi_bits_from_f64(kf) - 0x4338000000000000ULL);
+        double kd = kf - magic;
+
+        double pio2_1 = exsi_f64_from_bits(0x3ff921fb54400000ULL);
+        double pio2_2 = exsi_f64_from_bits(0x3dd0b4611a600000ULL);
+        double pio2_3 = exsi_f64_from_bits(0x3ba3198a2e037073ULL);
+        double t1 = kd * pio2_1;
+        double r1 = x - t1;
+        double t2 = kd * pio2_2;
+        double r2 = r1 - t2;
+        double t3 = kd * pio2_3;
+        r = r2 - t3;
+    } else {
+        static const uint32_t tbl[44] = {
+            0x00000000U, 0x00000000U,
+            0xa2f9836eU, 0x4e441529U, 0xfc2757d1U, 0xf534ddc0U,
+            0xdb629599U, 0x3c439041U, 0xfe5163abU, 0xdebbc561U,
+            0xb7246e3aU, 0x424dd2e0U, 0x06492eeaU, 0x09d1921cU,
+            0xfe1deb1cU, 0xb129a73eU, 0xe88235f5U, 0x2ebb4484U,
+            0xe99c7026U, 0xb45f7e41U, 0x3991d639U, 0x835339f4U,
+            0x9c845f8bU, 0xbdf9283bU, 0x1ff897ffU, 0xde05980fU,
+            0xef2f118bU, 0x5a0a6d1fU, 0x6d367ecfU, 0x27cb09b7U,
+            0x4f463f66U, 0x9e5fea2dU, 0x7527bac7U, 0xebe5f17bU,
+            0x3d0739f7U, 0x8a5292eaU, 0x6bfb5fb1U, 0x1f8d5d08U,
+            0x56033046U, 0xfc7b6babU, 0xf0cfbc20U, 0x9af4361dU,
+            0x00000000U, 0x00000000U,
+        };
+        int neg = (int)(ux >> 63);
+        int e = (int)((ux >> 52) & 0x7ffULL) - 1023;
+        uint64_t m = (ux & 0x000fffffffffffffULL) | 0x0010000000000000ULL;
+        uint64_t m_hi = m >> 32;
+        uint64_t m_lo = m & 0xffffffffULL;
+
+        int bit0 = e + 10;
+        int wi = bit0 >> 5;
+        int bi = bit0 & 31;
+        uint32_t w[5];
+        for (int i = 0; i < 5; i++) {
+            uint32_t a = tbl[wi + i];
+            uint32_t b = tbl[wi + i + 1];
+            w[i] = bi ? ((a << bi) | (b >> (32 - bi))) : a;
+        }
+        uint64_t p_lo, p_hi, s1, carry;
+        p_lo = m_lo * (uint64_t)w[3];
+        p_hi = m_hi * (uint64_t)w[4];
+        s1 = (p_lo & 0xffffffffULL) + (p_hi & 0xffffffffULL);
+        carry = (s1 >> 32) + (p_lo >> 32) + (p_hi >> 32);
+
+        p_lo = m_lo * (uint64_t)w[2];
+        p_hi = m_hi * (uint64_t)w[3];
+        s1 = (p_lo & 0xffffffffULL) + (p_hi & 0xffffffffULL) + carry;
+        uint32_t p2 = (uint32_t)s1;
+        carry = (s1 >> 32) + (p_lo >> 32) + (p_hi >> 32);
+
+        p_lo = m_lo * (uint64_t)w[1];
+        p_hi = m_hi * (uint64_t)w[2];
+        s1 = (p_lo & 0xffffffffULL) + (p_hi & 0xffffffffULL) + carry;
+        uint32_t p1 = (uint32_t)s1;
+        carry = (s1 >> 32) + (p_lo >> 32) + (p_hi >> 32);
+
+        p_lo = m_lo * (uint64_t)w[0];
+        p_hi = m_hi * (uint64_t)w[1];
+        s1 = (p_lo & 0xffffffffULL) + (p_hi & 0xffffffffULL) + carry;
+        uint32_t p0 = (uint32_t)s1;
+
+        k = (int64_t)(p0 >> 30);
+        uint64_t frac = ((uint64_t)(p0 & 0x3fffffffU) << 34) | ((uint64_t)p1 << 2) | ((uint64_t)p2 >> 30);
+        int fneg = 0;
+        if (frac >= 0x8000000000000000ULL) {
+            k = (k + 1) & 3;
+            frac = 0ULL - frac;
+            fneg = 1;
+        }
+        double f_hi = (double)(frac >> 32) * exsi_f64_from_bits(0x3df0000000000000ULL);
+        double f_lo = (double)(frac & 0xffffffffULL) * exsi_f64_from_bits(0x3bf0000000000000ULL);
+        double pio2_hi = exsi_f64_from_bits(0x3ff921fb54442d18ULL);
+        double pio2_lo = exsi_f64_from_bits(0x3c91a62633145c07ULL);
+        double a = f_hi * pio2_hi;
+        double b = f_lo * pio2_hi;
+        double c = f_hi * pio2_lo;
+        double bc = b + c;
+        r = a + bc;
+        if (fneg) r = exsi_f64_from_bits(exsi_bits_from_f64(r) ^ 0x8000000000000000ULL);
+        if (neg) {
+            r = exsi_f64_from_bits(exsi_bits_from_f64(r) ^ 0x8000000000000000ULL);
+            k = (-k) & 3;
+        }
+    }
+
+    int64_t q = (k + (int64_t)is_cos) & 3;
+    double res = (q & 1) ? exsi_cos_core(r) : exsi_sin_core(r);
+    if (q & 2) res = exsi_f64_from_bits(exsi_bits_from_f64(res) ^ 0x8000000000000000ULL);
+    return res;
+}
+static inline double exsi_fsin_f64(double x) { return exsi_trig_f64(x, 0); }
+static inline double exsi_fcos_f64(double x) { return exsi_trig_f64(x, 1); }
+static inline float exsi_fsin_f32(float a) {
+    double r = exsi_fsin_f64((double)a);
+    if (r != r) return exsi_f32_from_bits(0x7fc00000U);
+    return (float)r;
+}
+static inline float exsi_fcos_f32(float a) {
+    double r = exsi_fcos_f64((double)a);
+    if (r != r) return exsi_f32_from_bits(0x7fc00000U);
+    return (float)r;
+}
+
+static inline double exsi_atan_core(double u) {
+    double z = u * u;
+    double p = exsi_f64_from_bits(0x3fa47ae147ae147bULL);
+    p = p * z; p = p + exsi_f64_from_bits(0xbfa642c8590b2164ULL);
+    p = p * z; p = p + exsi_f64_from_bits(0x3fa8618618618618ULL);
+    p = p * z; p = p + exsi_f64_from_bits(0xbfaaf286bca1af28ULL);
+    p = p * z; p = p + exsi_f64_from_bits(0x3fae1e1e1e1e1e1eULL);
+    p = p * z; p = p + exsi_f64_from_bits(0xbfb1111111111111ULL);
+    p = p * z; p = p + exsi_f64_from_bits(0x3fb3b13b13b13b14ULL);
+    p = p * z; p = p + exsi_f64_from_bits(0xbfb745d1745d1746ULL);
+    p = p * z; p = p + exsi_f64_from_bits(0x3fbc71c71c71c71cULL);
+    p = p * z; p = p + exsi_f64_from_bits(0xbfc2492492492492ULL);
+    p = p * z; p = p + exsi_f64_from_bits(0x3fc999999999999aULL);
+    p = p * z; p = p + exsi_f64_from_bits(0xbfd5555555555555ULL);
+    double pz = p * z;
+    double pu = pz * u;
+    return u + pu;
+}
+
+static inline double exsi_atan_pos_le1(double t) {
+    if (t <= exsi_f64_from_bits(0x3fd126145e9ecd56ULL)) {
+        return exsi_atan_core(t);
+    }
+    if (t <= exsi_f64_from_bits(0x3fe5c28f5c28f5c3ULL)) {
+        double sqrt3 = exsi_f64_from_bits(0x3ffbb67ae8584caaULL);
+        double one   = exsi_f64_from_bits(0x3ff0000000000000ULL);
+        double num = t * sqrt3;
+        num = num - one;
+        double den = t + sqrt3;
+        double u = num / den;
+        double a = exsi_atan_core(u);
+        double pi6_hi = exsi_f64_from_bits(0x3fe0c152382d7365ULL);
+        double pi6_lo = exsi_f64_from_bits(0x3c8ee69e8e9d6321ULL);
+        double s = a + pi6_lo;
+        return s + pi6_hi;
+    }
+    double one = exsi_f64_from_bits(0x3ff0000000000000ULL);
+    double num = t - one;
+    double den = t + one;
+    double u = num / den;
+    double a = exsi_atan_core(u);
+    double pi4_hi = exsi_f64_from_bits(0x3fe921fb54442d18ULL);
+    double pi4_lo = exsi_f64_from_bits(0x3c81a62633145c07ULL);
+    double s = a + pi4_lo;
+    return s + pi4_hi;
+}
+
+static inline double exsi_fatan2_f64(double y, double x) {
+    uint64_t uy = exsi_bits_from_f64(y);
+    uint64_t ux = exsi_bits_from_f64(x);
+    uint64_t ay = uy & 0x7fffffffffffffffULL;
+    uint64_t ax = ux & 0x7fffffffffffffffULL;
+    if (ay > 0x7ff0000000000000ULL || ax > 0x7ff0000000000000ULL)
+        return exsi_f64_from_bits(0x7ff8000000000000ULL);
+    uint64_t sy = uy & 0x8000000000000000ULL;
+    uint64_t sx = ux & 0x8000000000000000ULL;
+
+    if (ay == 0ULL) {
+        if (sx == 0ULL) return y;
+        return exsi_f64_from_bits(0x400921fb54442d18ULL | sy);
+    }
+    if (ax == 0ULL) {
+        return exsi_f64_from_bits(0x3ff921fb54442d18ULL | sy);
+    }
+    if (ay == 0x7ff0000000000000ULL) {
+        if (ax == 0x7ff0000000000000ULL) {
+            return exsi_f64_from_bits((sx ? 0x4002d97c7f3321d2ULL : 0x3fe921fb54442d18ULL) | sy);
+        }
+        return exsi_f64_from_bits(0x3ff921fb54442d18ULL | sy);
+    }
+    if (ax == 0x7ff0000000000000ULL) {
+        return exsi_f64_from_bits((sx ? 0x400921fb54442d18ULL : 0ULL) | sy);
+    }
+
+    double dy = exsi_f64_from_bits(ay);
+    double dx = exsi_f64_from_bits(ax);
+    double z;
+    if (ay <= ax) {
+        double t = dy / dx;
+        z = exsi_atan_pos_le1(t);
+    } else {
+        double t = dx / dy;
+        double a = exsi_atan_pos_le1(t);
+        double pio2_hi = exsi_f64_from_bits(0x3ff921fb54442d18ULL);
+        double pio2_lo = exsi_f64_from_bits(0x3c91a62633145c07ULL);
+        double d = pio2_lo - a;
+        z = pio2_hi + d;
+    }
+    if (sx != 0ULL) {
+        double pi_hi = exsi_f64_from_bits(0x400921fb54442d18ULL);
+        double pi_lo = exsi_f64_from_bits(0x3ca1a62633145c07ULL);
+        double d = pi_lo - z;
+        z = pi_hi + d;
+    }
+    return exsi_f64_from_bits(exsi_bits_from_f64(z) ^ sy);
+}
+static inline float exsi_fatan2_f32(float y, float x) {
+    double r = exsi_fatan2_f64((double)y, (double)x);
+    if (r != r) return exsi_f32_from_bits(0x7fc00000U);
+    return (float)r;
+}
+
 /* The vector float group (spec 5.4's vf32.N/vf64.N; ssa-ir.md 2.2: N lanes
  * of binary32/binary64, N in {2,4,8}), as C's vector_size extension -- one
  * of the GCC/Clang extensions ADR 0012's set already carries. One IR

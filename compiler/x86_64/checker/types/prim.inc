@@ -311,14 +311,28 @@ CHK_TY_PRE_F32_OCTETI_U32	= CHK_TY_PRE_COUNT + 12
 CHK_TY_PRE_F64_OCTETI_U64	= CHK_TY_PRE_COUNT + 13
 CHK_TY_PRE_U32_AD_F32	= CHK_TY_PRE_COUNT + 14
 CHK_TY_PRE_U64_AD_F64	= CHK_TY_PRE_COUNT + 15
+CHK_TY_PRE_F32_CLAMPA	= CHK_TY_PRE_COUNT + 16
+CHK_TY_PRE_F32_FMA	= CHK_TY_PRE_COUNT + 17
+CHK_TY_PRE_F32_SINUS	= CHK_TY_PRE_COUNT + 18
+CHK_TY_PRE_F32_COSINUS	= CHK_TY_PRE_COUNT + 19
+CHK_TY_PRE_F32_ATAN2	= CHK_TY_PRE_COUNT + 20
+CHK_TY_PRE_F32_EXP	= CHK_TY_PRE_COUNT + 21
+CHK_TY_PRE_F32_LN	= CHK_TY_PRE_COUNT + 22
 ; Synthetic rows for f64 shared method names (mapped by __chk_ty_pre_member)
-CHK_TY_PRE_F64_RADIX	= CHK_TY_PRE_COUNT + 16
-CHK_TY_PRE_F64_ABS	= CHK_TY_PRE_COUNT + 17
-CHK_TY_PRE_F64_MIN	= CHK_TY_PRE_COUNT + 18
-CHK_TY_PRE_F64_MAX	= CHK_TY_PRE_COUNT + 19
-CHK_TY_PRE_F64_PAVIMENTUM	= CHK_TY_PRE_COUNT + 20
-CHK_TY_PRE_F64_TECTUM	= CHK_TY_PRE_COUNT + 21
-CHK_TY_PRE_F64_TRUNCA	= CHK_TY_PRE_COUNT + 22
+CHK_TY_PRE_F64_RADIX	= CHK_TY_PRE_COUNT + 23
+CHK_TY_PRE_F64_ABS	= CHK_TY_PRE_COUNT + 24
+CHK_TY_PRE_F64_MIN	= CHK_TY_PRE_COUNT + 25
+CHK_TY_PRE_F64_MAX	= CHK_TY_PRE_COUNT + 26
+CHK_TY_PRE_F64_PAVIMENTUM	= CHK_TY_PRE_COUNT + 27
+CHK_TY_PRE_F64_TECTUM	= CHK_TY_PRE_COUNT + 28
+CHK_TY_PRE_F64_TRUNCA	= CHK_TY_PRE_COUNT + 29
+CHK_TY_PRE_F64_CLAMPA	= CHK_TY_PRE_COUNT + 30
+CHK_TY_PRE_F64_FMA	= CHK_TY_PRE_COUNT + 31
+CHK_TY_PRE_F64_SINUS	= CHK_TY_PRE_COUNT + 32
+CHK_TY_PRE_F64_COSINUS	= CHK_TY_PRE_COUNT + 33
+CHK_TY_PRE_F64_ATAN2	= CHK_TY_PRE_COUNT + 34
+CHK_TY_PRE_F64_EXP	= CHK_TY_PRE_COUNT + 35
+CHK_TY_PRE_F64_LN	= CHK_TY_PRE_COUNT + 36
 
 ; ---- primitive pool indices ------------------------------------------------
 CHK_TY_P_MENSURA	= 1
@@ -539,6 +553,13 @@ chk_ty_pre_names:
 	db 10,'octeti_u64'
 	db 6,'ad_f32'
 	db 6,'ad_f64'
+	db 6,'clampa'
+	db 3,'fma'
+	db 5,'sinus'
+	db 7,'cosinus'
+	db 5,'atan2'
+	db 3,'exp'
+	db 2,'ln'
 CHK_TY_PRE_NAMES_LEN = $ - chk_ty_pre_names
 assert CHK_TY_PRE_ALLOC = 7
 assert CHK_TY_PRE_SCRIBE_OCT = 8
@@ -1455,6 +1476,34 @@ proc chk_ty_prelude_type, chkt_wp, chkt_kp
 	cmp	r12, CHK_TY_PRE_F64_TECTUM
 	je	.fn_f64_un
 	cmp	r12, CHK_TY_PRE_F64_TRUNCA
+	je	.fn_f64_un
+	cmp	r12, CHK_TY_PRE_F32_CLAMPA
+	je	.fn_f32_tern
+	cmp	r12, CHK_TY_PRE_F32_FMA
+	je	.fn_f32_tern
+	cmp	r12, CHK_TY_PRE_F32_SINUS
+	je	.fn_f32_un
+	cmp	r12, CHK_TY_PRE_F32_COSINUS
+	je	.fn_f32_un
+	cmp	r12, CHK_TY_PRE_F32_ATAN2
+	je	.fn_f32_bin
+	cmp	r12, CHK_TY_PRE_F32_EXP
+	je	.fn_f32_un
+	cmp	r12, CHK_TY_PRE_F32_LN
+	je	.fn_f32_un
+	cmp	r12, CHK_TY_PRE_F64_CLAMPA
+	je	.fn_f64_tern
+	cmp	r12, CHK_TY_PRE_F64_FMA
+	je	.fn_f64_tern
+	cmp	r12, CHK_TY_PRE_F64_SINUS
+	je	.fn_f64_un
+	cmp	r12, CHK_TY_PRE_F64_COSINUS
+	je	.fn_f64_un
+	cmp	r12, CHK_TY_PRE_F64_ATAN2
+	je	.fn_f64_bin
+	cmp	r12, CHK_TY_PRE_F64_EXP
+	je	.fn_f64_un
+	cmp	r12, CHK_TY_PRE_F64_LN
 	je	.fn_f64_un
 	mov	rdi, rbx
 	call	__chk_ty_err
@@ -3442,6 +3491,68 @@ proc chk_ty_prelude_type, chkt_wp, chkt_kp
 	mov	rdi, rbx
 	mov	rsi, [chkt_ep]
 	mov	rdx, 2
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_f32_tern:
+	; functio(x: f32, a: f32, b: f32) -> f32
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, 32
+	call	ast_type_float
+	mov	[chkt_ap], rax
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_ap]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_ap]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_ap]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_ap]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	[chkt_ep], rax
+	mov	rdi, rbx
+	mov	rsi, [chkt_ep]
+	mov	rdx, 3
+	call	__chk_ty_fn_empty
+	return
+
+  .fn_f64_tern:
+	; functio(x: f64, a: f64, b: f64) -> f64
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	call	ast_list_mark
+	mov	[chkt_np], rax
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, 64
+	call	ast_type_float
+	mov	[chkt_ap], rax
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_ap]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_ap]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_ap]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_ap]
+	call	ast_list_push
+	mov	rdi, [rbx + ChkTyWork.wtre]
+	mov	rsi, [chkt_np]
+	call	ast_list_emit
+	mov	[chkt_ep], rax
+	mov	rdi, rbx
+	mov	rsi, [chkt_ep]
+	mov	rdx, 3
 	call	__chk_ty_fn_empty
 	return
 
