@@ -220,7 +220,7 @@ PROGRAM_FIXTURE_FLOOR="${PROGRAM_FIXTURE_FLOOR:-197}"
 # the SAME two bit patterns, one per shape -- which is what makes the 28 new
 # builds agreements about the definition (ADR 0012) and not about a directive
 # that moved to meet them.
-DIFFERENTIAL_BUILD_FLOOR="${DIFFERENTIAL_BUILD_FLOOR:-236}"
+DIFFERENTIAL_BUILD_FLOOR="${DIFFERENTIAL_BUILD_FLOOR:-354}"
 
 # The same phase over tests/programs/. Two floors, because the claim has two
 # halves and a floor on either alone reads green while the other collapses:
@@ -283,7 +283,7 @@ DIFFERENTIAL_BUILD_FLOOR="${DIFFERENTIAL_BUILD_FLOOR:-236}"
 #     what the phase reported the moment the lowering landed, and is why this
 #     floor moves in that commit and not a later one.
 DIFFERENTIAL_PROGRAM_FLOOR="${DIFFERENTIAL_PROGRAM_FLOOR:-120}"
-DIFFERENTIAL_PROGRAM_BUILD_FLOOR="${DIFFERENTIAL_PROGRAM_BUILD_FLOOR:-480}"
+DIFFERENTIAL_PROGRAM_BUILD_FLOOR="${DIFFERENTIAL_PROGRAM_BUILD_FLOOR:-720}"
 # DISTINCT program UNITS whose generated header (`--emitte h`,
 # c-backend.md D9) compiles, force-included, against the unit it describes
 # under gcc and clang. Counted once per distinct unit, not per directory:
@@ -1170,10 +1170,10 @@ reference_entry() {
     rc=1
   fi
 
-  # 3 and 4. four builds, each held to the reference; counts must agree
+  # 3 and 4. six builds (-O0, -O2, -O3 x gcc, clang), each held to the reference; counts must agree
   local opt first_counts="" counts
   for cc in "${ccs[@]}"; do
-    for opt in -O0 -O2; do
+    for opt in -O0 -O2 -O3; do
       local tag="$cc $opt" bin="$w/host.$cc$opt" out="$w/driver.$cc$opt"
       if ! __ref_build "$cc" "$opt" "$header" "$w/unit.c" "$host" "$bin" >"$w/build.$cc$opt" 2>&1; then
         bad "$name: entry $entry [$tag]: the host does not build against the emitted unit:"
@@ -1208,7 +1208,7 @@ reference_entry() {
       fi
     done
   done
-  [[ "$rc" -eq 0 ]] && ok "$name: entry $entry: all four builds report identical counts ($first_counts, cases/admitted/refused/disagreements)"
+  [[ "$rc" -eq 0 ]] && ok "$name: entry $entry: all six builds report identical counts ($first_counts, cases/admitted/refused/disagreements)"
 
   # 5. the mutants: each must make the DIFFERENTIAL disagree
   local mname mexpr nmut=0
@@ -2417,7 +2417,7 @@ run_differential_tests() {
 
     local opt
     for cc in gcc clang; do
-      for opt in -O0 -O2; do
+      for opt in -O0 -O2 -O3; do
         local tag="$name [$cc $opt]"
         local bin="$w.$cc$opt.bin"
         local nowarn="-Wno-cpp"
@@ -2622,7 +2622,7 @@ run_differential_tests() {
 
     local agree=1 opt
     for cc in gcc clang; do
-      for opt in -O0 -O2; do
+      for opt in -O0 -O2 -O3; do
         local tag="$name/ [$cc $opt]"
         local bin="$share.$cc$opt.bin"
         if [[ ! -x "$bin" ]]; then
@@ -2651,14 +2651,14 @@ run_differential_tests() {
   rm -rf "$workdir"
   note "$pskip program directories declared INELIGIBLE by name (c-differentia=)"
   note "$pdefer program directories status=deferred (no reference run to agree with)"
-  floor_check "program directories eligible and agreeing under all four builds" \
+  floor_check "program directories eligible and agreeing under all six builds" \
     "$pagree" "$DIFFERENTIAL_PROGRAM_FLOOR" DIFFERENTIAL_PROGRAM_FLOOR
   floor_check "differential program builds run and checked" "$pbuilds" \
     "$DIFFERENTIAL_PROGRAM_BUILD_FLOOR" DIFFERENTIAL_PROGRAM_BUILD_FLOOR
   floor_check "distinct program units whose generated header compiles against them" \
     "$pface" "$DIFFERENTIAL_FACE_FLOOR" DIFFERENTIAL_FACE_FLOOR
   if [[ "$pagree" -ne "$pfound" ]]; then
-    bad "$pfound program directories were eligible but only $pagree agreed with the reference under all four builds"
+    bad "$pfound program directories were eligible but only $pagree agreed with the reference under all six builds"
   fi
 }
 
