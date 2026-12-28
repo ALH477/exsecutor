@@ -1,5 +1,5 @@
 // entry23/probatio.exsc -- the driver for spec §14 entry 23, and the only
-// file of the unit that names `Mundus`. It writes the certificate stream of
+// file of the unit that names `Christus`. It writes the certificate stream of
 // docs/design/wire-codec.md section 6 to standard output, raw, one byte per
 // `Scriptor.scribe_octeto` call, and tests/run.sh's cert branch compares it,
 // section by section, with what entry23/expecta.py builds from
@@ -202,7 +202,7 @@ functio ancorae(s: Scriptor) -> mensura {
 
 // ---- the stream ------------------------------------------------------------
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma a = m.ambitus();
     sub ambitus = a;
     firma s = Scriptor.ad_exitum(a);

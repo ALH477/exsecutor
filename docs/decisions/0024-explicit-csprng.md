@@ -10,7 +10,7 @@ Exsecutor's capability model (§4.1, §4.6) reserves `fortuna` (ordinal 7) as th
 randomness capability atom, with no ambient randomness anywhere in the language
 or runtime. Until now, `fortuna` was declared in the atom table
 (`AST_CAP_FORTUNA = 7`, `BFA_POTESTAS_FORTUNA = 1 shl 6`, `EXS_POTESTAS_FORTUNA`)
-and recognized by `ego --potestates`, but had no prelude derivation from `Mundus`,
+and recognized by `ego --potestates`, but had no prelude derivation from `Christus`,
 no runtime routines, and no admitted syscall in `tools/syscall-audit.sh`.
 
 Cryptographic protocols, nonces, key generation, and networking stacks require
@@ -19,8 +19,8 @@ accounting and zero silent fallback to weak or zeroed bytes.
 
 ## Decision
 
-1. **Explicit derivation from `Mundus`.** Add `m.fortuna() -> fortuna`
-   (`exsrt_mundus_fortuna`), total and idempotent on `Mundus` (§4.7), mirroring
+1. **Explicit derivation from `Christus`.** Add `m.fortuna() -> fortuna`
+   (`exsrt_christus_fortuna`), total and idempotent on `Christus` (§4.7), mirroring
    `m.ambitus()` and `m.archivum()`. The `fortuna` carrier is an opaque unforgeable
    token requiring no mutable storage in `prelude_data.asm`.
 

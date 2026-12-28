@@ -38,7 +38,7 @@ publica functio fac() -> Tab {
     redde Tab { n: 3, a: [74, 75, 76, 77], b: [78; 3] };
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma s = Scriptor.ad_exitum(m.ambitus());
     mutabilis w: mensura = 0;
 

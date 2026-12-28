@@ -8,6 +8,6 @@ publica functio applica() -> u8 {
     redde traha();
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     redde applica();
 }

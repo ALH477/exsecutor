@@ -1,6 +1,6 @@
 // examples/hydramodem/circuitus.exsc -- the loopback certificate: milestone
 // R2's second half (docs/design/receptor.md D11), and the only file of its
-// unit that names `Mundus`. It reads nothing. For each of 140 words it
+// unit that names `Christus`. It reads nothing. For each of 140 words it
 // synthesises the transmitter's 19,008 samples IN MEMORY with the
 // transmitter's own `sona` -- M1's, unchanged, the one-copy rule of
 // modem.md D8 -- runs them through the receiver's whole pipeline, and writes
@@ -92,7 +92,7 @@ functio circui(w: acies<u8, 17>, t: acies<i64, 48>) -> u8 {
     redde 0;
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma a = m.ambitus();
     sub ambitus = a;
     firma s = Scriptor.ad_exitum(a);

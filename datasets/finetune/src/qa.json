@@ -2,7 +2,7 @@
   {
     "id": "con.cap.root",
     "q": "Where do capabilities come from in Exsecutor? Can a function just construct one?",
-    "a": "No. Capability types are unforgeable: no literal, no cast, no default (§4.1 rule 1). The only root is the `Mundus` value passed to `initium`, and every other capability is derived from it explicitly, by method, as in `m.ambitus()` or `m.archivum()` (§4.1 rule 2, §4.7). A capability becomes available in a scope in exactly four ways, and all four are visible in the interface: bound by `sub`, received as a parameter, held in a field of the receiver, or captured by a closure from an enclosing scope (§4.1 rule 4). `[OPEN]`: only `m.ambitus()` and `m.archivum()` exist today; the other atoms are declared and not yet derivable (§4.7), and `m.rete()` is `EXS-E0305`.",
+    "a": "No. Capability types are unforgeable: no literal, no cast, no default (§4.1 rule 1). The only root is the `Christus` value passed to `initium`, and every other capability is derived from it explicitly, by method, as in `m.ambitus()` or `m.archivum()` (§4.1 rule 2, §4.7). A capability becomes available in a scope in exactly four ways, and all four are visible in the interface: bound by `sub`, received as a parameter, held in a field of the receiver, or captured by a closure from an enclosing scope (§4.1 rule 4). `[OPEN]`: only `m.ambitus()` and `m.archivum()` exist today; the other atoms are declared and not yet derivable (§4.7), and `m.rete()` is `EXS-E0305`.",
     "refs": [
       "§4.1",
       "§4.7"
@@ -28,7 +28,7 @@
   {
     "id": "con.cap.entry",
     "q": "What is the entry point of an Exsecutor program?",
-    "a": "`publica functio initium(m: Mundus) -> u8 { ... }`. A program has exactly one `initium`; it is `publica`; its one parameter is the root capability, so it carries no `poscit`; and its result is the process exit status. A second `initium`, one with the wrong signature, or none where a program was asked for is `EXS-E0424`. A module with no `initium` is a library (§4.7).",
+    "a": "`publica functio initium(m: Christus) -> u8 { ... }`. A program has exactly one `initium`; it is `publica`; its one parameter is the root capability, so it carries no `poscit`; and its result is the process exit status. A second `initium`, one with the wrong signature, or none where a program was asked for is `EXS-E0424`. A module with no `initium` is a library (§4.7).",
     "refs": [
       "§4.7"
     ]
@@ -303,7 +303,7 @@
   {
     "id": "con.intro",
     "q": "In one paragraph, what is Exsecutor?",
-    "a": "Exsecutor is a freestanding, Nix-native systems language whose reference compiler `exsc` is written in x86-64 assembly and built with `fasmg` plus the vendored x86-64 macro package. Its design centres on explicit authority (capabilities in function types, rooted in the `Mundus` passed to `initium`), explicit numerics (byte order in the type, overflow in the operator, reduction shape in the loop), deterministic output (a pure compiler with byte-identical results), and a bespoke Latin lexicon: thirty reserved words, twenty-nine of them Latin (`dyn` is the exception), contextual operator words such as `lt`, `et` and `sursum`, and a morphological scheme for public names. The spec is `docs/spec/exsecutor-spec-v0.4.md` and is the source of truth; it records that earlier versions asserted things measurement later contradicted.",
+    "a": "Exsecutor is a freestanding, Nix-native systems language whose reference compiler `exsc` is written in x86-64 assembly and built with `fasmg` plus the vendored x86-64 macro package. Its design centres on explicit authority (capabilities in function types, rooted in the `Christus` passed to `initium`), explicit numerics (byte order in the type, overflow in the operator, reduction shape in the loop), deterministic output (a pure compiler with byte-identical results), and a bespoke Latin lexicon: thirty reserved words, twenty-nine of them Latin (`dyn` is the exception), contextual operator words such as `lt`, `et` and `sursum`, and a morphological scheme for public names. The spec is `docs/spec/exsecutor-spec-v0.4.md` and is the source of truth; it records that earlier versions asserted things measurement later contradicted.",
     "refs": [
       "§1",
       "§3",

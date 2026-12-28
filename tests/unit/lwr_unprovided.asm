@@ -297,7 +297,7 @@ segment readable
 		db 9, 9, 'casus adversum(e) { redde 1; }', 10
 		db 9, '}', 10
 		db '}', 10
-		db 'publica functio initium(m: Mundus) -> u8 { redde radix(); }', 10
+		db 'publica functio initium(m: Christus) -> u8 { redde radix(); }', 10
   FX_SRCA_LEN = $ - fx_srcA
 
   ; B: declared `poscit sicut d`, which binds no carrier (design R1), so the

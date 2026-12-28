@@ -28,7 +28,7 @@ bytes. Two guards exist so far:
 The pattern has three layers, and each one closes a gap the others leave:
 
 1. **The type system** (spec §4.6). `initium` derives only the atoms it
-   names. filtrum derives `ambitus` from `Mundus` and nothing else. What
+   names. filtrum derives `ambitus` from `Christus` and nothing else. What
    this establishes is a property of the *source*.
 2. **The audit** (spec §10.3, `tools/syscall-audit.sh --potestates`). It
    disassembles the binary and requires every `syscall` site to be admitted
@@ -47,7 +47,7 @@ from it. That means a consumer gets both without running anything.
 ```nix
 lib.buildExsecutorGuard {
   pname, version, src, sources,          # as buildExsecutorProgram
-  potestates ? [ "Mundus" "ambitus" ],   # the atoms the program derives
+  potestates ? [ "Christus" "ambitus" ],   # the atoms the program derives
   installCheck ? "",                     # shell run on $out/bin/<pname>
   meta ? { },
 }
@@ -69,7 +69,7 @@ fails there is no output:
 3. **The pass saw something.** At least one syscall site must appear in the
    audit's table.
 4. **The declared set is minimal.** For each declared atom other than
-   `Mundus`, the audit runs again with that atom dropped. It must exit 1
+   `Christus`, the audit runs again with that atom dropped. It must exit 1
    (refused), not 0 and not 2 (usage error). The admitted set is a union
    over atoms, so the audit is monotone in them. If every one-smaller set
    fails, then every strictly smaller set fails.
@@ -77,7 +77,7 @@ fails there is no output:
    This check runs at build time, not as a separate test, because it is
    what makes `passthru.systemCallFilter` honest: every atom in the filter
    was shown to be needed by these bytes. For filtrum the check is exactly
-   `proba_c.sh`'s "audit fails with `Mundus` alone".
+   `proba_c.sh`'s "audit fails with `Christus` alone".
 
 Evaluation refuses four things, and each refusal says why:
 
@@ -86,19 +86,19 @@ Evaluation refuses four things, and each refusal says why:
 - `rete`. The audit admits the socket family wholesale for it, so there is
   no closed list to derive a filter from, and a guard that can open a socket
   is not a guard;
-- an atom other than `Mundus` whose table row is empty today: `sermo`,
+- an atom other than `Christus` whose table row is empty today: `sermo`,
   `horologium`, `archivum`, `fortuna`, `Filum`, `machina`, `Crudum`. Such an
   atom admits nothing, so check 4 could never pass for it.
 
-`Mundus` itself is optional. It admits nothing, and a list without it
+`Christus` itself is optional. It admits nothing, and a list without it
 builds. Each of these refusals, and both build-time failures, was triggered
 on purpose from a scratch flake:
 
 | case | result |
 |---|---|
-| `[Mundus ambitus alloc]` | built, then refused at check 4: "dropping 'alloc' gave exit 0" |
-| `[Mundus]` | refused at check 2 (read and two writes not admitted) |
-| `rete`, `sermo`, `mundus` | refused at evaluation |
+| `[Christus ambitus alloc]` | built, then refused at check 4: "dropping 'alloc' gave exit 0" |
+| `[Christus]` | refused at check 2 (read and two writes not admitted) |
+| `rete`, `sermo`, `christus` | refused at evaluation |
 
 The audit's tools are `python3` and `binutils-unwrapped`. They are build
 inputs of the guard derivation only. `allowedReferences = [ ]` turns "they
@@ -184,7 +184,7 @@ These are source reads, not runs.
 `tools/syscall-audit.sh` looks for the `syscall` instruction only. An
 eight-instruction fasmg probe made one i386 `write` through `int 0x80`, then
 `exit_group`. The probe printed `int80`, and the audit passed it with
-`--potestates Mundus`. The same probe under the native-arch seccomp filter
+`--potestates Christus`. The same probe under the native-arch seccomp filter
 was killed with SIGSYS.
 
 exsc emits no `int 0x80`: neither `int 0x80` nor `sysenter` appears
@@ -212,7 +212,7 @@ in {
   # §10.3's "a dependency that gains rete is a one-line diff", across the
   # flake boundary: an exsecutor bump that widens the guard fails eval here.
   assertions = [{
-    assertion = guard.potestates == [ "Mundus" "ambitus" ];
+    assertion = guard.potestates == [ "Christus" "ambitus" ];
     message = "custos-filtrum's capability set changed: ${toString guard.potestates}";
   }];
 

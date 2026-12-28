@@ -1,6 +1,6 @@
 // examples/hydramodem/melos_basis.exsc -- the melody profile's certificate
 // driver, as basis.exsc is the default profile's, and the only file of its
-// unit that names `Mundus`. It writes no WAV. For each of 137 words it
+// unit that names `Christus`. It writes no WAV. For each of 137 words it
 // writes the note of each of the frame's 124 symbols as melos.exsc's
 // `melos_tonus` decides it, one byte a symbol, 0 to 7: 137 x 124 = 16,988
 // bytes on standard output, which tests/programs/melos_basis/ compares byte
@@ -44,7 +44,7 @@ functio melos_ambula(s: Scriptor, nihil: acies<u8, 17>) -> mensura {
     redde n;
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma a = m.ambitus();
     sub ambitus = a;
     firma s = Scriptor.ad_exitum(a);

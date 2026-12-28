@@ -31,7 +31,7 @@
 ;                                          never assembles OUT itself)
 ;   format ELF64 executable 3
 ;   entry exsrt_start
-;   EXS_POTESTAS_MUNDUS     = 1            thirteen constants, spec 4.6 order
+;   EXS_POTESTAS_CHRISTUS     = 1            thirteen constants, spec 4.6 order
 ;   ...                                    (ADR 0021: + nucleus, guardia),
 ;   ...                                    from `potestates`, one bit each
 ;   EXS_MXCSR               = 0x1F80       runtime.md 2.7's image
@@ -98,7 +98,7 @@ include 'emit.inc'
 ; A caller builds `potestates` from these rather than counting bits; the
 ; checker's computed closure of `initium` is what fills it (spec 10.3), and
 ; until a checker exists a caller states it directly.
-BFA_POTESTAS_MUNDUS      = 1 shl 0
+BFA_POTESTAS_CHRISTUS      = 1 shl 0
 BFA_POTESTAS_ALLOC       = 1 shl 1
 BFA_POTESTAS_SERMO       = 1 shl 2
 BFA_POTESTAS_HOROLOGIUM  = 1 shl 3
@@ -130,7 +130,7 @@ BFA_MXCSR_AD_SUPERIUS  = 0x5F80
 BFA_PROG_NAMEW = 24
 	jmp	__bfa_prog_names_end
 __bfa_prog_names:
-	db	"EXS_POTESTAS_MUNDUS     "
+	db	"EXS_POTESTAS_CHRISTUS   "
 	db	"EXS_POTESTAS_ALLOC      "
 	db	"EXS_POTESTAS_SERMO      "
 	db	"EXS_POTESTAS_HOROLOGIUM "

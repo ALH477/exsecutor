@@ -25,7 +25,7 @@ functio emitte(s: Scriptor, b: u8) -> mensura poscit sicut s {
     redde s.scribe_octeto(b);
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma a = m.ambitus();
     sub ambitus = a;
     firma s = Scriptor.ad_exitum(a);

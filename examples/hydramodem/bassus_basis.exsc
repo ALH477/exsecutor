@@ -1,6 +1,6 @@
 // examples/hydramodem/bassus_basis.exsc -- the bass profile's certificate
 // driver, as melos_basis.exsc is the melody's, and the only file of its unit
-// that names `Mundus`. For each of the same 137 words it writes the note of each
+// that names `Christus`. For each of the same 137 words it writes the note of each
 // of the frame's 178 symbols as bassus.exsc's `bassus_tonus` decides it, one
 // byte a symbol, 0 to 3: 137 x 178 = 24,386 bytes, which
 // tests/programs/bassus_basis/ compares byte for byte with
@@ -35,7 +35,7 @@ functio bassus_ambula(s: Scriptor, nihil: acies<u8, 17>) -> mensura {
     redde n;
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma a = m.ambitus();
     sub ambitus = a;
     firma s = Scriptor.ad_exitum(a);

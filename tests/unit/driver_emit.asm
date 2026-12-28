@@ -387,7 +387,7 @@ segment readable
 	db '    redde s.scribe(t);', 10
 	db '}', 10
 	db 10
-	db 'publica functio initium(m: Mundus) -> u8 {', 10
+	db 'publica functio initium(m: Christus) -> u8 {', 10
 	db '    firma a = m.ambitus();', 10
 	db '    sub ambitus = a;', 10
 	db '    firma s = Scriptor.ad_exitum(a);', 10

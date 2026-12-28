@@ -7,7 +7,7 @@ typedef struct { void *a; int32_t descriptor; int32_t pad; } ExsScriptor;
 typedef struct { void *a; int32_t descriptor; int32_t pad; } ExsLector;
 
 int exsrt_abortus(unsigned kind);
-unsigned char *exsrt_mundus_ambitus(unsigned char *m);
+unsigned char *exsrt_christus_ambitus(unsigned char *m);
 void exsrt_scriptor_ad_exitum(unsigned char *ret, unsigned char *a);
 void exsrt_lector_ab_introitu(unsigned char *ret, unsigned char *a);
 uint64_t exsrt_scriptor_scribe(unsigned char *sp, unsigned char *tp);
@@ -924,7 +924,7 @@ if (ExsF_span_eq_str(exs_u_c, exs_u_start, exs_u_len, ((ExsTextus){ .ptr = (unsi
 uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"unsigned char *", .len = 15ULL })); (void)exs_u__w;
 return 4ULL;
 }
-if (ExsF_span_eq_str(exs_u_c, exs_u_start, exs_u_len, ((ExsTextus){ .ptr = (unsigned char *)"Mundus", .len = 6ULL }))) {
+if (ExsF_span_eq_str(exs_u_c, exs_u_start, exs_u_len, ((ExsTextus){ .ptr = (unsigned char *)"Christus", .len = 8ULL }))) {
 uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"unsigned char *", .len = 15ULL })); (void)exs_u__w;
 return 5ULL;
 }
@@ -1435,7 +1435,7 @@ return 1ULL;
 if (ExsF_expect_kind(exs_u_c, 11ULL) != 0ULL) {
 return 1ULL;
 }
-uint64_t exs_u__w1 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"exsrt_mundus_ambitus(exs_u_", .len = 27ULL })); (void)exs_u__w1;
+uint64_t exs_u__w1 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"exsrt_christus_ambitus(exs_u_", .len = 29ULL })); (void)exs_u__w1;
 uint64_t exs_u__w2 = ExsF_emit_span(exs_u_c, exs_u_s, exs_u_rst, exs_u_rln); (void)exs_u__w2;
 uint64_t exs_u__w3 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)")", .len = 1ULL })); (void)exs_u__w3;
 return 0ULL;
@@ -2054,7 +2054,7 @@ if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"mutabilis", .
 ((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
 }
 }
-if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"Mundus", .len = 6ULL }))) {
+if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"Christus", .len = 8ULL }))) {
 ((*exs_u_c)).exs_u_fn_cap[exs_u_fidx] = 1ULL;
 }
 uint32_t exs_u_ang = 0ULL; (void)exs_u_ang;
@@ -2112,7 +2112,7 @@ uint64_t exs_u__p3 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsig
 uint64_t exs_u__p4 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"typedef struct { void *a; int32_t descriptor; int32_t pad; } ExsScriptor;\n", .len = 74ULL })); (void)exs_u__p4;
 uint64_t exs_u__p5 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"typedef struct { void *a; int32_t descriptor; int32_t pad; } ExsLector;\n\n", .len = 73ULL })); (void)exs_u__p5;
 uint64_t exs_u__p6 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"int exsrt_abortus(unsigned kind);\n", .len = 34ULL })); (void)exs_u__p6;
-uint64_t exs_u__p7 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"unsigned char *exsrt_mundus_ambitus(unsigned char *m);\n", .len = 55ULL })); (void)exs_u__p7;
+uint64_t exs_u__p7 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"unsigned char *exsrt_christus_ambitus(unsigned char *m);\n", .len = 57ULL })); (void)exs_u__p7;
 uint64_t exs_u__p8 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"void exsrt_scriptor_ad_exitum(unsigned char *ret, unsigned char *a);\n", .len = 69ULL })); (void)exs_u__p8;
 uint64_t exs_u__p9 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"void exsrt_lector_ab_introitu(unsigned char *ret, unsigned char *a);\n", .len = 69ULL })); (void)exs_u__p9;
 uint64_t exs_u__pa = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"uint64_t exsrt_scriptor_scribe(unsigned char *sp, unsigned char *tp);\n", .len = 70ULL })); (void)exs_u__pa;
@@ -2434,7 +2434,7 @@ return 0ULL;
 uint64_t exs_initium(unsigned char * exs_u_m)
 {
 (void)exs_u_m;
-unsigned char *exs_u_a = exsrt_mundus_ambitus(exs_u_m); (void)exs_u_a;
+unsigned char *exs_u_a = exsrt_christus_ambitus(exs_u_m); (void)exs_u_a;
 (void)(exs_u_a);
 ExsLector exs_u_l = exs_h_ab_introitu(exs_u_a); (void)exs_u_l;
 ExsScriptor exs_u_s = exs_h_ad_exitum(exs_u_a); (void)exs_u_s;
@@ -2453,6 +2453,16 @@ return (uint64_t)(exs_u_c.exs_u_err);
 }
 if (ExsF_lex_all(&exs_u_c) != 0ULL) {
 return (uint64_t)(exs_u_c.exs_u_err);
+}
+uint64_t exs_u_ti = 0ULL; (void)exs_u_ti;
+while (exs_u_ti < exs_u_c.exs_u_ntok) {
+if (exs_u_c.exs_u_tok_kind[exs_u_ti] == 1ULL) {
+if (ExsF_span_eq_str(&exs_u_c, exs_u_c.exs_u_tok_start[exs_u_ti], exs_u_c.exs_u_tok_len[exs_u_ti], ((ExsTextus){ .ptr = (unsigned char *)"Mundus", .len = 6ULL }))) {
+uint64_t exs_u__e = ExsF_set_err(&exs_u_c, 42ULL, exs_u_c.exs_u_tok_line[exs_u_ti]); (void)exs_u__e;
+return (uint64_t)(exs_u_c.exs_u_err);
+}
+}
+exs_u_ti = exs_u_ti + 1ULL;
 }
 if (ExsF_prescan_top(&exs_u_c) != 0ULL) {
 return (uint64_t)(exs_u_c.exs_u_err);

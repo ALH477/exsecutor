@@ -98,7 +98,7 @@
       "generic": "genericus"
     },
     "capabilities": {
-      "World": "Mundus",
+      "World": "Christus",
       "alloc": "alloc",
       "env": "ambitus",
       "fs": "archivum",
@@ -142,7 +142,7 @@
       "dec!": "minue!",
       "swap!": "permuta!",
       "defmain": "definitium",
-      "world-env": "mundus-ambitus",
+      "world-env": "christus-ambitus",
       "writer-stdout": "scriptor-exitus",
       "reader-stdin": "lector-introitus",
       "write-str": "scribe-textum",

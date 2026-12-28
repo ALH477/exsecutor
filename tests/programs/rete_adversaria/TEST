@@ -1,4 +1,4 @@
 # ADR 0023: adversarial & boundary networking tests -- ECONNREFUSED, double-close
 # EBADF, closed-FD ops (including POLLNVAL -> EBADF on paratus), partial reads
 # with canary preservation, and zero-length recv.
-TEST: expect-exit=0 potestates=Mundus,rete
+TEST: expect-exit=0 potestates=Christus,rete

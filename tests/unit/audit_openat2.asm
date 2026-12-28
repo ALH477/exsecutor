@@ -28,7 +28,7 @@
 ;
 ; ONE SOURCE, ONE SYMBOL. `CASUS` selects the case; tools/syscall-audit.sh
 ; --self-test assembles this file once per case with `fasmg -i 'CASUS := N'`
-; and judges each binary under `--potestates Mundus,archivum`. Every case
+; and judges each binary under `--potestates Christus,archivum`. Every case
 ; shares every byte of scaffolding with case 0 and differs from it in the ONE
 ; thing its rule is about. Case 0 passing is what makes each failure below
 ; non-vacuous: the same frame, segments and exit are admissible, so a case

@@ -218,10 +218,10 @@ int exsrt_abortus(unsigned kind)
     return 0;             /* unreachable; satisfies the returning ABI (ADR 0020) */
 }
 
-/* ---- the {Mundus, ambitus} closure ------------------------------------- */
+/* ---- the {Christus, ambitus} closure ------------------------------------- */
 static ExsAmbitus g_ambitus;
 
-unsigned char *exsrt_mundus_ambitus(unsigned char *m)
+unsigned char *exsrt_christus_ambitus(unsigned char *m)
 {
     (void)m;
     g_ambitus.in = 0;
@@ -298,7 +298,7 @@ uint64_t exsrt_lector_lege_octeto(unsigned char *lp)
  * name is load-bearing: the runner looks it up by symbol. */
 uint64_t exs_initium(unsigned char *p0);
 
-static unsigned char g_mundus[64];
+static unsigned char g_christus[64];
 
 __attribute__((amdgpu_kernel))
 void exs_amdgcn_entry(unsigned char *in, uint64_t in_len,
@@ -310,7 +310,7 @@ void exs_amdgcn_entry(unsigned char *in, uint64_t in_len,
     g_out = out;      g_out_cap = out_cap; g_out_pos = 0;
     g_dropped = 0;    g_abort = 0;
     g_result = result;
-    rc = exs_initium(g_mundus);
+    rc = exs_initium(g_christus);
     g_result[0] = rc & 0xFFu;
     g_result[1] = g_out_pos;
     g_result[2] = g_dropped;

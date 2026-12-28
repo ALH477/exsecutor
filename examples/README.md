@@ -272,8 +272,8 @@ process gets them from. No new atom was spent.
 ## `initium.exsc`
 
 The third file, and the only one that can run: the entry point §4.7 pins,
-`publica functio initium(m: Mundus) -> u8`. Its whole authority is the one
-`Mundus` parameter; `ambitus` is derived from it and bound with `sub`, and
+`publica functio initium(m: Christus) -> u8`. Its whole authority is the one
+`Christus` parameter; `ambitus` is derived from it and bound with `sub`, and
 `Scriptor.ad_exitum` turns it into the writer `imprime_gutenbergio` needs.
 The `Scriptor` it names is the runtime prelude's, pinned in
 `docs/design/runtime.md`. This sentence carried `[UNTESTED]` — "it parses
@@ -299,7 +299,7 @@ unit per frame — `quantum.exsc` (the frame's type and its CRC),
 `modulator.exsc` (the transmitter, pure: no `poscit`, no capability),
 `emitte.exsc` (the writer) and one of three drivers, each an `initium`
 holding one frame as a `DeModFrame` struct literal, or `basis.exsc`, the
-137-word symbol-stream driver. Only the driver names `Mundus`.
+137-word symbol-stream driver. Only the driver names `Christus`.
 `hydramodem/README.md` says how to build it, what it computes and what three
 frames do and do not prove; `docs/design/modem.md` is the design.
 

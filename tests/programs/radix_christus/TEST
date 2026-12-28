@@ -1,0 +1,3 @@
+# The root capability under its canonical spelling, `Christus`.
+# Same compilation unit as tests/programs/saluta, with initium written here.
+TEST: expect-exit=0 stdout=examples/saluta.expected sources=examples/saluta.exsc,examples/imprime.exsc,tests/programs/radix_christus/initium.exsc potestates=Christus,ambitus

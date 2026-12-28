@@ -56,7 +56,7 @@ functio redundantia(b: acies<u8, 17>, n: mensura) -> u16 {
     redde c;
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     // D3: every field named, in any order; the stores come out in
     // declaration order regardless. `cursus` is written by the seal below.
     mutabilis f = DeModFrame {

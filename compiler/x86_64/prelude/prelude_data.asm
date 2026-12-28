@@ -54,12 +54,12 @@
 ; 2.1, 2.2, 2.5.
 ; -----------------------------------------------------------------------------
 
-; ---- ExsMundus { rsp0 ptr @0 } ----------------------------------------------
+; ---- ExsChristus { rsp0 ptr @0 } ----------------------------------------------
 ; The one carrier every program has. Written once by exsrt_start; read only by
 ; an `ambitus` derivation. Not gated: the entry stub is core.
-exsrt_mundus:
+exsrt_christus:
 	dq	0				; rsp0 -- where the initial stack IS
-assert $ - exsrt_mundus = EXS_MUNDUS_SIZE
+assert $ - exsrt_christus = EXS_CHRISTUS_SIZE
 
 ; ---- ExsAmbitus { in i32 @0, out i32 @4, err i32 @8, ------------------------
 ;                   argc u64 @16, argv ptr @24, envp ptr @32 }

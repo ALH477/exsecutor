@@ -76,7 +76,7 @@ bitwise and or or, and no signed integer:
 `tests/programs/onus_oligarchiae/` passes in CI (commit `84db83d`, the
 `check` job running `tests/run.sh`). On the reference backend the program
 compiles and assembles, exits 0, writes the golden file byte for byte, and
-stays within `{Mundus, ambitus}`. It is eligible for the C backend's
+stays within `{Christus, ambitus}`. It is eligible for the C backend's
 differential phase, so the same job held its gcc and clang builds, at -O0
 and -O2, to the same bytes; the gcc pair was also run locally.
 

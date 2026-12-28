@@ -9,7 +9,7 @@
 // riscv64-linux. Compiles both real Exsecutor programs and its own source
 // code (Stage 1 -> Stage 2 == Stage 3 byte-for-byte fixed point).
 //
-// Capabilities: {Mundus, ambitus} only (stdin via Lector, stdout via Scriptor).
+// Capabilities: {Christus, ambitus} only (stdin via Lector, stdout via Scriptor).
 // No heap allocation, no ambient state, no network, no filesystem access.
 
 structura State {
@@ -540,7 +540,7 @@ functio emit_string_lit(c: &mutabilis State, s: Scriptor, start: u32, len: u32) 
 
 // ---- Type parsing & C11 type emission --------------------------------------
 // Returns type kind (0=scalar, 1=textus/octeti, 2=Scriptor, 3=Lector,
-// 4=ambitus, 5=Mundus, 6=struct, 7=acies). Also sets ref_out if &mutabilis/&.
+// 4=ambitus, 5=Christus, 6=struct, 7=acies). Also sets ref_out if &mutabilis/&.
 
 functio emit_c_prim_type(c: &mutabilis State, s: Scriptor, start: u32, len: u32) -> u8 poscit sicut s {
     si span_eq_str(c, start, len, "u1") { firma _w = emit_str(c, s, "uint8_t"); redde 0; }
@@ -560,7 +560,7 @@ functio emit_c_prim_type(c: &mutabilis State, s: Scriptor, start: u32, len: u32)
     si span_eq_str(c, start, len, "Scriptor") { firma _w = emit_str(c, s, "ExsScriptor"); redde 2; }
     si span_eq_str(c, start, len, "Lector") { firma _w = emit_str(c, s, "ExsLector"); redde 3; }
     si span_eq_str(c, start, len, "ambitus") { firma _w = emit_str(c, s, "unsigned char *"); redde 4; }
-    si span_eq_str(c, start, len, "Mundus") { firma _w = emit_str(c, s, "unsigned char *"); redde 5; }
+    si span_eq_str(c, start, len, "Christus") { firma _w = emit_str(c, s, "unsigned char *"); redde 5; }
     // User struct
     firma _p = emit_str(c, s, "ExsU_");
     firma _n = emit_span(c, s, start, len);
@@ -913,7 +913,7 @@ functio parse_postfix(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
             si require_ambitus(c) ne 0 { redde 1; }
             (*c).cur = (*c).cur + 4;
             si expect_kind(c, 11) ne 0 { redde 1; }
-            firma _w1 = emit_str(c, s, "exsrt_mundus_ambitus(exs_u_");
+            firma _w1 = emit_str(c, s, "exsrt_christus_ambitus(exs_u_");
             firma _w2 = emit_span(c, s, rst, rln);
             firma _w3 = emit_str(c, s, ")");
             redde 0;
@@ -1366,7 +1366,7 @@ functio prescan_top(c: &mutabilis State) -> u8 {
             (*c).nfn = fidx + 1;
             (*c).cur = (*c).cur + 1;
 
-            // Scan parameter list for &mutabilis bitmask & Mundus capability
+            // Scan parameter list for &mutabilis bitmask & Christus capability
             si expect_kind(c, 10) ne 0 { redde 1; }
             mutabilis pi: u64 = 0;
             dum cur_kind(c) ne 11 et cur_kind(c) ne 0 {
@@ -1381,7 +1381,7 @@ functio prescan_top(c: &mutabilis State) -> u8 {
                     (*c).cur = (*c).cur + 1;
                     si cur_is_kw(c, "mutabilis") { (*c).cur = (*c).cur + 1; }
                 }
-                si cur_is_kw(c, "Mundus") {
+                si cur_is_kw(c, "Christus") {
                     (*c).fn_cap[fidx] = 1;
                 }
                 // Skip type tokens until , or )
@@ -1424,7 +1424,7 @@ functio emit_c_prologue(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
     firma _p4 = emit_str(c, s, "typedef struct { void *a; int32_t descriptor; int32_t pad; } ExsScriptor;\n");
     firma _p5 = emit_str(c, s, "typedef struct { void *a; int32_t descriptor; int32_t pad; } ExsLector;\n\n");
     firma _p6 = emit_str(c, s, "int exsrt_abortus(unsigned kind);\n");
-    firma _p7 = emit_str(c, s, "unsigned char *exsrt_mundus_ambitus(unsigned char *m);\n");
+    firma _p7 = emit_str(c, s, "unsigned char *exsrt_christus_ambitus(unsigned char *m);\n");
     firma _p8 = emit_str(c, s, "void exsrt_scriptor_ad_exitum(unsigned char *ret, unsigned char *a);\n");
     firma _p9 = emit_str(c, s, "void exsrt_lector_ab_introitu(unsigned char *ret, unsigned char *a);\n");
     firma _pa = emit_str(c, s, "uint64_t exsrt_scriptor_scribe(unsigned char *sp, unsigned char *tp);\n");
@@ -1660,7 +1660,7 @@ functio compile_unit(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
 
 // ---- Entry point -----------------------------------------------------------
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma a = m.ambitus();
     sub ambitus = a;
     firma l = Lector.ab_introitu(a);
@@ -1710,6 +1710,20 @@ publica functio initium(m: Mundus) -> u8 {
     // Pass 0: UTF-8/control gate + lex.
     si validate_source(c) ne 0 { redde c.err; }
     si lex_all(c) ne 0 { redde c.err; }
+
+    // `Christus` is the only root capability name. The former spelling
+    // `Mundus` is not an atom and not an alias: an identifier token spelled
+    // `Mundus` is an unresolved name (EXS-E0301), as in the reference compiler.
+    mutabilis ti: mensura = 0;
+    dum ti lt c.ntok {
+        si c.tok_kind[ti] eq 1 {
+            si span_eq_str(c, c.tok_start[ti], c.tok_len[ti], "Mundus") {
+                firma _e = set_err(c, 42, c.tok_line[ti]);
+                redde c.err;
+            }
+        }
+        ti = ti + 1;
+    }
 
     // Pass 1: pre-scan & validate (emit_on = 0 -> zero output on error).
     si prescan_top(c) ne 0 { redde c.err; }

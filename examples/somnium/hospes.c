@@ -109,13 +109,13 @@ static size_t hospes_effunde(void)
     return left;
 }
 
-/* ---- the {Mundus, ambitus} closure ------------------------------------- */
+/* ---- the {Christus, ambitus} closure ------------------------------------- */
 
 static ExsAmbitus g_ambitus;
 static char *g_argv[1] = { NULL };
 static char *g_envp[1] = { NULL };
 
-unsigned char *exsrt_mundus_ambitus(unsigned char *m)
+unsigned char *exsrt_christus_ambitus(unsigned char *m)
 {
     (void)m;
     g_ambitus.in = 0;
@@ -266,7 +266,7 @@ uint64_t exsrt_lector_lege_octetos(unsigned char *lp, unsigned char *b,
 
 uint64_t exs_initium(unsigned char *p0);
 
-static unsigned char g_mundus[64];
+static unsigned char g_christus[64];
 
 #if defined(__x86_64__)
 # include <xmmintrin.h>
@@ -277,7 +277,7 @@ int main(void)
 #if defined(__x86_64__)
     _mm_setcsr(0x1F80u);
 #endif
-    int rc = (int)(exs_initium(g_mundus) & 0xFFu);
+    int rc = (int)(exs_initium(g_christus) & 0xFFu);
     /* A partial frame is only ever pending when the program stopped early
      * (a refused request writes nothing at all); send it anyway, as the
      * reference would have written those bytes one at a time. */

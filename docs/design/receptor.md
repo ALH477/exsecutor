@@ -859,7 +859,7 @@ tallies in section 13.
 
 `examples/hydramodem/receptor.exsc` — pure: no `poscit`, no capability
 parameter, no `initium` — beside `modulator.exsc`; `recipe.exsc`, the
-stdin driver, the only file of its unit naming `Mundus` and `Lector`;
+stdin driver, the only file of its unit naming `Christus` and `Lector`;
 `circuitus.exsc`, the loopback driver. Tests in `tests/programs/
 receptio_*/` (planned here as `hydramodem_rx_*/` and `hydramodem_circuitus/`)
 with `sources=` pointing at `examples/`, exactly modem.md D8's arrangement
@@ -900,8 +900,8 @@ is the program.
 | `examples/hydramodem/quantum.exsc` | as at M1: `DeModFrame`, `redundantia` | none |
 | `examples/hydramodem/modulator.exsc` | as at M1: `Caput`, `Exemplum`, `sona`, … — the receiver reuses `Caput` and `Exemplum` and the loopback reuses `sona` | none |
 | `examples/hydramodem/receptor.exsc` | `Praefixa`, `tabula`, `signatum`, `mixtio`, `vis`, `acquire`, `mollia`, `decodifica`, `residuum` — pure | none |
-| `examples/hydramodem/recipe.exsc` | `initium`: the reader, the header check, the accumulate loop, the verdict and the 17 bytes | `Mundus` → `ambitus` (`Lector`, `Scriptor`) |
-| `examples/hydramodem/circuitus.exsc` | `initium`: 140 words through `sona` into a `Praefixa` and back | `Mundus` → `ambitus` (`Scriptor`) |
+| `examples/hydramodem/recipe.exsc` | `initium`: the reader, the header check, the accumulate loop, the verdict and the 17 bytes | `Christus` → `ambitus` (`Lector`, `Scriptor`) |
+| `examples/hydramodem/circuitus.exsc` | `initium`: 140 words through `sona` into a `Praefixa` and back | `Christus` → `ambitus` (`Scriptor`) |
 
 The functions and their contracts (names provisional against the lexicon
 pass, as modem.md §5's are):
@@ -1059,9 +1059,9 @@ walked as the transmitter walks its phase (modem.md D3):
 
 ```exsecutor
 // examples/hydramodem/recipe.exsc -- the stdin driver; the only file of
-// its unit that names Mundus, Lector and Scriptor.
+// its unit that names Christus, Lector and Scriptor.
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma a = m.ambitus();
     sub ambitus = a;
     firma l = Lector.ab_introitu(a);

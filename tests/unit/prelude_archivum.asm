@@ -76,14 +76,14 @@
 ; probe's section 2.4); ENOSYS/EPERM with no fallback (needs a seccomp
 ; filter, and `prctl`/`seccomp` are on no allowlist) -- that there IS no
 ; fallback is the audit's to prove instead: this binary contains no
-; openat(257) and passes --potestates Mundus,archivum; the EINTR paths.
+; openat(257) and passes --potestates Christus,archivum; the EINTR paths.
 ; All [UNTESTED] here.
 ;
 ; THE AUDIT. tests/run.sh audits unit fixtures against the COMPILER's nine,
 ; where openat2 is not admitted: `audit=fail` below is that. The per-atom
 ; audit is tools/syscall-audit.sh --self-test's: this binary must PASS
-; under `--potestates Mundus,archivum` (every openat2 site proven by rules
-; W, A1-A6) and FAIL under `--potestates Mundus` alone.
+; under `--potestates Christus,archivum` (every openat2 site proven by rules
+; W, A1-A6) and FAIL under `--potestates Christus` alone.
 ;
 ; Exit: 0 = every check. N = check N failed (the `gradus` numbers below).
 ;
@@ -95,8 +95,8 @@ format ELF64 executable 3
 entry exsrt_start
 
 ; ---- what a wrapper must define (prelude/README.md) -------------------------
-; {Mundus, archivum}: NOT ambitus. Every read and write below is archivum's.
-EXS_POTESTAS_MUNDUS	= 1
+; {Christus, archivum}: NOT ambitus. Every read and write below is archivum's.
+EXS_POTESTAS_CHRISTUS	= 1
 EXS_POTESTAS_ALLOC	= 0
 EXS_POTESTAS_SERMO	= 0
 EXS_POTESTAS_HOROLOGIUM	= 0
@@ -256,7 +256,7 @@ bfausr_initium:
 
 	mov	rbx, EXSFX_SENTINEL_B
 	mov	r15, EXSFX_SENTINEL_F
-	mov	r13, rdi			; the Mundus carrier: rsp0 at +0
+	mov	r13, rdi			; the Christus carrier: rsp0 at +0
 
 	; ---- deriving roots (how_radix) ------------------------------------
 	gradus 1				; the root

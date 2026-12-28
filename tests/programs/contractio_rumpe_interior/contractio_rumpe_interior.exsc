@@ -27,7 +27,7 @@
 // `EXS-E0342` and stays so: `tests/unit/chk_ty_contrahe.asm`'s
 // `fx_c09`, `fx_c10`, `fx_c11` and `fx_c12` hold that half, and this program
 // is the half that must RUN.
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     quisque i in 0..4 contrahe acc: + {
         mutabilis n: mensura = 0;
         per j in 0..4 {

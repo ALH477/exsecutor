@@ -2,7 +2,7 @@
 //
 // `saluta` returns the greeting and can do nothing else; `imprime_gutenbergio`
 // writes whatever its writer can write. Neither has any authority of its own.
-// This is where authority enters: once, as the `Mundus` parameter §4.1 rule 2
+// This is where authority enters: once, as the `Christus` parameter §4.1 rule 2
 // names, and everything below it is derived from that value. There is no
 // `poscit` clause because there is nothing to draw from an enclosing scope --
 // a program's root has no enclosing scope (§4.7).
@@ -19,7 +19,7 @@
 // `Scriptor` is the standard writer type that the runtime prelude supplies;
 // its shape is pinned in docs/design/runtime.md.
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma a = m.ambitus();
     sub ambitus = a;
     firma s = Scriptor.ad_exitum(a);

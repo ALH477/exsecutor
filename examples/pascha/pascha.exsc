@@ -115,7 +115,7 @@ functio probatio() -> u8 {
 
 // ---- the entry point --------------------------------------------------------
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     si probatio() ne 0 { redde 1; }
     firma a = m.ambitus();
     sub ambitus = a;

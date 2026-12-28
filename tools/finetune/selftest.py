@@ -31,7 +31,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import harness  # noqa: E402
 
 PY = sys.executable or "python3"
-WRONG_PROGRAM = "publica functio initium(m: Mundus) -> u8 {\n    redde 7;\n}\n"
+WRONG_PROGRAM = "publica functio initium(m: Christus) -> u8 {\n    redde 7;\n}\n"
 
 
 def sh(args):

@@ -61,9 +61,9 @@ EXS_EINTR		= 4
 EXS_EBADF		= 9
 EXS_LISTEN_BACKLOG	= 128
 
-; bfausr_exsrt_mundus_rete(m: rdi) -> rax
+; bfausr_exsrt_christus_rete(m: rdi) -> rax
 ;   `m.rete()`. Total (spec §4.7). Returns the opaque `rete` carrier token.
-bfausr_exsrt_mundus_rete:
+bfausr_exsrt_christus_rete:
 	mov	rax, rdi
 	ret
 

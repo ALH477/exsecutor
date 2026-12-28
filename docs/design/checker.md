@@ -58,7 +58,7 @@ function → module in one step; the intra-function structure is the ranges.
 
 **Decision: a scope stack of frames, one per open `Block`, `Fn` root and
 `Lambda` root; each frame holds `cap[11]`, one `u32` slot per capability
-atom in spec §4.6's order (`Mundus`=1 … `Crudum`=11), holding the `Decl`
+atom in spec §4.6's order (`Christus`=1 … `Crudum`=11), holding the `Decl`
 that provides that atom in that scope, or 0.**
 
 (A fourth kind was added later — a `TYDECL` root, one per `typus`,
@@ -476,7 +476,7 @@ class column is the proposal's grouping.
 | `forma` width missing after `arborea` or present after `ordinata`; unknown shape | §8.6, AST 2.7 | J |
 | capability bound twice in one scope (shadowing); two providers of one atom | §4.5 | K |
 | row item malformed: `sicut` on a non-parameter, on a type parameter, in a `TypeRow`, on a parameter whose type has no row, with a written row; a substituted row still carrying an ordinal; `sub` of a non-atom | §4.2, §7.1, §8.6 | L |
-| `initium` absent, or not `initium(m: Mundus) -> u8` (per the §4.6/§12 amendment in progress) | §4.1 r.2 | M |
+| `initium` absent, or not `initium(m: Christus) -> u8` (per the §4.6/§12 amendment in progress) | §4.1 r.2 | M |
 | interface not implemented by the type (dyn cast, generic argument); impl missing a member or its signature differs; impl of a non-interface | §4.4, §7.1 | N |
 | `@nucleus` body allocates, recurses, or observes the host | §5.5 | `[OPEN]`, Stage 3 |
 | `externus` signature with a non-FFI-safe type other than `refero` | §5.3 | `[OPEN]` |
@@ -678,10 +678,10 @@ are `[OPEN]` in spec §8.6 and unsupported here.
 ### 2.8 Runtime carriers: every atom is one pointer
 
 IR 2.10 leaves per-capability carriers `[OPEN]`. **Decision: every atom has
-a runtime carrier of type `ptr`, uniformly.** `Mundus` is the pointer passed
-to `initium(m: Mundus) -> u8`; `ambitus` is a pointer derived from it and,
+a runtime carrier of type `ptr`, uniformly.** `Christus` is the pointer passed
+to `initium(m: Christus) -> u8`; `ambitus` is a pointer derived from it and,
 under the §4.6/§12 amendment in progress, owns the standard streams — so
-the minimum hello world draws exactly `Mundus` (parameter) and `ambitus`
+the minimum hello world draws exactly `Christus` (parameter) and `ambitus`
 (derived, `sub`-bound); `alloc` is an arena pointer (spec §4.5). `archivum`
 `rete` `horologium` `fortuna` `sermo` `Filum` `machina` are pointers into
 runtime state whose contents are the runtime's, `[OPEN]`. `Crudum` carries a
@@ -819,7 +819,7 @@ dependency (§3.8) — the generated `.inc` from §3.3–§3.5 is a stand-in;
 
 Numbered; each names the section and the sentence. Not edited here.
 
-1. **AST 2.5 / kinds.inc — no type kind for a capability.** `m: Mundus`,
+1. **AST 2.5 / kinds.inc — no type kind for a capability.** `m: Christus`,
    `sock: rete` (spec §4.3) and `sub`'s `Decl.ty` need a `TypeNode` kind; the
    23 kinds in kinds.inc have none. Needed: `AST_TY_CAP`, `a` = atom decl.
    (ast agent.)

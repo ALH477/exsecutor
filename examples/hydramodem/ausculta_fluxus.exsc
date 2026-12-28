@@ -1,7 +1,7 @@
 // examples/hydramodem/ausculta_fluxus.exsc -- the STREAMING musical receiver: an
 // unbounded audio stream on standard input, every frame it carries written to
 // standard output the moment it is decoded. The only file of its unit that names
-// `Mundus`, `Lector` and `Scriptor`; auditus.exsc decides each frame.
+// `Christus`, `Lector` and `Scriptor`; auditus.exsc decides each frame.
 //
 //     arecord -q -t raw -f S16_LE -r 48000 -c 1 | ./ausculta_fluxus | od -An -tx1
 //
@@ -168,7 +168,7 @@ functio fluxus_tracta(s: Scriptor, x: &mutabilis acies<f64, 351840>,
     redde finis_rampae;
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma a = m.ambitus();
     sub ambitus = a;
     firma l = Lector.ab_introitu(a);

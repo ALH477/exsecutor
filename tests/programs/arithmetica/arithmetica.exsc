@@ -23,7 +23,7 @@ functio iudica(x: u64) -> u8 {
     }
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     si summa(1, 2) lt 10 {
         redde iudica(summa(4, 5));
     } aliter {

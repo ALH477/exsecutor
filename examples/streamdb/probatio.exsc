@@ -1,5 +1,5 @@
 // examples/streamdb/probatio.exsc -- the driver for the StreamDB v3 reader,
-// and the only file of the unit that names `Mundus`, `Lector` or `Scriptor`.
+// and the only file of the unit that names `Christus`, `Lector` or `Scriptor`.
 // It reads a container from standard input with `Lector.ab_introitu`, opens it
 // with `lector_streamdb.exsc`, and writes a certificate stream to standard
 // output, raw, one byte per `Scriptor.scribe_octeto` call.
@@ -119,7 +119,7 @@ functio suffixa() -> acies<u8, 10> {
 
 // ---- the stream ------------------------------------------------------------
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma a = m.ambitus();
     sub ambitus = a;
     firma l = Lector.ab_introitu(a);

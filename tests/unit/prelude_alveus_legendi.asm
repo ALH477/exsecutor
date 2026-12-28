@@ -62,7 +62,7 @@ include 'format/format.inc'
 format ELF64 executable 3
 entry exsrt_start
 
-EXS_POTESTAS_MUNDUS	= 1
+EXS_POTESTAS_CHRISTUS	= 1
 EXS_POTESTAS_ALLOC	= 0
 EXS_POTESTAS_SERMO	= 0
 EXS_POTESTAS_HOROLOGIUM	= 0
@@ -101,7 +101,7 @@ bfausr_initium:
 	mov	rbx, EXSFX_SENTINEL_B
 	mov	r15, EXSFX_SENTINEL_F
 
-	call	bfausr_exsrt_mundus_ambitus
+	call	bfausr_exsrt_christus_ambitus
 	lea	rdi, [rbp - 64]
 	mov	rsi, rax
 	call	bfausr_exsrt_lector_ab_introitu

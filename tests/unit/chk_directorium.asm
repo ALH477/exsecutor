@@ -70,7 +70,7 @@
 ;	30 R3: a `Scriptor` field of a call result / a nested one {E0305, E0305}
 ;	31 CLOSED SET: `s.a`, `s.descriptor` WITH a module member of that name  {E0305, E0305}
 ;	32 CLOSED SET: the CALL forms `s.a()`, `s.descriptor()`, same module     {E0305, E0305}
-;	33 CLOSED SET: `l.la()` on a `Lector`, `m.zz()` on `Mundus`             {E0305, E0305}
+;	33 CLOSED SET: `l.la()` on a `Lector`, `m.zz()` on `Christus`             {E0305, E0305}
 ;	34 CLOSED SET: `r.a()` on a `&Scriptor`, `s.zzz()` an unknown name      {E0305, E0305}
 ;
 ; NON-VACUITY, run when this fixture was written (each mutant in a scratch
@@ -129,12 +129,12 @@
 ; the review CLAUDE.md requires; rows 27-30 were green throughout, because none
 ; of them has a colliding member in its module). The rule now is that a prelude
 ; capability-bearing receiver -- `Scriptor`, `Lector`, `Directorium`,
-; `Lectorium`, `Scriptorium`, a capability atom such as `Mundus`, or a
+; `Lectorium`, `Scriptorium`, a capability atom such as `Christus`, or a
 ; reference to one -- has ONLY its own prelude rows for members
 ; (`__chk_ty_closed_recv`), so a field name, an unknown name and a name that
 ; collides with a user member are one case and one code, for the read and the
 ; call alike. Rows 31 and 32 are the adversary's own shape (read and call);
-; row 33 is the other receivers (`Lector`, the `Mundus` atom), row 34 a
+; row 33 is the other receivers (`Lector`, the `Christus` atom), row 34 a
 ; reference receiver and an unknown name. NON-VACUITY, measured against
 ; e055d10's member.inc (rows 27-30 green, the guard absent): through
 ; tests/run.sh this fixture stops at row 31, exit 41; and `scriptor_nomen_
@@ -425,7 +425,7 @@ segment readable
 		db 9, 9, 'casus adversum(e) { redde 1; }', 10
 		db 9, '}', 10
 		db '}', 10
-		db 'publica functio initium(m: Mundus) -> u8 {', 10
+		db 'publica functio initium(m: Christus) -> u8 {', 10
 		db 9, 'firma a = m.archivum();', 10
 		db 9, 'sub archivum = a;', 10
 		db 9, 'discerne Directorium.ad_radicem(a, "/tmp/x") {', 10
@@ -516,7 +516,7 @@ segment readable
   ; s06: R2's other half: `ad_radicem` takes the atom as an explicit VALUE;
   ; leaving it out is not a call to a routine that finds one. {EXS-E0303 (the
   ; `textus` is not an `archivum`), EXS-E0304 (one argument of two)}.
-  fx_s06:	db 'publica functio initium(m: Mundus) -> u8 {', 10
+  fx_s06:	db 'publica functio initium(m: Christus) -> u8 {', 10
 		db 9, 'discerne Directorium.ad_radicem("/x") {', 10
 		db 9, 9, 'casus prosperum(e) { redde 0; }', 10
 		db 9, 9, 'casus adversum(e) { redde 1; }', 10
@@ -586,7 +586,7 @@ segment readable
 		db 9, 9, 'casus adversum(e) { redde 4; }', 10
 		db 9, '}', 10
 		db '}', 10
-		db 'publica functio initium(m: Mundus) -> u8 {', 10
+		db 'publica functio initium(m: Christus) -> u8 {', 10
 		db 9, 'firma a = m.archivum();', 10
 		db 9, 'sub archivum = a;', 10
 		db 9, 'discerne Directorium.ad_radicem(a, "/tmp/exs-xp/root") {', 10
@@ -648,7 +648,7 @@ segment readable
   ; s19: the other direction: a reference to the raw atom, taken from a
   ; function that legitimately holds it, retyped as a reference to a
   ; `Directorium`.
-  fx_s19:	db 'publica functio initium(m: Mundus) -> u8 {', 10
+  fx_s19:	db 'publica functio initium(m: Christus) -> u8 {', 10
 		db 9, 'firma a = m.archivum();', 10
 		db 9, 'firma p = &a;', 10
 		db 9, 'firma q = p sicut &Directorium;', 10
@@ -690,7 +690,7 @@ segment readable
   fx_s23_LEN = $ - fx_s23
   ; s24: and the atom cannot be turned into a number either (the first half
   ; of a launder that needs both).
-  fx_s24:	db 'publica functio initium(m: Mundus) -> u8 {', 10
+  fx_s24:	db 'publica functio initium(m: Christus) -> u8 {', 10
 		db 9, 'firma a = m.archivum();', 10
 		db 9, 'firma n = a sicut u64;', 10
 		db 9, 'redde 0;', 10
@@ -745,7 +745,7 @@ segment readable
   ; `Scriptor` (`w.w.a`): a refusal keyed on the receiver's spelling rather
   ; than its type would pass rows 27-29 and miss these two.
   fx_s30:	db 'publica structura W { w: Scriptor }', 10
-		db 'publica functio f(s: Scriptor, m: Mundus) -> u8 poscit sicut s {', 10
+		db 'publica functio f(s: Scriptor, m: Christus) -> u8 poscit sicut s {', 10
 		db 9, 'firma x = Scriptor.ad_exitum(m.ambitus()).descriptor;', 10
 		db 9, 'firma w = W { w: s };', 10
 		db 9, 'firma y = w.w.a;', 10
@@ -782,12 +782,12 @@ segment readable
 		db '}', 10
   fx_s32_LEN = $ - fx_s32
   ; s33: not only `Scriptor`. A `Lector` (a name that is no row of it) and the
-  ; `Mundus` ATOM (`m.archivum` and `m.ambitus` are its rows; `zz` is not).
+  ; `Christus` ATOM (`m.archivum` and `m.ambitus` are its rows; `zz` is not).
   fx_s33:	db 'interfacies Gx {', 10
 		db 9, 'functio la(self: Lector) -> u8', 10
-		db 9, 'functio zz(self: Mundus) -> u8', 10
+		db 9, 'functio zz(self: Christus) -> u8', 10
 		db '}', 10
-		db 'publica functio f(l: Lector, m: Mundus) -> u8 poscit sicut l {', 10
+		db 'publica functio f(l: Lector, m: Christus) -> u8 poscit sicut l {', 10
 		db 9, 'firma x = l.la();', 10
 		db 9, 'firma y = m.zz();', 10
 		db 9, 'redde 0;', 10

@@ -21,7 +21,7 @@ firma a: acies<u8, 2> = [10, 20];
 firma b: acies<u8, 2> = [30, 40];
 firma c: u8 = 42;
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     // 1: array literal
     si t[2] ne 3 {
         redde 11;

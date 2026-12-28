@@ -1,5 +1,5 @@
 // examples/metronomus/probatio.exsc -- the driver for metronomus.exsc, and
-// the only file of the unit that names `Mundus` or `Scriptor`. It reads
+// the only file of the unit that names `Christus` or `Scriptor`. It reads
 // nothing; it runs a fixed scenario through every part of the library and
 // writes what the library answered, raw, to standard output.
 //
@@ -465,7 +465,7 @@ functio sectio_aleae(s: Scriptor) -> mensura {
     redde n;
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma s = Scriptor.ad_exitum(m.ambitus());
     firma v = sectio_punctim(s);
     firma a = sectio_arithmetica(s);

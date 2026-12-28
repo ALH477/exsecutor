@@ -19,6 +19,6 @@ functio sine_reactore() -> u8 poscit {} {
     }
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     redde sine_filo() + sine_reactore();
 }

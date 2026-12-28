@@ -2,7 +2,7 @@
 // read from standard input, BOTH frames it carries written to standard output,
 // the melody voice's first and the bass voice's second (34 bytes) -- the order
 // poly_rx prints them and hydra:profile=duet delivers them. The only file of its
-// unit that names `Mundus`, `Lector` and `Scriptor`.
+// unit that names `Christus`, `Lector` and `Scriptor`.
 //
 // Each voice is decoded independently from the same samples (auditus.exsc):
 // the voices share a 25 Hz grid and a symbol grid, so each is invisible to the
@@ -12,7 +12,7 @@
 // indistinguishable from a pair with one voice lost, so this driver writes
 // pairs only.
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma a = m.ambitus();
     sub ambitus = a;
     firma l = Lector.ab_introitu(a);

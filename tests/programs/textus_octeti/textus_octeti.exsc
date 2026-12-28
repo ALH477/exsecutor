@@ -2,7 +2,7 @@
 // Reads every byte of a multi-byte UTF-8 literal ("a" + U+00E9 + U+2603 + U+1F600 = 10 bytes)
 // both through a bound view and chained, printing each byte via scribe_octeto.
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma s = Scriptor.ad_exitum(m.ambitus());
     firma t: textus = "aé☃😀";
     firma v: octeti = t.octeti();

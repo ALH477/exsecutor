@@ -31,7 +31,7 @@
 ; Three differences exist and all three are named here:
 ;
 ;  1. THE PRELUDE DECLARATIONS HAVE NO BODY. `bfa_emit_program.asm`'s
-;     hand-written IR gives `@exsrt_mundus_ambitus`, `@exsrt_scriptor_ad_exitum`
+;     hand-written IR gives `@exsrt_christus_ambitus`, `@exsrt_scriptor_ad_exitum`
 ;     and `@exsrt_scriptor_scribe` invented placeholder bodies (`ret %0`,
 ;     `ret`, `%0 = iconst u64 0`) so that its text can be PARSED -- parse.inc
 ;     requires a body. A lowering must not invent a body for a routine whose
@@ -462,7 +462,7 @@ proc fx_captypes
 	lea	rdi, [fxtree]
 	mov	rsi, AST_TY_CAP
 	mov	edx, [fxv_capb]
-	add	edx, AST_CAP_MUNDUS - 1
+	add	edx, AST_CAP_CHRISTUS - 1
 	xor	rcx, rcx
 	call	ast_type_una
 	mov	[fxv_cm], eax
@@ -1002,7 +1002,7 @@ proc fx_lst5, fxg1, fxg2, fxg3, fxg4, fxg5
 endp
 
 ; ---- examples/initium.exsc --------------------------------------------------
-; publica functio initium(m: Mundus) -> u8 {
+; publica functio initium(m: Christus) -> u8 {
 ;     firma a = m.ambitus();
 ;     sub ambitus = a;
 ;     firma s = Scriptor.ad_exitum(a);
@@ -1040,8 +1040,8 @@ proc fx_initium
 		slot fxcn7, dd
 	endl
 	; ---- the parameter ----
-	lea	rdi, [fxn_mundus]
-	mov	rsi, fxn_mundus.len
+	lea	rdi, [fxn_christus]
+	mov	rsi, fxn_christus.len
 	call	fx_name
 	mov	rdi, rax
 	call	fx_ty
@@ -1381,8 +1381,8 @@ segment readable writeable
   .len = $ - fxn_zero
   fxn_textus	db 'textus'
   .len = $ - fxn_textus
-  fxn_mundus	db 'Mundus'
-  .len = $ - fxn_mundus
+  fxn_christus	db 'Christus'
+  .len = $ - fxn_christus
 
   ; The STRING literal exactly as the lexer interns it: the token's bytes,
   ; quotes included, escapes undecoded (AST 2.3). The 101 bytes between the
@@ -1397,7 +1397,7 @@ segment readable writeable
   ; ---- what `lwr_module` must print ------------------------------------
   fxexp:
   db "data $0 101 1 4176652c206d756e6475732e0a0a45782073696c656e74696f2073757267697420666f726d612e0a4578207369676e6f206e6173636974757220766f782e0a457820636f6469636520666974206c756d656e2e0a0a486f64696520696e636970696d75732e", 10
-  db "functio @exsrt_mundus_ambitus (ptr) -> ptr numeri ad_parem vetita explicita conservata externus sysv_amd64 {", 10
+  db "functio @exsrt_christus_ambitus (ptr) -> ptr numeri ad_parem vetita explicita conservata externus sysv_amd64 {", 10
   db "}", 10
   db "functio @exsrt_scriptor_ad_exitum (ptr ptr) -> void numeri ad_parem vetita explicita conservata externus sysv_amd64 {", 10
   db "}", 10
@@ -1422,7 +1422,7 @@ segment readable writeable
   db "functio @initium (ptr) -> u8 numeri ad_parem vetita explicita conservata {", 10
   db "b0:", 10
   db "%0 = param ptr 0", 10
-  db "%1 = call ptr @exsrt_mundus_ambitus %0", 10
+  db "%1 = call ptr @exsrt_christus_ambitus %0", 10
   db "%2 = slot 16 8", 10
   db "call void @exsrt_scriptor_ad_exitum %2 %1", 10
   db "%3 = slot 16 8", 10

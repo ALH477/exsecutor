@@ -49,7 +49,7 @@ functio opifex_brevis(f: Filum, arg: u64) -> u64 {
     redde arg + 1;
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma f = m.filum();
     firma amb = m.ambitus();
     firma s = Scriptor.ad_exitum(amb);

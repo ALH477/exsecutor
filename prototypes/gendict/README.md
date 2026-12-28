@@ -66,7 +66,7 @@ established by `capcheck/`'s own precedent:** an untyped `self` receiver
 parameter (`bad_dyn_escape.exsc` already does this — `functio scribe(self)
 -> i32`), and nominal types (`Left`, `Right`, `Summable`) referenced without
 a `structura` declaration, exactly as `capcheck/`'s cases reference
-`Scriptor`/`Mundus`/`lector` without declaring them. No `Self` keyword is
+`Scriptor`/`Christus`/`lector` without declaring them. No `Self` keyword is
 used anywhere (the spec never writes one down); every interface member and
 impl method here spells its non-receiver types out explicitly instead.
 

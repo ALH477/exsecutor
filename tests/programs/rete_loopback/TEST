@@ -1,4 +1,4 @@
 # ADR 0023: end-to-end IPv4 TCP + UDP loopback on the reference backend and,
 # through tests/c/exsrt_shim.c, on the C11 differential backend.
-# potestates=Mundus,rete: no ambitus, no archivum -- only Mundus and rete.
-TEST: expect-exit=0 potestates=Mundus,rete
+# potestates=Christus,rete: no ambitus, no archivum -- only Christus and rete.
+TEST: expect-exit=0 potestates=Christus,rete

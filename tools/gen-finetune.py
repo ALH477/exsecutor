@@ -178,7 +178,7 @@ def parse_atom_glosses(spec):
     line = blk.strip().splitlines()[0]
     for m in re.finditer(r"`([A-Za-z]+)`(?: \(([^)]*)\))?", line):
         glosses[m.group(1)] = m.group(2)
-    glosses["Mundus"] = "the root capability, passed to `initium` (§4.7)"
+    glosses["Christus"] = "the root capability, passed to `initium` (§4.7)"
     if glosses.get("alloc") is None:
         glosses["alloc"] = "allocation; arenas (§4.5, §6.3)"
     return glosses
@@ -666,7 +666,7 @@ def lexicon_records(spec, kw_ed, qa, v):
         recs.append(rec("lex.atom.%s" % a, "lexicon", "What is the capability `%s`?" % a,
                         "`%s` is a capability atom (§4.6, §8.4 tier 3)%s. Capability atoms are identifiers in the "
                         "capability namespace, not reserved words. Capability types are unforgeable: no literal, no "
-                        "cast, no default. The only root is the `Mundus` passed to `initium`; every other capability "
+                        "cast, no default. The only root is the `Christus` passed to `initium`; every other capability "
                         "is to be derived from it explicitly (§4.1). `[OPEN]`: only `m.ambitus()` and "
                         "`m.archivum()` are derivable today; the other atoms are declared and not yet "
                         "derivable (§4.7)." % (a, " — " + g if g else ""),

@@ -1509,7 +1509,7 @@ segment readable executable
 ; ---------------------------------------------------------------------------
 ; A callee whose `d` is PRELUDE-TAGGED, which is what `m.ambitus()` carries
 ; once `checker/types/` stops keeping `Member.d` at 0 (prim.inc's note: the
-; tag is `CHK_TY_PRELUDE or CHK_TY_PRE_*`, and `0x80000004` is `Mundus.ambitus`).
+; tag is `CHK_TY_PRELUDE or CHK_TY_PRE_*`, and `0x80000004` is `Christus.ambitus`).
 ; It names a row of `prelude/interface.inc`, never an `AstDecl`, so pass 3 must
 ; not hand it to `ast_decl_at`.
 ;

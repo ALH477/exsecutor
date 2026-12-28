@@ -1,6 +1,6 @@
 // Negative test (ADR 0023): no ambient CSPRNG; calling alea_u64 on ambitus
-// without deriving fortuna from Mundus must fail with EXS-E0305.
-publica functio initium(m: Mundus) -> u8 {
+// without deriving fortuna from Christus must fail with EXS-E0305.
+publica functio initium(m: Christus) -> u8 {
     firma a: ambitus = m.ambitus();
     firma x: u64 = a.alea_u64();
     redde (x sicut u8);

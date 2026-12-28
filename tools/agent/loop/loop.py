@@ -133,10 +133,10 @@ PITFALLS = [
      "publica functio f(n: u64) -> u64 {\n    mutabilis i: u64 = 0;\n    dum i lt n terminus 1000 {\n        i = i + 1;\n    }\n    redde i;\n}\n"),
     ("Strings have no escapes: `\\n` is a backslash and an n. For a newline, break the line inside the quotes.",
      None, None, None),
-    ("A program's entry point is `publica functio initium(m: Mundus) -> u8`; its result is the exit status.",
+    ("A program's entry point is `publica functio initium(m: Christus) -> u8`; its result is the exit status.",
      "EXS-E0424",
      "publica functio initium() -> u8 {\n    redde 0;\n}\n",
-     "publica functio initium(m: Mundus) -> u8 {\n    redde 0;\n}\n"),
+     "publica functio initium(m: Christus) -> u8 {\n    redde 0;\n}\n"),
 ]
 
 # (program, exit status, stdout). The first is datasets/finetune/src/cases/
@@ -159,11 +159,11 @@ EXAMPLES = [
     redde k;
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     redde gradus(27) sicut u8;
 }
 """, 111, ""),
-    ("""publica functio initium(m: Mundus) -> u8 {
+    ("""publica functio initium(m: Christus) -> u8 {
     firma a = m.ambitus();
     sub ambitus = a;
     firma s = Scriptor.ad_exitum(a);

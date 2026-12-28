@@ -25,7 +25,7 @@
 ;
 ; WHY A TABLE AND NOT SOURCE. There is no source form for it. Spec 8.6 has no
 ; receiver syntax, no `Self`, no member declaration, and no way to declare
-; `Mundus` (runtime.md finding 1, CHK finding 6), and spec 12 as amended says
+; `Christus` (runtime.md finding 1, CHK finding 6), and spec 12 as amended says
 ; the prelude's names are "pre-seeded declarations in a scope OUTSIDE the
 ; module's", which a module's own declaration shadows rather than colliding
 ; with. This file is that seed. It is included by `checker/resolve/`, which
@@ -72,7 +72,7 @@ EXS_IFACE_K_FIELD	= 5		; AST_D_FIELD
 
 ; ---- capability atoms -------------------------------------------------------
 ; Spec 4.6 order; mirrors ast/kinds.inc's AST_CAP_*, 1-based.
-EXS_IFACE_CAP_MUNDUS	= 1
+EXS_IFACE_CAP_CHRISTUS	= 1
 EXS_IFACE_CAP_ALLOC	= 2
 EXS_IFACE_CAP_HOROLOGIUM = 4
 EXS_IFACE_CAP_ARCHIVUM	= 5
@@ -344,7 +344,7 @@ if defined AST_D_FN
 	assert EXS_IFACE_K_PARAM = AST_D_PARAM
 	assert EXS_IFACE_K_STRUCT = AST_D_STRUCT
 	assert EXS_IFACE_K_FIELD = AST_D_FIELD
-	assert EXS_IFACE_CAP_MUNDUS = AST_CAP_MUNDUS
+	assert EXS_IFACE_CAP_CHRISTUS = AST_CAP_CHRISTUS
 	assert EXS_IFACE_CAP_ALLOC = AST_CAP_ALLOC
 	assert EXS_IFACE_CAP_AMBITUS = AST_CAP_AMBITUS
 	assert EXS_IFACE_CAP_HOROLOGIUM = AST_CAP_HOROLOGIUM
@@ -391,7 +391,7 @@ EXS_IFACE_DECL_SIZE	= 36
 EXS_IFACE_D_SCRIPTOR		= 0
 EXS_IFACE_D_SCRIPTOR_A		= 1
 EXS_IFACE_D_SCRIPTOR_DESCRIPTOR	= 2
-EXS_IFACE_D_MUNDUS_AMBITUS	= 3
+EXS_IFACE_D_CHRISTUS_AMBITUS	= 3
 EXS_IFACE_D_AD_EXITUM		= 4
 EXS_IFACE_D_SCRIBE		= 5
 EXS_IFACE_D_ALLOC_NOVUM		= 6
@@ -403,7 +403,7 @@ EXS_IFACE_D_LEGE_OCTETO		= 10	; row next to `Scriptor`'s would renumber
 					; every reference to rows 1-7
 ; ADR 0017 stage 2, APPENDED in one block for the same reason.
 EXS_IFACE_D_DIRECTORIUM		= 11
-EXS_IFACE_D_MUNDUS_ARCHIVUM	= 12
+EXS_IFACE_D_CHRISTUS_ARCHIVUM	= 12
 EXS_IFACE_D_AD_RADICEM		= 13
 EXS_IFACE_D_INFRA		= 14
 EXS_IFACE_D_LEGE_EX		= 15
@@ -422,7 +422,7 @@ EXS_IFACE_D_INSCRIBE_OCTETO	= 21
 EXS_IFACE_D_SCRIBE_OCTETOS	= 22
 EXS_IFACE_D_LEGE_OCTETOS	= 23
 ; ADR 0023: explicit clocks (horologium), APPENDED in one block.
-EXS_IFACE_D_MUNDUS_HOROLOGIUM	= 24
+EXS_IFACE_D_CHRISTUS_HOROLOGIUM	= 24
 EXS_IFACE_D_HOROLOGIUM		= 25
 EXS_IFACE_D_MONOTONICUM		= 26
 EXS_IFACE_D_NUNC_NS		= 27
@@ -432,12 +432,12 @@ EXS_IFACE_D_MURALE		= 30
 EXS_IFACE_D_EPOCHA_NS		= 31
 ; ADR 0024: explicit CSPRNG capability (`fortuna`, spec §4.6). APPENDED for
 ; insertion-order stability.
-EXS_IFACE_D_MUNDUS_FORTUNA	= 32
+EXS_IFACE_D_CHRISTUS_FORTUNA	= 32
 EXS_IFACE_D_IMPLE_OCTETOS	= 33
 EXS_IFACE_D_ALEA_U64		= 34
 EXS_IFACE_D_ALEA_U32		= 35
 ; ADR 0025: native IPv4 networking capability (`rete`), APPENDED in one block.
-EXS_IFACE_D_MUNDUS_RETE		= 36
+EXS_IFACE_D_CHRISTUS_RETE		= 36
 EXS_IFACE_D_AUSCULTATOR		= 37
 EXS_IFACE_D_AUSCULTA		= 38
 EXS_IFACE_D_AUSC_PORTUS		= 39
@@ -459,7 +459,7 @@ EXS_IFACE_D_DATA_PARATUS	= 54
 EXS_IFACE_D_DATA_CLAUDE		= 55
 
 ; ADR 0027 -- `Filum` threading, atomics, futex mutex, and epoll/eventfd2 reactor
-EXS_IFACE_D_MUNDUS_FILUM	= 56
+EXS_IFACE_D_CHRISTUS_FILUM	= 56
 EXS_IFACE_D_OPERARIUS		= 57
 EXS_IFACE_D_OPERARIUS_PARERE	= 58
 EXS_IFACE_D_OPERARIUS_IUNGE	= 59
@@ -601,9 +601,9 @@ exsrt_iface_nomina:
   ; ---- prelude symbols. The label in the blob carries emit.inc's `bfausr_`
   ; prefix (runtime.md 2.2); the IR names the short form, and the emitter
   ; prints the prefix. These are the SHORT forms.
-  .sym_mundus_ambitus	= $ - exsrt_iface_nomina
-	db 'exsrt_mundus_ambitus'
-  .sym_mundus_ambitus_len = $ - exsrt_iface_nomina - .sym_mundus_ambitus
+  .sym_christus_ambitus	= $ - exsrt_iface_nomina
+	db 'exsrt_christus_ambitus'
+  .sym_christus_ambitus_len = $ - exsrt_iface_nomina - .sym_christus_ambitus
   .sym_ad_exitum	= $ - exsrt_iface_nomina
 	db 'exsrt_scriptor_ad_exitum'
   .sym_ad_exitum_len	= $ - exsrt_iface_nomina - .sym_ad_exitum
@@ -622,9 +622,9 @@ exsrt_iface_nomina:
   .sym_lege_octeto	= $ - exsrt_iface_nomina
 	db 'exsrt_lector_lege_octeto'
   .sym_lege_octeto_len	= $ - exsrt_iface_nomina - .sym_lege_octeto
-  .sym_mundus_archivum	= $ - exsrt_iface_nomina
-	db 'exsrt_mundus_archivum'
-  .sym_mundus_archivum_len = $ - exsrt_iface_nomina - .sym_mundus_archivum
+  .sym_christus_archivum	= $ - exsrt_iface_nomina
+	db 'exsrt_christus_archivum'
+  .sym_christus_archivum_len = $ - exsrt_iface_nomina - .sym_christus_archivum
   .sym_ad_radicem	= $ - exsrt_iface_nomina
 	db 'exsrt_directorium_ad_radicem'
   .sym_ad_radicem_len	= $ - exsrt_iface_nomina - .sym_ad_radicem
@@ -652,9 +652,9 @@ exsrt_iface_nomina:
   .sym_lege_octetos	= $ - exsrt_iface_nomina
 	db 'exsrt_lector_lege_octetos'
   .sym_lege_octetos_len	= $ - exsrt_iface_nomina - .sym_lege_octetos
-  .sym_mundus_horologium	= $ - exsrt_iface_nomina
-	db 'exsrt_mundus_horologium'
-  .sym_mundus_horologium_len	= $ - exsrt_iface_nomina - .sym_mundus_horologium
+  .sym_christus_horologium	= $ - exsrt_iface_nomina
+	db 'exsrt_christus_horologium'
+  .sym_christus_horologium_len	= $ - exsrt_iface_nomina - .sym_christus_horologium
   .sym_monotonicum		= $ - exsrt_iface_nomina
 	db 'exsrt_horologium_monotonicum'
   .sym_monotonicum_len		= $ - exsrt_iface_nomina - .sym_monotonicum
@@ -683,9 +683,9 @@ exsrt_iface_nomina:
   .alea_u32		= $ - exsrt_iface_nomina
 	db 'alea_u32'
   .alea_u32_len		= $ - exsrt_iface_nomina - .alea_u32
-  .sym_mundus_fortuna	= $ - exsrt_iface_nomina
-	db 'exsrt_mundus_fortuna'
-  .sym_mundus_fortuna_len = $ - exsrt_iface_nomina - .sym_mundus_fortuna
+  .sym_christus_fortuna	= $ - exsrt_iface_nomina
+	db 'exsrt_christus_fortuna'
+  .sym_christus_fortuna_len = $ - exsrt_iface_nomina - .sym_christus_fortuna
   .sym_imple_octetos	= $ - exsrt_iface_nomina
 	db 'exsrt_fortuna_imple_octetos'
   .sym_imple_octetos_len = $ - exsrt_iface_nomina - .sym_imple_octetos
@@ -742,9 +742,9 @@ exsrt_iface_nomina:
 	db 'recipe_ex'
   .recipe_ex_len	= $ - exsrt_iface_nomina - .recipe_ex
   ; ADR 0023: `rete` prelude symbols.
-  .sym_mundus_rete	= $ - exsrt_iface_nomina
-	db 'exsrt_mundus_rete'
-  .sym_mundus_rete_len	= $ - exsrt_iface_nomina - .sym_mundus_rete
+  .sym_christus_rete	= $ - exsrt_iface_nomina
+	db 'exsrt_christus_rete'
+  .sym_christus_rete_len	= $ - exsrt_iface_nomina - .sym_christus_rete
   .sym_ausculta		= $ - exsrt_iface_nomina
 	db 'exsrt_auscultator_ausculta'
   .sym_ausculta_len	= $ - exsrt_iface_nomina - .sym_ausculta
@@ -880,9 +880,9 @@ exsrt_iface_nomina:
 	db 'claude_reactorem'
   .claude_reactorem_len	= $ - exsrt_iface_nomina - .claude_reactorem
 
-  .sym_mundus_filum	= $ - exsrt_iface_nomina
-	db 'exsrt_mundus_filum'
-  .sym_mundus_filum_len	= $ - exsrt_iface_nomina - .sym_mundus_filum
+  .sym_christus_filum	= $ - exsrt_iface_nomina
+	db 'exsrt_christus_filum'
+  .sym_christus_filum_len	= $ - exsrt_iface_nomina - .sym_christus_filum
   .sym_operarius_parere	= $ - exsrt_iface_nomina
 	db 'exsrt_operarius_parere'
   .sym_operarius_parere_len = $ - exsrt_iface_nomina - .sym_operarius_parere
@@ -971,7 +971,7 @@ EXS_IFACE_NOMINA_LEN = $ - exsrt_iface_nomina
 ; aggregate return is already spelled as the hidden leading `ptr` IR 2.9
 ; passes and a `-> void`.
 exsrt_iface_signa:
-  .mundus_ambitus	= $ - exsrt_iface_signa
+  .christus_ambitus	= $ - exsrt_iface_signa
 	db 1, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR			; (ptr) -> ptr
   .ad_exitum		= $ - exsrt_iface_signa
 	db 2, EXS_IFACE_T_VOID, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR
@@ -1002,7 +1002,7 @@ exsrt_iface_signa:
   ; an aggregate, so each is spelled with the hidden return `ptr` FIRST, then
   ; the receiver (or, for the associated `ad_radicem`, the atom), then the
   ; declared arguments -- `__lwr_call_member`'s staging order.
-  .mundus_archivum	= $ - exsrt_iface_signa
+  .christus_archivum	= $ - exsrt_iface_signa
 	db 1, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR			; (ptr) -> ptr
   .ad_radicem		= $ - exsrt_iface_signa
 	db 3, EXS_IFACE_T_VOID, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR
@@ -1027,7 +1027,7 @@ exsrt_iface_signa:
 	db 3, EXS_IFACE_T_U64, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR, EXS_IFACE_T_U64
 						; (ptr ptr u64) -> u64
   ; ADR 0023: explicit clocks signatures.
-  .mundus_horologium	= $ - exsrt_iface_signa
+  .christus_horologium	= $ - exsrt_iface_signa
 	db 1, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR			; (ptr) -> ptr
   .horologium_ctor	= $ - exsrt_iface_signa			; monotonicum, murale
 	db 2, EXS_IFACE_T_VOID, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR ; (ret h) -> void
@@ -1036,7 +1036,7 @@ exsrt_iface_signa:
   .dormi_ns		= $ - exsrt_iface_signa
 	db 2, EXS_IFACE_T_U64, EXS_IFACE_T_PTR, EXS_IFACE_T_U64	; (ptr u64) -> u64
   ; ADR 0023: fortuna CSPRNG
-  .mundus_fortuna	= $ - exsrt_iface_signa
+  .christus_fortuna	= $ - exsrt_iface_signa
 	db 1, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR			; (ptr) -> ptr
   .imple_octetos	= $ - exsrt_iface_signa
 	db 4, EXS_IFACE_T_VOID, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR, EXS_IFACE_T_U64
@@ -1046,7 +1046,7 @@ exsrt_iface_signa:
   .alea_u32		= $ - exsrt_iface_signa
 	db 1, EXS_IFACE_T_U32, EXS_IFACE_T_PTR			; (ptr) -> u32
   ; ADR 0023: `rete` signatures.
-  .mundus_rete		= $ - exsrt_iface_signa
+  .christus_rete		= $ - exsrt_iface_signa
 	db 1, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR			; (ptr) -> ptr
   .rete_addr		= $ - exsrt_iface_signa			; ausculta, connecte, liga
 	db 4, EXS_IFACE_T_VOID, EXS_IFACE_T_PTR, EXS_IFACE_T_PTR, EXS_IFACE_T_U32, EXS_IFACE_T_U16
@@ -1127,7 +1127,7 @@ exsrt_iface_decls:
 	dd EXS_IFACE_NULLUS
 	dd EXS_IFACE_SCRIPTOR_DESCRIPTOR, 4
 
-; 3: functio ambitus(m: Mundus) -> ambitus
+; 3: functio ambitus(m: Christus) -> ambitus
 ;    The receiver is the first parameter (spec 8.6 decision 8), so
 ;    `m.ambitus()` is `ambitus(m)`. A CALL, not an intrinsic, under
 ;    runtime.md 2.2's rule: a name is an intrinsic iff its lowering has no
@@ -1135,9 +1135,9 @@ exsrt_iface_decls:
 	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
 	db EXS_IFACE_CAP_AMBITUS, 0
 	dd exsrt_iface_nomina.ambitus, exsrt_iface_nomina.ambitus_len
-	dd exsrt_iface_nomina.sym_mundus_ambitus, exsrt_iface_nomina.sym_mundus_ambitus_len
+	dd exsrt_iface_nomina.sym_christus_ambitus, exsrt_iface_nomina.sym_christus_ambitus_len
 	dd EXS_IFACE_NULLUS
-	dd exsrt_iface_signa.mundus_ambitus
+	dd exsrt_iface_signa.christus_ambitus
 	dd 0, 0
 
 ; 4: functio ad_exitum(a: ambitus) -> Scriptor, on Scriptor
@@ -1167,7 +1167,7 @@ exsrt_iface_decls:
 	dd exsrt_iface_signa.scribe
 	dd 0, 0
 
-; 6: functio alloc(m: Mundus, n: mensura) -> alloc
+; 6: functio alloc(m: Christus, n: mensura) -> alloc
 ;    [OPEN] the surface spelling and the unit of `n` (runtime.md 8); spec 4.5
 ;    says only that `sub alloc = a` binds an arena.
 	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA or EXS_IFACE_F_APERTUM
@@ -1257,16 +1257,16 @@ exsrt_iface_decls:
 	dd EXS_IFACE_NULLUS
 	dd EXS_IFACE_DIRECTORIUM_SIZE, EXS_IFACE_DIRECTORIUM_ALIGN
 
-; 12: functio archivum(m: Mundus) -> archivum
+; 12: functio archivum(m: Christus) -> archivum
 ;    `m.archivum()`, row 3's shape. TOTAL (spec 4.7): whether a filesystem
 ;    exists is decided by `--hospes`; NAMING a root is the separate,
 ;    run-time-fallible `ad_radicem` (ADR 0017 decision 2).
 	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
 	db EXS_IFACE_CAP_ARCHIVUM, 0
 	dd exsrt_iface_nomina.archivum, exsrt_iface_nomina.archivum_len
-	dd exsrt_iface_nomina.sym_mundus_archivum, exsrt_iface_nomina.sym_mundus_archivum_len
+	dd exsrt_iface_nomina.sym_christus_archivum, exsrt_iface_nomina.sym_christus_archivum_len
 	dd EXS_IFACE_NULLUS
-	dd exsrt_iface_signa.mundus_archivum
+	dd exsrt_iface_signa.christus_archivum
 	dd 0, 0
 
 ; 13: functio ad_radicem(a: archivum, via: textus) -> eventus<Directorium, erratum>
@@ -1399,14 +1399,14 @@ exsrt_iface_decls:
 	dd exsrt_iface_signa.lege_octetos
 	dd 0, 0
 
-; 24: functio horologium(m: Mundus) -> horologium
+; 24: functio horologium(m: Christus) -> horologium
 ;     ADR 0023: total (spec 4.7), `m.horologium()` derives the clock atom.
 	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
 	db EXS_IFACE_CAP_HOROLOGIUM, 0
 	dd exsrt_iface_nomina.horologium, exsrt_iface_nomina.horologium_len
-	dd exsrt_iface_nomina.sym_mundus_horologium, exsrt_iface_nomina.sym_mundus_horologium_len
+	dd exsrt_iface_nomina.sym_christus_horologium, exsrt_iface_nomina.sym_christus_horologium_len
 	dd EXS_IFACE_NULLUS
-	dd exsrt_iface_signa.mundus_horologium
+	dd exsrt_iface_signa.christus_horologium
 	dd 0, 0
 
 ; 25: structura Horologium { h: horologium, id: i32 } -- no field rows.
@@ -1472,13 +1472,13 @@ exsrt_iface_decls:
 	dd exsrt_iface_signa.horologium_ns
 	dd 0, 0
 
-; 32: functio fortuna(m: Mundus) -> fortuna (ADR 0024)
+; 32: functio fortuna(m: Christus) -> fortuna (ADR 0024)
 	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
 	db EXS_IFACE_CAP_FORTUNA, 0
 	dd exsrt_iface_nomina.fortuna, exsrt_iface_nomina.fortuna_len
-	dd exsrt_iface_nomina.sym_mundus_fortuna, exsrt_iface_nomina.sym_mundus_fortuna_len
+	dd exsrt_iface_nomina.sym_christus_fortuna, exsrt_iface_nomina.sym_christus_fortuna_len
 	dd EXS_IFACE_NULLUS
-	dd exsrt_iface_signa.mundus_fortuna
+	dd exsrt_iface_signa.christus_fortuna
 	dd 0, 0
 
 ; 33: functio imple_octetos(f: fortuna, b: &mutabilis acies<u8, 0>, n: mensura)
@@ -1510,13 +1510,13 @@ exsrt_iface_decls:
 	dd 0, 0
 
 ; ---- ADR 0023: native IPv4 networking capability (`rete`) -------------------
-; 36: functio rete(m: Mundus) -> rete
+; 36: functio rete(m: Christus) -> rete
 	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
 	db EXS_IFACE_CAP_RETE, 0
 	dd exsrt_iface_nomina.rete, exsrt_iface_nomina.rete_len
-	dd exsrt_iface_nomina.sym_mundus_rete, exsrt_iface_nomina.sym_mundus_rete_len
+	dd exsrt_iface_nomina.sym_christus_rete, exsrt_iface_nomina.sym_christus_rete_len
 	dd EXS_IFACE_NULLUS
-	dd exsrt_iface_signa.mundus_rete
+	dd exsrt_iface_signa.christus_rete
 	dd 0, 0
 
 ; 37: structura Auscultator
@@ -1693,11 +1693,11 @@ exsrt_iface_decls:
 
 
 ; ---- ADR 0027: Filum (rows 56..88) ----------------------------------------
-; 56: functio filum(m: Mundus) -> Filum
+; 56: functio filum(m: Christus) -> Filum
 	db EXS_IFACE_K_FN, EXS_IFACE_F_PUBLICA
 	db EXS_IFACE_CAP_FILUM, 0
 	dd exsrt_iface_nomina.filum, exsrt_iface_nomina.filum_len
-	dd exsrt_iface_nomina.sym_mundus_filum, exsrt_iface_nomina.sym_mundus_filum_len
+	dd exsrt_iface_nomina.sym_christus_filum, exsrt_iface_nomina.sym_christus_filum_len
 	dd EXS_IFACE_NULLUS
 	dd exsrt_iface_signa.filum_ptr_ptr
 	dd 0, 0

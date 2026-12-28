@@ -43,7 +43,7 @@ include 'format/format.inc'
 format ELF64 executable 3
 entry exsrt_start
 
-EXS_POTESTAS_MUNDUS	= 1
+EXS_POTESTAS_CHRISTUS	= 1
 EXS_POTESTAS_ALLOC	= 1
 EXS_POTESTAS_SERMO	= 0
 EXS_POTESTAS_HOROLOGIUM	= 0

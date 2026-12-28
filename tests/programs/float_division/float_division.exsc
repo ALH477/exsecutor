@@ -87,7 +87,7 @@ functio nanum() -> u1 {
     redde 1;
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     si tripla() ne 3 {
         redde 1;
     }

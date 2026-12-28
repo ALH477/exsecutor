@@ -483,10 +483,10 @@ gives an instrument, declared `structura`. `dirig-` is not in §3.3's
 illustrative table and `lexicon.norma` does not exist, so under §3.9 the
 spelling is provisional. The method names below are provisional too.
 
-### D2. Obtaining one: from `Mundus`, at run time, fallibly
+### D2. Obtaining one: from `Christus`, at run time, fallibly
 
 ```exsecutor truth:ignore
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma a = m.archivum();                                  // total: a host property (§4.7)
     firma radix = Directorium.ad_radicem(a, "/var/lib/x");   // eventus<Directorium, erratum>
     …
@@ -566,7 +566,7 @@ Every beneath site uses `0x0b`.
 - **M** pins it to a flag rather than to 6.18's behaviour (F2).
 - **X** refuses mount crossings (F3), and it is the one with a cost: a
   program whose tree has a mount inside it must derive a second
-  `Directorium` for that mount from `Mundus`. Its authority grows, but
+  `Directorium` for that mount from `Christus`. Its authority grows, but
   visibly. What X buys: "beneath" means one filesystem, a hard link can
   reach only that filesystem (F4), and a bind mount beneath the root cannot
   make it contain `/etc`.
@@ -894,7 +894,7 @@ scoped constants' resolve to 0x00, 0x03 (B dropped), 0x0a (X dropped),
 check 19. The EAGAIN retry, ENOSYS/EPERM and EINTR remain `[UNTESTED]`
 (no racer, no seccomp); that there is no fallback is proven statically
 instead — the binary has no `openat(257)` and passes `--potestates
-Mundus,archivum`.
+Christus,archivum`.
 
 **The audit.** Rules W and A1–A6 are as section 3 states; W (the four
 instructions contiguous, in order) is checked as its own rule. A1 computes
@@ -945,7 +945,7 @@ EMPTY row):
 
 | call | result | entry point |
 |---|---|---|
-| `m.archivum()` | `archivum` (total) | `bfausr_exsrt_mundus_archivum` |
+| `m.archivum()` | `archivum` (total) | `bfausr_exsrt_christus_archivum` |
 | `Directorium.ad_radicem(a: archivum, via: textus)` | `eventus<Directorium, erratum>` | `..._directorium_ad_radicem` |
 | `d.infra(via)` | `eventus<Directorium, erratum>` | `..._directorium_infra` |
 | `d.lege_ex(via)` | `eventus<Lectorium, erratum>` | `..._directorium_lege_ex` |
@@ -1081,7 +1081,7 @@ fell to `__lwr_module_const` and trapped -- for `ambitus` as much as for
 `archivum` -- and now reads the provider's carrier as a call does
 (`lower/expr.inc`, `__lwr_path`).
 
-**The carrier.** `m.archivum()` returns the Mundus record's own address:
+**The carrier.** `m.archivum()` returns the Christus record's own address:
 an opaque, non-null token no routine reads. The atom's authority is to
 derive a root and nothing else, and a root is the descriptor in the
 `Directorium`; a token needs no storage, so `prelude_data.asm`, which every
@@ -1104,9 +1104,9 @@ the same `open_how` values (from `<fcntl.h>`), the same refusals and the
 same `eventus` bytes, so the differential phase holds the C build to the
 reference on them.
 
-**End to end** (`tests/programs/`, each `potestates=Mundus,archivum
+**End to end** (`tests/programs/`, each `potestates=Christus,archivum
 radix=yes`, each passing on the reference backend and on gcc and clang at
--O0 and -O2, each audited under exactly `{Mundus, archivum}`):
+-O0 and -O2, each audited under exactly `{Christus, archivum}`):
 `archivum_radix/` derives a root, attenuates it, creates, writes and reads
 back a file, and is refused EEXIST by a second `crea`; `archivum_refusa/`
 is refused EINVAL for a relative root, ENOENT for a missing one, EXDEV for

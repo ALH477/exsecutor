@@ -48,11 +48,11 @@ narrower, and it is three things, not one.
 
 ### The three missing links
 
-A program cannot reach the heap because the chain from `Mundus` to a usable
+A program cannot reach the heap because the chain from `Christus` to a usable
 payload is broken in three places, only one of which the spec records:
 
-**Link 1 — `Mundus` to an arena.** `interface.inc` row 6 already declares
-`functio alloc(m: Mundus, n: mensura) -> alloc`, flagged
+**Link 1 — `Christus` to an arena.** `interface.inc` row 6 already declares
+`functio alloc(m: Christus, n: mensura) -> alloc`, flagged
 `EXS_IFACE_F_APERTUM`, carrying `EXS_IFACE_CAP_ALLOC`, bound to the symbol
 `exsrt_alloc_novum`. The row's own comment says why it is APERTUM: "`[OPEN]`
 the surface spelling and the unit of `n` (runtime.md 8); spec 4.5 says only
@@ -60,7 +60,7 @@ that `sub alloc = a` binds an arena." Measured on `956cec5`: every spelling of
 the call is refused. In an `initium` that declares the capability —
 
 ```
-publica functio initium(m: Mundus) -> u8 poscit alloc {
+publica functio initium(m: Christus) -> u8 poscit alloc {
     firma n: mensura = 4096;
     firma a = alloc(m, n);   // error[EXS-E0305]: operation not defined on the type
     redde 0;

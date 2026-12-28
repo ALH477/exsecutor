@@ -31,7 +31,7 @@
 ;	sub ambitus = a;  sub ambitus = a;    rejected, exactly E0422
 ;	sub ambitus = a;                      accepted, no diagnostic
 ;
-; (`a` is `m.ambitus()`'s result, `m: Mundus`.) Both are SOURCE, run through
+; (`a` is `m.ambitus()`'s result, `m: Christus`.) Both are SOURCE, run through
 ; the real lexer, parser and checker in-process, like tests/unit/
 ; chk_directorium.asm. This fixture used to load two hand-kept AST dumps; a
 ; provider that is a real call needs the interner to hold the method's name,
@@ -88,7 +88,7 @@ segment readable executable
 	mov	r12, rax
 	cmp	dword [r12 + Diag.code_num], 422
 	jne	.fail2
-	cmp	dword [r12 + Diag.span.start], 89
+	cmp	dword [r12 + Diag.span.start], 91
 	jne	.fail2
 	cmp	dword [r12 + Diag.span.len], 16
 	jne	.fail2
@@ -100,7 +100,7 @@ segment readable executable
 	jne	.fail3
 	cmp	dword [r12 + Diag.fix.kind], DIAG_FIX_DELETE
 	jne	.fail3
-	cmp	dword [r12 + Diag.fix.edit.start], 89
+	cmp	dword [r12 + Diag.fix.edit.start], 91
 	jne	.fail3
 	cmp	dword [r12 + Diag.fix.edit.len], 16
 	jne	.fail3
@@ -354,14 +354,14 @@ segment readable
   fx_path	db 'chk_e0422.exsc'
   FX_PATH_LEN = $ - fx_path
 
-  fx_rsrc	db 'publica functio f(m: Mundus) -> u8 {', 10
+  fx_rsrc	db 'publica functio f(m: Christus) -> u8 {', 10
 		db '    firma a = m.ambitus();', 10
 		db '    sub ambitus = a;', 10
 		db '    sub ambitus = a;', 10
 		db '    redde 0;', 10
 		db '}', 10
   FX_RSRC_LEN = $ - fx_rsrc
-  fx_asrc	db 'publica functio f(m: Mundus) -> u8 {', 10
+  fx_asrc	db 'publica functio f(m: Christus) -> u8 {', 10
 		db '    firma a = m.ambitus();', 10
 		db '    sub ambitus = a;', 10
 		db '    redde 0;', 10

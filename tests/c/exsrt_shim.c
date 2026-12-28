@@ -21,9 +21,9 @@
  *                         (`signal 4` plus that line), so the same key
  *                         reads both backends.
  *
- *   six of the ten prelude routines -- the {Mundus, ambitus} closure that
+ *   six of the ten prelude routines -- the {Christus, ambitus} closure that
  *   tests/ir/emit_ir.asm fixes, over the records interface.inc lays out --
- *   and the eight of ADR 0017's `archivum` surface (`exsrt_mundus_archivum`,
+ *   and the eight of ADR 0017's `archivum` surface (`exsrt_christus_archivum`,
  *   `exsrt_directorium_*`, `exsrt_lectorium_exlege_octeto`,
  *   `exsrt_scriptorium_inscribe*`), which make the same openat2 calls with
  *   the same four `open_how` values as compiler/x86_64/prelude/archivum.asm
@@ -34,7 +34,7 @@
  *
  * WHAT IT DELIBERATELY DOES NOT DEFINE: the four `exsrt_alloc_*` routines.
  * A fixture that reaches one fails to LINK, which is the same statement
- * emit_ir.asm makes by fixing the closure at {Mundus, ambitus} -- a missing
+ * emit_ir.asm makes by fixing the closure at {Christus, ambitus} -- a missing
  * routine must be a loud failure, not a silently different program.
  *
  * THE LAYOUT FACTS BELOW ARE A SECOND COPY of compiler/x86_64/prelude/
@@ -122,7 +122,7 @@ int exsrt_abortus(unsigned kind)
     return 0;             /* unreachable; satisfies the returning ABI */
 }
 
-/* ---- the {Mundus, ambitus} closure ------------------------------------- */
+/* ---- the {Christus, ambitus} closure ------------------------------------- */
 /* The emitted unit reaches these by their bare names: a BODILESS IR
  * declaration keeps its symbol verbatim, with no `exs_` prefix, because it
  * names something the LINKER must find (D5). */
@@ -131,12 +131,12 @@ static ExsAmbitus g_ambitus;
 static char *g_argv[1] = { NULL };
 static char *g_envp[1] = { NULL };
 
-/* exsrt_mundus_ambitus(m: ptr) -> ptr.
+/* exsrt_christus_ambitus(m: ptr) -> ptr.
  * The reference derives argc/argv/envp from the initial rsp it stashed in
- * Mundus. There is no such thing here and nothing in tests/ir/ reads them,
+ * Christus. There is no such thing here and nothing in tests/ir/ reads them,
  * so they are a pinned empty vector: deterministic, and a fixture that
  * starts reading argv will see it and can then be given a real one. */
-unsigned char *exsrt_mundus_ambitus(unsigned char *m)
+unsigned char *exsrt_christus_ambitus(unsigned char *m)
 {
     (void)m;
     g_ambitus.in = 0;
@@ -346,9 +346,9 @@ static long exs_openat2(int dirfd, const char *p, uint64_t flags, uint64_t mode,
     return -EAGAIN;
 }
 
-/* exsrt_mundus_archivum(m: ptr) -> ptr -- an opaque token, the reference's
- * choice: the Mundus record's own address. Nothing dereferences it. */
-unsigned char *exsrt_mundus_archivum(unsigned char *m)
+/* exsrt_christus_archivum(m: ptr) -> ptr -- an opaque token, the reference's
+ * choice: the Christus record's own address. Nothing dereferences it. */
+unsigned char *exsrt_christus_archivum(unsigned char *m)
 {
     return m;
 }
@@ -480,7 +480,7 @@ typedef struct { void *h; int32_t id; int32_t pad; } ExsHorologium;
 _Static_assert(sizeof(ExsHorologium) == 16, "shim: Horologium is 16 bytes");
 _Static_assert(offsetof(ExsHorologium, id) == 8, "shim: Horologium.id at 8");
 
-unsigned char *exsrt_mundus_horologium(unsigned char *m)
+unsigned char *exsrt_christus_horologium(unsigned char *m)
 {
     return m;
 }
@@ -535,7 +535,7 @@ uint64_t exsrt_horologium_dormi_ns(unsigned char *cp, uint64_t ns)
 
 /* ---- fortuna (ADR 0024: explicit CSPRNG capability) -------------------- */
 
-unsigned char *exsrt_mundus_fortuna(unsigned char *m)
+unsigned char *exsrt_christus_fortuna(unsigned char *m)
 {
     return m;
 }
@@ -600,7 +600,7 @@ uint64_t exsrt_fortuna_alea_u32(unsigned char *f)
  * MSG_NOSIGNAL on Connexio.mitte, EINTR retries, ms clamped to 0x7FFFFFFF on
  * poll, POLLNVAL -> EBADF, and the same `eventus` bytes. */
 
-unsigned char *exsrt_mundus_rete(unsigned char *m)
+unsigned char *exsrt_christus_rete(unsigned char *m)
 {
     return m;
 }
@@ -798,12 +798,12 @@ void exsrt_rete_claude(unsigned char *ret, unsigned char *hp)
 /* ---- the entry point --------------------------------------------------- */
 /* Every tests/ir/ fixture declares `functio @initium (ptr) -> u8`, so the
  * emitted definition is `uint64_t exs_initium(unsigned char *p0)` and its
- * argument is the Mundus token. The reference's Mundus carries the initial
+ * argument is the Christus token. The reference's Christus carries the initial
  * rsp; nothing in library mode can, and nothing in the corpus reads it
- * except through exsrt_mundus_ambitus above, which ignores it. */
+ * except through exsrt_christus_ambitus above, which ignores it. */
 uint64_t exs_initium(unsigned char *p0);
 
-static unsigned char g_mundus[64];
+static unsigned char g_christus[64];
 
 /* MXCSR: the float image the reference's own prelude pins for every program
  * it emits (program.inc's BFA_MXCSR_AD_PAREM, 0x1F80). C1 measured this
@@ -828,7 +828,7 @@ int main(void)
 #if defined(__x86_64__)
     _mm_setcsr(0x1F80u);
 #endif
-    return (int)(exs_initium(g_mundus) & 0xFFu);
+    return (int)(exs_initium(g_christus) & 0xFFu);
 }
 
 /* ============================================================================
@@ -858,7 +858,7 @@ static void exs_filum_ev_u64(unsigned char *ret, uint64_t v)
     memcpy(ret + 1, &v, sizeof v);
 }
 
-unsigned char *exsrt_mundus_filum(unsigned char *m)
+unsigned char *exsrt_christus_filum(unsigned char *m)
 {
     (void)m;
     return g_filum;

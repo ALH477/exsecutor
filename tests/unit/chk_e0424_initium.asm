@@ -25,7 +25,7 @@
 ; was asked for, is `EXS-E0424`."
 ;
 ; THE TWO COUNT CASES ARE CHECKED HERE; THE SIGNATURE CASE IS NOT, and that is
-; a division of labour rather than a gap. `initium(m: Mundus) -> u8` is a claim
+; a division of labour rather than a gap. `initium(m: Christus) -> u8` is a claim
 ; about two `Ast.types` ids, which pass 2 interns; checking the shape in pass 1
 ; would mean a second, structural implementation of type comparison that pass 2
 ; would then have to be kept in step with. Left to `checker-types`, with the
@@ -33,7 +33,7 @@
 ;
 ; THE PAIR IS ONE FUNCTION APART:
 ;
-;	two `publica functio initium(m: Mundus) -> u8 { redde 0; }`   rejected
+;	two `publica functio initium(m: Christus) -> u8 { redde 0; }`   rejected
 ;	one                                                            accepted
 ;
 ; and a third tree -- an EMPTY module, with the same CHK_F_PROGRAM flag -- is
@@ -201,14 +201,14 @@ segment readable executable
 	test	rax, rax
 	jnz	.fail3
 
-	; the `Mundus` parameter bound the atom: `Seg.d` on the type path is the
-	; `AST_D_CAPATOM` at `ast_cap_base + AST_CAP_MUNDUS - 1`, which is what
+	; the `Christus` parameter bound the atom: `Seg.d` on the type path is the
+	; `AST_D_CAPATOM` at `ast_cap_base + AST_CAP_CHRISTUS - 1`, which is what
 	; pass 2 interns `AST_TY_CAP` over.
 	lea	rdi, [fx_tree2]
 	call	ast_cap_base
 	mov	r13, rax
 	lea	rdi, [fx_tree2]
-	mov	rsi, 1			; the `Seg` of `Mundus`
+	mov	rsi, 1			; the `Seg` of `Christus`
 	call	ast_node_at
 	mov	ecx, [rax + AstNode.d]
 	cmp	rcx, r13
@@ -319,14 +319,14 @@ segment readable writeable
   fx_initium	db 'initium'
   FX_INITIUM_LEN = $ - fx_initium
 
-  fx_rsrc	db 'publica functio initium(m: Mundus) -> u8 {', 10
+  fx_rsrc	db 'publica functio initium(m: Christus) -> u8 {', 10
 		db '    redde 0;', 10
 		db '}', 10, 10
-		db 'publica functio initium(m: Mundus) -> u8 {', 10
+		db 'publica functio initium(m: Christus) -> u8 {', 10
 		db '    redde 0;', 10
 		db '}', 10
   FX_RSRC_LEN = $ - fx_rsrc
-  fx_asrc	db 'publica functio initium(m: Mundus) -> u8 {', 10
+  fx_asrc	db 'publica functio initium(m: Christus) -> u8 {', 10
 		db '    redde 0;', 10
 		db '}', 10
   FX_ASRC_LEN = $ - fx_asrc

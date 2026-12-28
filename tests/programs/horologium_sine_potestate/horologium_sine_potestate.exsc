@@ -1,5 +1,5 @@
 // No ambient clock: calling nunc_ns() without a Horologium receiver must fail.
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma t = nunc_ns();
     si t gt 0 { redde 0; }
     redde 1;

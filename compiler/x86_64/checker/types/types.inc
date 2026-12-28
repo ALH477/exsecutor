@@ -3420,7 +3420,7 @@ endp
 ; __chk_ty_entry(w) -- spec §4.7 / `EXS-E0424`, the SIGNATURE half.
 ;
 ; Pass 1 raised `E0424` for "two `initium`" and for "none where a program was
-; asked for"; §4.7 also pins the shape -- `publica functio initium(m: Mundus)
+; asked for"; §4.7 also pins the shape -- `publica functio initium(m: Christus)
 ; -> u8` -- and that needs types, so it is here. `ChkCtx.mainid` is the first
 ; `initium` pass 1 found; 0 means the module has none, which pass 1 has already
 ; reported or deliberately not (a module with no `initium` is a LIBRARY).
@@ -3446,7 +3446,7 @@ proc __chk_ty_entry, chkt_wU
 	test	ecx, AST_F_PUBLICA
 	jz	.bad
 
-	; exactly one parameter, of type `Mundus`
+	; exactly one parameter, of type `Christus`
 	mov	rdi, rbx
 	mov	rsi, r13
 	mov	rdx, AstType.width
@@ -3462,7 +3462,7 @@ proc __chk_ty_entry, chkt_wU
 	call	ast_extra_at
 	mov	[chkt_tU], rax
 	mov	rdi, rbx
-	mov	rsi, AST_CAP_MUNDUS
+	mov	rsi, AST_CAP_CHRISTUS
 	call	__chk_ty_atom
 	cmp	rax, [chkt_tU]
 	jne	.bad

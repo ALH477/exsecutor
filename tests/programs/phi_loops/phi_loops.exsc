@@ -101,7 +101,7 @@ functio triangulum(n: u64) -> u64 {
     redde s;
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     si summa(10) ne 45 {
         redde 1;
     }

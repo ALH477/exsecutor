@@ -29,9 +29,9 @@
 ; 0 -- but no fixture held it: every AMBITUS=0 fixture passes its audit
 ; whether the gate is there or not, because the unit phase audits against the
 ; compiler's nine, which include `write`. A routine moved outside the gate by
-; accident would have shipped in every Mundus-only program unnoticed.
+; accident would have shipped in every Christus-only program unnoticed.
 ;
-; THIS FIXTURE: the closure is {Mundus} alone, and after the blob is
+; THIS FIXTURE: the closure is {Christus} alone, and after the blob is
 ; assembled it ASSERTS that none of the gated labels exists -- the six
 ; IR-callable `ambitus` routines, `Scriptor.scribe_octeto` among them
 ; (wire-codec.md D7 puts it inside this gate) and both halves of the READER
@@ -41,7 +41,7 @@
 ; Since the standard streams were buffered (runtime.md 2.4, as amended) the
 ; list also holds the four private routines behind them -- the write loop,
 ; the drain, `scribe`'s shared body, the one `read` site -- and their state,
-; the two 64 KiB reservations included: a Mundus-only program reserves
+; the two 64 KiB reservations included: a Christus-only program reserves
 ; nothing for streams it cannot open, and exsrt_start/exsrt_abort reach the
 ; drain only under the same gate.
 ;
@@ -63,7 +63,7 @@ include 'format/format.inc'
 format ELF64 executable 3
 entry exsrt_start
 
-EXS_POTESTAS_MUNDUS	= 1
+EXS_POTESTAS_CHRISTUS	= 1
 EXS_POTESTAS_ALLOC	= 0
 EXS_POTESTAS_SERMO	= 0
 EXS_POTESTAS_HOROLOGIUM	= 0
@@ -90,8 +90,8 @@ segment readable writeable
 include '../../compiler/x86_64/prelude/prelude_data.asm'
 
 ; ---- the gate ---------------------------------------------------------------
-if defined bfausr_exsrt_mundus_ambitus
-	err 'prelude: bfausr_exsrt_mundus_ambitus is assembled with EXS_POTESTAS_AMBITUS = 0 -- it is outside the ambitus gate'
+if defined bfausr_exsrt_christus_ambitus
+	err 'prelude: bfausr_exsrt_christus_ambitus is assembled with EXS_POTESTAS_AMBITUS = 0 -- it is outside the ambitus gate'
 end if
 if defined bfausr_exsrt_scriptor_ad_exitum
 	err 'prelude: bfausr_exsrt_scriptor_ad_exitum is assembled with EXS_POTESTAS_AMBITUS = 0 -- it is outside the ambitus gate'

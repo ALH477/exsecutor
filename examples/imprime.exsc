@@ -16,7 +16,7 @@ publica functio imprime_gutenbergio(s: Scriptor, t: textus) -> mensura poscit si
 
 // Usage, and where the authority actually gets declared:
 //
-//     publica functio initium(m: Mundus) -> u8 {
+//     publica functio initium(m: Christus) -> u8 {
 //         firma a = m.ambitus();
 //         sub ambitus = a;
 //         firma s = Scriptor.ad_exitum(a);
@@ -24,7 +24,7 @@ publica functio imprime_gutenbergio(s: Scriptor, t: textus) -> mensura poscit si
 //         redde 0;
 //     }
 //
-// The authority is the `Mundus` parameter, once, at the boundary (§4.7); the
+// The authority is the `Christus` parameter, once, at the boundary (§4.7); the
 // standard streams are `ambitus` (§4.6), derived from it, not `archivum`.
 // §10.3's audit reads it straight out of the interface. That function is
 // real: examples/initium.exsc. An earlier draft of this comment wrote

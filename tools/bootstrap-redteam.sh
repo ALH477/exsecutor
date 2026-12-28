@@ -57,44 +57,44 @@ expect_reject() {
 }
 
 # T1: UTF-8 BOM at offset 0
-printf '\xef\xbb\xbfpublica functio initium(m: Mundus) -> u8 { redde 0; }\n' > "$WORKDIR/t1_bom.exsc"
+printf '\xef\xbb\xbfpublica functio initium(m: Christus) -> u8 { redde 0; }\n' > "$WORKDIR/t1_bom.exsc"
 expect_reject "T1: UTF-8 BOM at offset 0" 11 "$WORKDIR/t1_bom.exsc"
 
 # T2: Embedded NUL byte
-printf 'publica functio initium(m: Mundus) -> u8 {\x00 redde 0; }\n' > "$WORKDIR/t2_nul.exsc"
+printf 'publica functio initium(m: Christus) -> u8 {\x00 redde 0; }\n' > "$WORKDIR/t2_nul.exsc"
 expect_reject "T2: Embedded NUL byte" 12 "$WORKDIR/t2_nul.exsc"
 
 # T3: C0 control byte (ESC 0x1B) and DEL (0x7F)
-printf 'publica functio initium(m: Mundus) -> u8 {\x1b redde 0; }\n' > "$WORKDIR/t3_ctrl.exsc"
+printf 'publica functio initium(m: Christus) -> u8 {\x1b redde 0; }\n' > "$WORKDIR/t3_ctrl.exsc"
 expect_reject "T3a: C0 control byte 0x1B" 12 "$WORKDIR/t3_ctrl.exsc"
-printf 'publica functio initium(m: Mundus) -> u8 {\x7f redde 0; }\n' > "$WORKDIR/t3_del.exsc"
+printf 'publica functio initium(m: Christus) -> u8 {\x7f redde 0; }\n' > "$WORKDIR/t3_del.exsc"
 expect_reject "T3b: DEL byte 0x7F" 12 "$WORKDIR/t3_del.exsc"
 
 # T4: Invalid UTF-8 (overlong C0 AF, surrogate ED A0 80, lone continuation 80)
-printf 'publica functio initium(m: Mundus) -> u8 { // \xc0\xaf\n redde 0; }\n' > "$WORKDIR/t4_overlong.exsc"
+printf 'publica functio initium(m: Christus) -> u8 { // \xc0\xaf\n redde 0; }\n' > "$WORKDIR/t4_overlong.exsc"
 expect_reject "T4a: Overlong UTF-8 C0 AF" 13 "$WORKDIR/t4_overlong.exsc"
-printf 'publica functio initium(m: Mundus) -> u8 { // \xed\xa0\x80\n redde 0; }\n' > "$WORKDIR/t4_surrogate.exsc"
+printf 'publica functio initium(m: Christus) -> u8 { // \xed\xa0\x80\n redde 0; }\n' > "$WORKDIR/t4_surrogate.exsc"
 expect_reject "T4b: UTF-8 surrogate ED A0 80" 13 "$WORKDIR/t4_surrogate.exsc"
-printf 'publica functio initium(m: Mundus) -> u8 { // \x80\n redde 0; }\n' > "$WORKDIR/t4_cont.exsc"
+printf 'publica functio initium(m: Christus) -> u8 { // \x80\n redde 0; }\n' > "$WORKDIR/t4_cont.exsc"
 expect_reject "T4c: Lone UTF-8 continuation 0x80" 13 "$WORKDIR/t4_cont.exsc"
 
 # T5: Unterminated string literal & invalid escapes
-printf 'publica functio initium(m: Mundus) -> u8 { firma t: textus = "unterminated\n' > "$WORKDIR/t5_str.exsc"
+printf 'publica functio initium(m: Christus) -> u8 { firma t: textus = "unterminated\n' > "$WORKDIR/t5_str.exsc"
 expect_reject "T5a: Unterminated string literal" 16 "$WORKDIR/t5_str.exsc"
-printf '%s\n' 'publica functio initium(m: Mundus) -> u8 { firma t: textus = "\q"; redde 0; }' > "$WORKDIR/t5_esc.exsc"
+printf '%s\n' 'publica functio initium(m: Christus) -> u8 { firma t: textus = "\q"; redde 0; }' > "$WORKDIR/t5_esc.exsc"
 expect_reject "T5b: Invalid escape sequence" 17 "$WORKDIR/t5_esc.exsc"
-printf '%s\n' 'publica functio initium(m: Mundus) -> u8 { firma t: textus = "\xZZ"; redde 0; }' > "$WORKDIR/t5_hex.exsc"
+printf '%s\n' 'publica functio initium(m: Christus) -> u8 { firma t: textus = "\xZZ"; redde 0; }' > "$WORKDIR/t5_hex.exsc"
 expect_reject "T5c: Invalid hex escape" 17 "$WORKDIR/t5_hex.exsc"
 
 # T6: Unterminated block comment
 printf '/* never closed
-publica functio initium(m: Mundus) -> u8 { redde 0; }\n' > "$WORKDIR/t6_cmt.exsc"
+publica functio initium(m: Christus) -> u8 { redde 0; }\n' > "$WORKDIR/t6_cmt.exsc"
 expect_reject "T6: Unterminated block comment" 15 "$WORKDIR/t6_cmt.exsc"
 
 # T7: Deeply nested expressions (200 parens) & blocks (200 nested si)
-python3 -c 'print("publica functio initium(m: Mundus) -> u8 { redde " + "(" * 200 + "0" + ")" * 200 + "; }")' > "$WORKDIR/t7_expr.exsc"
+python3 -c 'print("publica functio initium(m: Christus) -> u8 { redde " + "(" * 200 + "0" + ")" * 200 + "; }")' > "$WORKDIR/t7_expr.exsc"
 expect_reject "T7a: Deeply nested expression (200 levels)" 32 "$WORKDIR/t7_expr.exsc"
-python3 -c 'print("publica functio initium(m: Mundus) -> u8 { " + "si 1 eq 1 { " * 100 + "redde 0;" + " }" * 100 + " }")' > "$WORKDIR/t7_blk.exsc"
+python3 -c 'print("publica functio initium(m: Christus) -> u8 { " + "si 1 eq 1 { " * 100 + "redde 0;" + " }" * 100 + " }")' > "$WORKDIR/t7_blk.exsc"
 expect_reject "T7b: Deeply nested blocks (100 levels)" 32 "$WORKDIR/t7_blk.exsc"
 
 # T8: Oversized input (> 131072 bytes)
@@ -123,7 +123,7 @@ else
 fi
 
 # T9: Token exhaustion (> 32768 tokens)
-python3 -c 'print("publica functio initium(m: Mundus) -> u8 { redde " + "1+" * 20000 + "0; }")' > "$WORKDIR/t9_tok.exsc"
+python3 -c 'print("publica functio initium(m: Christus) -> u8 { redde " + "1+" * 20000 + "0; }")' > "$WORKDIR/t9_tok.exsc"
 expect_reject "T9: Token limit exhaustion (>32768 tokens)" 14 "$WORKDIR/t9_tok.exsc"
 
 # T10: Capability bypass attacks (EXS-E0401 -> rc 41)
@@ -132,7 +132,7 @@ functio sneaky(a: ambitus) -> u8 {
     firma s = Scriptor.ad_exitum(a);
     redde 0;
 }
-publica functio initium(m: Mundus) -> u8 { redde 0; }
+publica functio initium(m: Christus) -> u8 { redde 0; }
 EOF
 expect_reject "T10a: Direct Scriptor.ad_exitum without poscit" 41 "$WORKDIR/t10a_cap.exsc"
 
@@ -141,7 +141,7 @@ functio sneaky(s: Scriptor) -> u8 {
     firma _w = s.scribe_octeto(65);
     redde 0;
 }
-publica functio initium(m: Mundus) -> u8 { redde 0; }
+publica functio initium(m: Christus) -> u8 { redde 0; }
 EOF
 expect_reject "T10b: Direct scribe_octeto without poscit" 41 "$WORKDIR/t10b_cap.exsc"
 
@@ -153,7 +153,7 @@ functio helper(s: Scriptor) -> u8 poscit sicut s {
 functio bypass(s: Scriptor) -> u8 {
     redde helper(s);
 }
-publica functio initium(m: Mundus) -> u8 { redde 0; }
+publica functio initium(m: Christus) -> u8 { redde 0; }
 EOF
 expect_reject "T10c: Transitive capability escape without poscit" 41 "$WORKDIR/t10c_cap.exsc"
 
@@ -167,7 +167,7 @@ functio printf(register: u64, sizeof: u64) -> u64 {
     firma main: u64 = register + sizeof;
     redde main;
 }
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma exit = int { return: 20, default: 22 };
     redde (printf(exit.return, exit.default)) sicut u8;
 }
@@ -188,7 +188,7 @@ fi
 
 # T12: Runtime traps (division by zero & out-of-bounds textus.octeti()[i])
 cat > "$WORKDIR/t12a_div0.exsc" <<'EOF'
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     mutabilis d: u64 = 0;
     firma x: u64 = 10 / d;
     redde x sicut u8;
@@ -209,7 +209,7 @@ else
 fi
 
 cat > "$WORKDIR/t12b_oob.exsc" <<'EOF'
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma t: textus = "hi";
     firma v: octeti = t.octeti();
     redde v[99];

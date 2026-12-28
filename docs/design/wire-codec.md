@@ -495,7 +495,7 @@ skips it):
    `initium`, nothing that could reach a capability. §10.3's audit of it
    must show no capability, and that is part of "done".
 3. `entry23/probatio.exsc` — the `initium` driver, the only file that
-   touches `Mundus`.
+   touches `Christus`.
 
 The directive becomes `status=run sources=entry23/codex.exsc,entry23/probatio.exsc`.
 
@@ -596,9 +596,9 @@ that sync is tested first, and `2` on bits 8–11 that version precedes CRC.
 section 2 — the type is the byte-order conversion (D2), so a big-endian
 `u16` write is a one-field struct and a cast, not a pair of shifts.
 
-The driver's `initium` derives `ambitus` from `Mundus` exactly as
+The driver's `initium` derives `ambitus` from `Christus` exactly as
 `examples/initium.exsc` does; the harness audits the binary with
-`--potestates Mundus,ambitus` and `syscall-audit` must show `write` and
+`--potestates Christus,ambitus` and `syscall-audit` must show `write` and
 `exit_group` only.
 
 ### 6.1 The three mutants
@@ -721,7 +721,7 @@ The driver's two byte-emitting helpers, for the shape of D7 and section 2
 9):
 
 ```exsecutor
-// entry23/probatio.exsc -- the only file that names Mundus.
+// entry23/probatio.exsc -- the only file that names Christus.
 
 functio scribe_quantum(s: Scriptor, f: DeModFrame) -> mensura poscit sicut s {
     firma b = f sicut acies<u8, 17>;
@@ -913,7 +913,7 @@ one place. Observed, in the worktree the M7 commit was verified in:
 
 - the binary exits 0 and writes **2,502 bytes**; a second run writes the
   same bytes;
-- `tools/syscall-audit.sh --potestates Mundus,ambitus`: PASS, and the only
+- `tools/syscall-audit.sh --potestates Christus,ambitus`: PASS, and the only
   syscall sites are `write` and `exit_group`;
 - **246/246 certificate vectors** (encode basis 109/109, syndrome basis
   137/137); anchors 3/3; laws 218/218 (section 4) and 136/136 (section 5);

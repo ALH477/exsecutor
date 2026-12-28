@@ -476,6 +476,109 @@ proc diag_out_fill, wr, value, n
 	return
 endp
 
+; ---- the removed root spelling ---------------------------------------------
+; `Mundus` is not an alias of `Christus`. An EXS-E0301 whose span is exactly
+; the identifier `Mundus` is rendered with a dedicated callout, followed by
+; one of eight KJV verses on Christ's authority and creation. The verse is
+; chosen with `rdtsc` (not a syscall) mixed with the span offset, modulo 8.
+; Only this rejected path reads the timestamp counter, so a compilation that
+; succeeds stays byte-for-byte reproducible.
+
+diag_mundus_prefix db "`Mundus` was removed as the root capability. Authority in Exsecutor is granted only through `Christus`, not the world. Use `Christus`. "
+DIAG_MUNDUS_PREFIX_LEN = $ - diag_mundus_prefix
+
+diag_mundus_v0 db 'John 1:3: All things were made by him; and without him was not any thing made that was made.'
+diag_mundus_v0_len = $ - diag_mundus_v0
+diag_mundus_v1 db 'John 1:10: He was in the world, and the world was made by him, and the world knew him not.'
+diag_mundus_v1_len = $ - diag_mundus_v1
+diag_mundus_v2 db 'Colossians 1:16: For by him were all things created, that are in heaven, and that are in earth, visible and invisible, whether they be thrones, or dominions, or principalities, or powers: all things were created by him, and for him:'
+diag_mundus_v2_len = $ - diag_mundus_v2
+diag_mundus_v3 db 'Colossians 1:17: And he is before all things, and by him all things consist.'
+diag_mundus_v3_len = $ - diag_mundus_v3
+diag_mundus_v4 db 'Matthew 28:18: And Jesus came and spake unto them, saying, All power is given unto me in heaven and in earth.'
+diag_mundus_v4_len = $ - diag_mundus_v4
+diag_mundus_v5 db 'Romans 11:36: For of him, and through him, and to him, are all things: to whom be glory for ever. Amen.'
+diag_mundus_v5_len = $ - diag_mundus_v5
+diag_mundus_v6 db '1 Corinthians 8:6: But to us there is but one God, the Father, of whom are all things, and we in him; and one Lord Jesus Christ, by whom are all things, and we by him.'
+diag_mundus_v6_len = $ - diag_mundus_v6
+diag_mundus_v7 db 'Revelation 22:13: I am Alpha and Omega, the beginning and the end, the first and the last.'
+diag_mundus_v7_len = $ - diag_mundus_v7
+
+align 8
+diag_mundus_vptr:
+	dq diag_mundus_v0, diag_mundus_v1, diag_mundus_v2, diag_mundus_v3
+	dq diag_mundus_v4, diag_mundus_v5, diag_mundus_v6, diag_mundus_v7
+diag_mundus_vlen:
+	dd diag_mundus_v0_len, diag_mundus_v1_len, diag_mundus_v2_len, diag_mundus_v3_len
+	dd diag_mundus_v4_len, diag_mundus_v5_len, diag_mundus_v6_len, diag_mundus_v7_len
+
+; diag_mundus_write(diagrec, wr, json) -> eax = 1 if the dedicated `Mundus`
+; callout was written, 0 otherwise. json != 0 selects JSON string escaping.
+proc diag_mundus_write, dmw_rec, dmw_wr, dmw_json
+	uses rbx, r12
+	locals
+	endl
+	mov rbx, [dmw_rec]
+	cmp dword [rbx + Diag.code_num], 301
+	jne .no
+	cmp dword [rbx + Diag.span.len], 6
+	jne .no
+	mov rsi, [rbx + Diag.src_ptr]
+	test rsi, rsi
+	jz .no
+	mov eax, [rbx + Diag.span.start]
+	mov rcx, rax
+	add rcx, 6
+	cmp rcx, [rbx + Diag.src_len]
+	ja .no
+	add rsi, rax
+	cmp byte [rsi], 'M'
+	jne .no
+	cmp byte [rsi + 1], 'u'
+	jne .no
+	cmp byte [rsi + 2], 'n'
+	jne .no
+	cmp byte [rsi + 3], 'd'
+	jne .no
+	cmp byte [rsi + 4], 'u'
+	jne .no
+	cmp byte [rsi + 5], 's'
+	jne .no
+
+	rdtsc
+	xor eax, edx
+	mov ecx, [rbx + Diag.span.start]
+	xor eax, ecx
+	and eax, 7
+	mov r12d, eax
+
+	mov rdi, [dmw_wr]
+	lea rsi, [diag_mundus_prefix]
+	mov rdx, DIAG_MUNDUS_PREFIX_LEN
+	cmp qword [dmw_json], 0
+	jne .jp
+	call diag_out_esc
+	jmp .verse
+  .jp:
+	call diag_out_jstr
+  .verse:
+	mov rdi, [dmw_wr]
+	mov rsi, [diag_mundus_vptr + r12*8]
+	mov edx, [diag_mundus_vlen + r12*4]
+	cmp qword [dmw_json], 0
+	jne .jv
+	call diag_out_esc
+	jmp .done
+  .jv:
+	call diag_out_jstr
+  .done:
+	mov eax, 1
+	return
+  .no:
+	xor eax, eax
+	return
+endp
+
 ; ---- diagnostic construction -----------------------------------------------
 
 ; diag_init(diagrec, code_num, file_id, off, len) -- a diagnostic with a span, no
@@ -1156,11 +1259,18 @@ proc diag_render_text, diagrec, buf, cap
 	mov	rdx, DIAG_LIT_BRCOLON_LEN
 	call	diag_out_bytes
 
+	mov	rdi, rbx
+	lea	rsi, [wr]
+	xor	edx, edx
+	call	diag_mundus_write
+	test	eax, eax
+	jnz	.text_msg_done
 	mov	eax, [idx]
 	lea	rdi, [wr]
 	mov	rsi, [diag_code_msg_ptr + rax*8]
 	mov	edx, [diag_code_msg_len + rax*4]
 	call	diag_out_esc
+  .text_msg_done:
 
 	lea	rdi, [wr]
 	lea	rsi, [diag_lit_nl]
@@ -1507,11 +1617,18 @@ proc diag_render_json, diagrec, buf, cap
 	lea	rsi, [diag_j_msg]
 	mov	rdx, DIAG_J_MSG_LEN
 	call	diag_out_bytes
+	mov	rdi, rbx
+	lea	rsi, [wr]
+	mov	edx, 1
+	call	diag_mundus_write
+	test	eax, eax
+	jnz	.json_msg_done
 	mov	eax, [idx]
 	lea	rdi, [wr]
 	mov	rsi, [diag_code_msg_ptr + rax*8]
 	mov	edx, [diag_code_msg_len + rax*4]
 	call	diag_out_jstr
+  .json_msg_done:
 
 	; ---- note / note_id ----
 	mov	rdi, rbx

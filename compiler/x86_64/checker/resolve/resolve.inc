@@ -1558,7 +1558,7 @@ proc __chk_typus_binds, chk_c, chk_d, chk_nm
 endp
 
 ; __chk_type_atom(chk_c, chk_n) -> rax = the spec §4.6 ordinal named by type
-; node `chk_n`, or 0. A capability-typed thing is written `m: Mundus` /
+; node `chk_n`, or 0. A capability-typed thing is written `m: Christus` /
 ; `sock: rete` (spec §4.3), which parses as `TyPath -> Path -> Seg`; nothing
 ; else in §8.6 can name an atom in type position -- EXCEPT THROUGH A `typus`
 ; ALIAS, which checker.md section 2.2 makes TRANSPARENT: `typus Amb = ambitus;`
@@ -2014,7 +2014,7 @@ proc __chk_mods, chk_c
 	; or none where a program was asked for, is `EXS-E0424`."
 	;
 	; THE COUNT CASES ONLY. The SIGNATURE case -- `publica functio
-	; initium(m: Mundus) -> u8` -- needs the parameter's type and the
+	; initium(m: Christus) -> u8` -- needs the parameter's type and the
 	; result's, which are `Ast.types` ids pass 2 interns; checking it here
 	; would mean a second, structural implementation of type comparison that
 	; pass 2 would then have to be kept in step with. Left to the types
@@ -2711,7 +2711,7 @@ proc __chk_path, chk_c, chk_n, chk_pos
   .typepos:
 	test	r14, r14
 	jz	.typename
-	; `m: Mundus` -- the segment names the atom's own declaration, which is
+	; `m: Christus` -- the segment names the atom's own declaration, which is
 	; what pass 2 interns `AST_TY_CAP` over (`a` = the atom declaration).
 	mov	rdi, rbx
 	mov	rsi, r14

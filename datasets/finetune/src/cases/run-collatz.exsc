@@ -18,6 +18,6 @@ functio gradus(n: u64) -> u64 {
     redde k;
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     redde gradus(27) sicut u8;
 }

@@ -15,6 +15,6 @@ functio mcd(a: u64, b: u64) -> u64 {
     redde x;
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     redde mcd(48, 18) sicut u8;
 }

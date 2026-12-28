@@ -59,8 +59,8 @@ operations, which this program repeats.
 |---|---|---|
 | `melos.exsc` | the layout, the quarter-wave table, `melos_sinus` (the fold), `melos_vox` (one sample), the envelope, the Gray note table, `melos_tonus` (the symbol stream) | none: pure |
 | `melos_emitte.exsc` | walks the layout with the three phase counters and writes every byte | the `Scriptor`'s |
-| `melos_loopback.exsc`, `melos_nihil.exsc` | one `initium` each, one frame | `Mundus` → `ambitus` |
-| `melos_basis.exsc` | the 137 words' symbols, one byte each | `Mundus` → `ambitus` |
+| `melos_loopback.exsc`, `melos_nihil.exsc` | one `initium` each, one frame | `Christus` → `ambitus` |
+| `melos_basis.exsc` | the 137 words' symbols, one byte each | `Christus` → `ambitus` |
 
 `quantum.exsc` (the frame, `redundantia`) and `modulator.exsc` (`Caput`,
 `Exemplum`, `codificatum`, `intertexe`, `praeambulum`, `synchronia`) are

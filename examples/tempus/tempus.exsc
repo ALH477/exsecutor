@@ -1,7 +1,7 @@
 // examples/tempus/tempus.exsc -- the time register: one DeModFrame that
 // carries a node's held time onto the Punctim wire, and the read of one that
 // arrives. PURE: no `poscit`, no `initium`, no allocation, no I/O.
-// `probatio.exsc` is the only file of the unit that names `Mundus`.
+// `probatio.exsc` is the only file of the unit that names `Christus`.
 //
 // THE UNIT. This file is compiled AFTER tests/conformance/entry23's fixture
 // and codex, in that order, so `DeModFrame` is spec §5.2's declaration

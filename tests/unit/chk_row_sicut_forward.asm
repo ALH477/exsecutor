@@ -362,7 +362,7 @@ segment readable
 		db 'functio duo(s: Scriptor, b: u8) -> mensura poscit sicut s {', 10
 		db 9, 'redde unum(s, b);', 10
 		db '}', 10
-		db 'publica functio initium(m: Mundus) -> u8 {', 10
+		db 'publica functio initium(m: Christus) -> u8 {', 10
 		db 9, 'firma a = m.ambitus();', 10
 		db 9, 'sub ambitus = a;', 10
 		db 9, 'firma s = Scriptor.ad_exitum(a);', 10
@@ -553,7 +553,7 @@ segment readable
   ; s17: the legal twin of s11: a lambda over `archivum` whose provider is
   ; REAL -- `initium` holds the atom (`m.archivum()`) and the lambda captures
   ; it. Clean: the lambda row is read, and a `sub` satisfies it.
-  fx_s17:	db 'publica functio initium(m: Mundus) -> u8 {', 10
+  fx_s17:	db 'publica functio initium(m: Christus) -> u8 {', 10
 		db 9, 'firma a = m.archivum();', 10
 		db 9, 'sub archivum = a;', 10
 		db 9, 'firma k = functio(v: textus) -> u8 {', 10

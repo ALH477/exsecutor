@@ -73,7 +73,7 @@ functio deorsum_sursum(x: u16, k: u16) -> u16 {
     redde (x sursum k) deorsum k;
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     si numerorum() ne 0x29b1 {
         redde 1;
     }

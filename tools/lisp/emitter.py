@@ -26,7 +26,7 @@ TYPE_ALIASES: Dict[str, str] = {
     "usize": "mensura",
     "bytes": "octeti",
     "bool": "u1",
-    "World": "Mundus",
+    "World": "Christus",
     "Writer": "Scriptor",
     "Reader": "Lector",
     "Dir": "Directorium",
@@ -45,7 +45,7 @@ TYPE_ALIASES: Dict[str, str] = {
 }
 
 CAP_ALIASES: Dict[str, str] = {
-    "World": "Mundus",
+    "World": "Christus",
     "env": "ambitus",
     "fs": "archivum",
     "clock": "horologium",

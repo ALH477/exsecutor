@@ -476,7 +476,7 @@ endp
 ; Only what a NOMINAL type kind makes checkable per entry: `AST_TY_CAP`'s `a`
 ; is a capability atom's declaration (ast/kinds.inc), and an atom type has no
 ; other field -- no width, no row, no sign, no byte order, no placement. Two
-; `Mundus` annotations therefore intern to ONE id, which is the whole reason
+; `Christus` annotations therefore intern to ONE id, which is the whole reason
 ; the checker can compare capability types by id (checker.md section 1, rule
 ; 5: "type compatibility is equality of interned type ids").
 ;

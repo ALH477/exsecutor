@@ -174,7 +174,7 @@ generics × dispatch × closure surface.
 - **The member-lowering TCB still traps (`ud2`/exit 132) on well-formed-ish
   input**, independent of finding 5's closed-set guard:
   - a prelude *method used as a first-class value* — `firma f = s.scribe;`,
-    `m.ambitus` uncalled, bare `firma x = Scriptor;`, `Mundus.ambitus` as a
+    `m.ambitus` uncalled, bare `firma x = Scriptor;`, `Christus.ambitus` as a
     value — traps at `__lwr_member_read` (`Member.d == 0`, unimplemented).
   - the last-resort module-wide member hint is still reachable for any
     *non*-prelude-capability receiver: a user impl-method **call** on a plain

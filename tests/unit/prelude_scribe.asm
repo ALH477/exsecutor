@@ -29,8 +29,8 @@
 ;
 ; WHAT IT PROVES (docs/design/runtime.md 3, 6):
 ;   1. `exsrt_start` records rsp0, loads MXCSR and calls `bfausr_initium`
-;      with the Mundus carrier in rdi.
-;   2. `exsrt_mundus_ambitus` derives ExsAmbitus from rsp0 and returns it.
+;      with the Christus carrier in rdi.
+;   2. `exsrt_christus_ambitus` derives ExsAmbitus from rsp0 and returns it.
 ;   3. `exsrt_scriptor_ad_exitum` builds a Scriptor over stdout -- checked by
 ;      reading `descriptor` through interface.inc's OWN stated offset, which
 ;      is what runtime.md H4 asks this fixture to do: the blob and the
@@ -44,7 +44,7 @@
 ;      six), and the fixture memcmps them at runtime against the golden file
 ;      pulled in with `file`. A transcription error exits 22, not 101.
 ;   6. The binary's syscall surface is `write` and `exit_group` and nothing
-;      else -- runtime.md 2.6's row for {Mundus, ambitus}. `audit=pass` is the
+;      else -- runtime.md 2.6's row for {Christus, ambitus}. `audit=pass` is the
 ;      allowlist check; the exact set is in the prelude agent's report.
 ;
 ; WHAT IT CANNOT PROVE. A partial write and an EINTR retry both need a second
@@ -62,10 +62,10 @@ format ELF64 executable 3
 entry exsrt_start
 
 ; ---- what a wrapper must define (prelude/README.md) -------------------------
-; Spec 4.6 order. For this fixture the closure is {Mundus, ambitus}: the same
+; Spec 4.6 order. For this fixture the closure is {Christus, ambitus}: the same
 ; closure `examples/initium.exsc` has, and the same one runtime.md 5 walks
 ; through.
-EXS_POTESTAS_MUNDUS	= 1
+EXS_POTESTAS_CHRISTUS	= 1
 EXS_POTESTAS_ALLOC	= 0
 EXS_POTESTAS_SERMO	= 0
 EXS_POTESTAS_HOROLOGIUM	= 0
@@ -97,7 +97,7 @@ include '../../compiler/x86_64/prelude/interface.inc'
 ;
 ;   functio @initium (ptr) -> u8 {
 ;     %0 = param ptr 0
-;     %1 = call ptr @exsrt_mundus_ambitus %0
+;     %1 = call ptr @exsrt_christus_ambitus %0
 ;     %2 = slot 16 8
 ;     call void @exsrt_scriptor_ad_exitum %2 %1
 ;     %3 = slot 16 8
@@ -112,7 +112,7 @@ bfausr_initium:
 					; [rbp-40] ambitus. 48 keeps rsp
 					; 16-aligned at every call below.
 
-	call	bfausr_exsrt_mundus_ambitus	; rdi is already the Mundus carrier
+	call	bfausr_exsrt_christus_ambitus	; rdi is already the Christus carrier
 	mov	[rbp - 40], rax
 
 	lea	rdi, [rbp - 16]			; hidden return ptr first (IR 2.9)

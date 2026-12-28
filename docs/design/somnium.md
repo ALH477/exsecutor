@@ -228,7 +228,7 @@ this wave's and which part is drift it declines to attribute.
 
 **`packages.somnium`, the reference build.** exsc to fasmg: freestanding, no
 libc, syscall surface `read`/`write`/`exit_group`, auditable under
-`--potestates Mundus,ambitus`. This is the build the language's claims are
+`--potestates Christus,ambitus`. This is the build the language's claims are
 about. Its cost is one `write(2)` per output byte.
 
 **`packages.somnium-c`, and `lib.buildExsecutorCProgram`.** The same unit

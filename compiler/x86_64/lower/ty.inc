@@ -47,7 +47,7 @@ include 'cfg.inc'
 ; declaration table -- the Exsecutor name, the PRELUDE SYMBOL and the IR
 ; signature of each of `runtime.md` 2.2's routines. docs/design/lowering.md
 ; finding 8 asks for exactly that symbol column, and this is where the
-; lowering reads it: `ambitus` -> `@exsrt_mundus_ambitus` is looked up, never
+; lowering reads it: `ambitus` -> `@exsrt_christus_ambitus` is looked up, never
 ; written out again here.
 ;
 ; Part B emits bytes and this file is included inside a code segment, so the

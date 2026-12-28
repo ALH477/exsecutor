@@ -57,7 +57,7 @@ include 'format/format.inc'
 format ELF64 executable 3
 entry exsrt_start
 
-EXS_POTESTAS_MUNDUS	= 1
+EXS_POTESTAS_CHRISTUS	= 1
 EXS_POTESTAS_ALLOC	= 1
 EXS_POTESTAS_SERMO	= 0
 EXS_POTESTAS_HOROLOGIUM	= 0
@@ -85,7 +85,7 @@ bfausr_initium:
 
 	; 1. novum
 	mov	rsi, EXSFX_CAPACITAS
-	call	bfausr_exsrt_alloc_novum	; rdi is still the Mundus carrier
+	call	bfausr_exsrt_alloc_novum	; rdi is still the Christus carrier
 	mov	[rbp - 8], rax
 	mov	rcx, [rax + EXS_IFACE_ARENA_BASE]
 	cmp	rcx, [rax + EXS_IFACE_ARENA_CUR]

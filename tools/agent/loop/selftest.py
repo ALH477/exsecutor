@@ -122,7 +122,7 @@ class T:
         sp = self.ctx.system_prompt
         est = self.loop.est_tokens(sp)
         need(est < 1500, "cheat sheet is ~%d tokens (chars/4), over budget" % est)
-        for w in ("redde", "mutabilis", "terminus", "aliter", "lt", "residuum", "Mundus", "archivum"):
+        for w in ("redde", "mutabilis", "terminus", "aliter", "lt", "residuum", "Christus", "archivum"):
             need(re.search(r"\b%s\b" % w, sp), "cheat sheet lacks %s" % w)
         for c in set(re.findall(r"EXS-E\d{4}", sp)):
             need(c in self.ctx.codes, "cheat sheet cites %s, not in §13" % c)

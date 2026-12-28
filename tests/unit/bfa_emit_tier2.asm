@@ -125,7 +125,7 @@ segment readable writeable
   t2src:
   db "data $0 101 1 4176652c206d756e6475732e0a0a45782073696c656e74696f2073757267697420666f726d612e0a4578207369676e6f206e6173636974757220766f782e0a457820636f6469636520666974206c756d656e2e0a0a486f64696520696e636970696d75732e", 10
   db "", 10
-  db "functio @exsrt_mundus_ambitus (ptr) -> ptr numeri ad_parem vetita explicita conservata externus sysv_amd64 {", 10
+  db "functio @exsrt_christus_ambitus (ptr) -> ptr numeri ad_parem vetita explicita conservata externus sysv_amd64 {", 10
   db "b0:", 10
   db "%0 = param ptr 0", 10
   db "ret %0", 10
@@ -163,7 +163,7 @@ segment readable writeable
   db "functio @initium (ptr) -> u8 numeri ad_parem vetita explicita conservata {", 10
   db "b0:", 10
   db "%0 = param ptr 0", 10
-  db "%1 = call ptr @exsrt_mundus_ambitus %0", 10
+  db "%1 = call ptr @exsrt_christus_ambitus %0", 10
   db "%2 = slot 16 8", 10
   db "call void @exsrt_scriptor_ad_exitum %2 %1", 10
   db "%3 = slot 16 8", 10
@@ -214,7 +214,7 @@ segment readable writeable
   db "bfausr_initium_b1:", 10
   db "	mov	qword [rbp-8], rdi", 10
   db "	mov	rdi, [rbp-8]", 10
-  db "	call	bfausr_exsrt_mundus_ambitus", 10
+  db "	call	bfausr_exsrt_christus_ambitus", 10
   db "	mov	qword [rbp-16], rax", 10
   db "	lea	rax, [rbp-96]", 10
   db "	mov	qword [rbp-24], rax", 10

@@ -1,7 +1,7 @@
 // examples/streamdb/lector_streamdb.exsc -- a StreamDB v3 reader, written in
 // Exsecutor. PURE: no `poscit` anywhere, no `initium`, no capability, no
 // allocation, no I/O. It reads bytes it is handed and answers questions about
-// them; `probatio.exsc` is the only file of the unit that names `Mundus`,
+// them; `probatio.exsc` is the only file of the unit that names `Christus`,
 // `Lector` or `Scriptor`. docs/design/c-backend.md section 6 / D7 is its
 // design, and the names below are that section's.
 //

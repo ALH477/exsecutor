@@ -33,7 +33,7 @@
 #                                       refused for exactly its own rule),
 #                                       prelude_archivum.asm (the prelude's
 #                                       archivum routines: PASS under
-#                                       Mundus,archivum, FAIL without it) and
+#                                       Christus,archivum, FAIL without it) and
 #                                       legacy_gate.asm (int 0x80 and
 #                                       sysenter refused in both modes; their
 #                                       bytes inside immediates not).
@@ -73,7 +73,7 @@
 #     exit_group(231)               -- exsrt_start. Neither it nor
 #                                       exsrt_abort's write below sits
 #                                       inside an `if EXS_POTESTAS_*` block
-#                                       -- not even `if EXS_POTESTAS_MUNDUS`,
+#                                       -- not even `if EXS_POTESTAS_CHRISTUS`,
 #                                       which gates no syscall site in the
 #                                       blob as built today despite being a
 #                                       required (spec §4.6 root) atom.
@@ -133,7 +133,7 @@
 #                                       docs/design/archivum-beneath.md
 #                                       section 3). A site it cannot prove is
 #                                       a FAILURE.
-#   Mundus, sermo, horologium, fortuna, Filum, machina, Crudum:
+#   Christus, sermo, horologium, fortuna, Filum, machina, Crudum:
 #     admit nothing beyond core today (README: "[OPEN]" / "none" -- no
 #     EXS_POTESTAS-gated routine exists for any of these seven yet). Naming
 #     one is not an error -- it is a valid spec §4.6 atom -- it just adds
@@ -141,7 +141,7 @@
 #
 # Unknown atom spelling: exit 2, matching this script's other usage errors.
 # Spellings are spec §4.6's thirteen, case-sensitive, exactly as prelude.asm's
-# own `EXS_POTESTAS_*` guard requires all be defined: Mundus alloc sermo
+# own `EXS_POTESTAS_*` guard requires all be defined: Christus alloc sermo
 # horologium archivum rete fortuna ambitus Filum machina Crudum nucleus
 # guardia (ADR 0021: the last two are kernel-side; no process-level syscalls
 # are admitted under either).
@@ -250,7 +250,7 @@ PYTHON3="${PYTHON3:-python3}"
 # prelude.asm's own EXS_POTESTAS_* guard requires all thirteen be defined.
 # Case-sensitive. ADR 0021: nucleus and guardia are kernel-side atoms
 # (no process-level syscalls admitted under either).
-POTESTATES_VALID=(Mundus alloc sermo horologium archivum rete fortuna ambitus Filum machina Crudum nucleus guardia)
+POTESTATES_VALID=(Christus alloc sermo horologium archivum rete fortuna ambitus Filum machina Crudum nucleus guardia)
 
 # Validates and canonicalizes a comma-separated --potestates atom list.
 # Prints the deduplicated list back out (insertion order preserved -- this
@@ -323,7 +323,7 @@ OTHER_FLAGGED = {
 #
 # core: exit_group(231) is always admitted, regardless of which atoms (if
 # any) are named -- exsrt_start's exit_group sits outside every `if
-# EXS_POTESTAS_*` block in prelude.asm, even EXS_POTESTAS_MUNDUS (which
+# EXS_POTESTAS_*` block in prelude.asm, even EXS_POTESTAS_CHRISTUS (which
 # gates no syscall site in the blob as built today).
 #
 # write(1) is ALSO core, but not unconditionally: README/runtime.md section 2.6
@@ -354,7 +354,7 @@ POTESTATES_CORE = {231: 'exit_group'}
 # classify_potestates (any fd under ambitus OR archivum). The routines are
 # compiler/x86_64/prelude/archivum.asm's, gated on EXS_POTESTAS_ARCHIVUM.
 POTESTATES_TABLE = {
-    'Mundus':     {},
+    'Christus':     {},
     'alloc':      {9: 'mmap', 11: 'munmap'},
     'sermo':      {},
     'horologium': {35: 'nanosleep', 228: 'clock_gettime'},
@@ -1072,29 +1072,29 @@ self_test() {
   # socket_syscall.asm already exercises the one syscall this whole script
   # exists to reject unconditionally in default mode).
 
-  echo "### self-test 3/5: clean_syscalls.asm --potestates Mundus,ambitus -- expect AUDIT: PASS ###"
+  echo "### self-test 3/5: clean_syscalls.asm --potestates Christus,ambitus -- expect AUDIT: PASS ###"
   local pot_clean_admit_rc=0
-  audit_binary "$tmpdir/clean.out" "Mundus,ambitus" || pot_clean_admit_rc=$?
+  audit_binary "$tmpdir/clean.out" "Christus,ambitus" || pot_clean_admit_rc=$?
   echo
 
-  echo "### self-test 3/5: clean_syscalls.asm --potestates Mundus (no ambitus) -- expect AUDIT: FAIL (read not admitted) ###"
+  echo "### self-test 3/5: clean_syscalls.asm --potestates Christus (no ambitus) -- expect AUDIT: FAIL (read not admitted) ###"
   local pot_clean_deny_rc=0
-  audit_binary "$tmpdir/clean.out" "Mundus" || pot_clean_deny_rc=$?
+  audit_binary "$tmpdir/clean.out" "Christus" || pot_clean_deny_rc=$?
   echo
 
-  echo "### self-test 4/5: socket_syscall.asm --potestates Mundus,rete -- expect AUDIT: PASS (rete admits the socket family) ###"
+  echo "### self-test 4/5: socket_syscall.asm --potestates Christus,rete -- expect AUDIT: PASS (rete admits the socket family) ###"
   local pot_socket_admit_rc=0
-  audit_binary "$tmpdir/socket.out" "Mundus,rete" || pot_socket_admit_rc=$?
+  audit_binary "$tmpdir/socket.out" "Christus,rete" || pot_socket_admit_rc=$?
   echo
 
-  echo "### self-test 4/5: socket_syscall.asm --potestates Mundus (no rete) -- expect AUDIT: FAIL (socket-family, rete not named) ###"
+  echo "### self-test 4/5: socket_syscall.asm --potestates Christus (no rete) -- expect AUDIT: FAIL (socket-family, rete not named) ###"
   local pot_socket_deny_rc=0
-  audit_binary "$tmpdir/socket.out" "Mundus" || pot_socket_deny_rc=$?
+  audit_binary "$tmpdir/socket.out" "Christus" || pot_socket_deny_rc=$?
   echo
 
   # --potestates, on the PRELUDE's own reader rather than on a synthetic
   # fixture: tests/unit/prelude_lege_octeto.asm assembles the blob with
-  # {Mundus, ambitus} and its `read(0)` is `exsrt_lector_lege_octeto`'s. The
+  # {Christus, ambitus} and its `read(0)` is `exsrt_lector_lege_octeto`'s. The
   # two cases above prove the TABLE admits read under ambitus; these two
   # prove it on the binary a compiled program actually carries, in both
   # directions -- which is the claim prelude/README.md's per-atom table
@@ -1103,14 +1103,14 @@ self_test() {
   local lector_src="$REPO_ROOT/tests/unit/prelude_lege_octeto.asm"
   local pot_lector_admit_rc=0 pot_lector_deny_rc=0
   if [[ -f "$lector_src" ]]; then
-    echo "### self-test 5/5: prelude_lege_octeto.asm --potestates Mundus,ambitus -- expect AUDIT: PASS (the prelude's read(0)) ###"
+    echo "### self-test 5/5: prelude_lege_octeto.asm --potestates Christus,ambitus -- expect AUDIT: PASS (the prelude's read(0)) ###"
     INCLUDE="${INCLUDE:-$REPO_ROOT/vendor/fasmg-x86}" "$FASMG" "$lector_src" "$tmpdir/lector.out" >/dev/null
     chmod +x "$tmpdir/lector.out"
-    audit_binary "$tmpdir/lector.out" "Mundus,ambitus" || pot_lector_admit_rc=$?
+    audit_binary "$tmpdir/lector.out" "Christus,ambitus" || pot_lector_admit_rc=$?
     echo
 
-    echo "### self-test 5/5: prelude_lege_octeto.asm --potestates Mundus (no ambitus) -- expect AUDIT: FAIL (read and the stream writes need ambitus) ###"
-    audit_binary "$tmpdir/lector.out" "Mundus" || pot_lector_deny_rc=$?
+    echo "### self-test 5/5: prelude_lege_octeto.asm --potestates Christus (no ambitus) -- expect AUDIT: FAIL (read and the stream writes need ambitus) ###"
+    audit_binary "$tmpdir/lector.out" "Christus" || pot_lector_deny_rc=$?
     echo
   else
     echo "self-test: fixture missing: $lector_src" >&2
@@ -1142,12 +1142,12 @@ self_test() {
   )
   for spec in "${site_cases[@]}"; do
     IFS='|' read -r k want_rc want_tags <<<"$spec"
-    echo "### self-test 6: audit_openat2.asm CASUS=$k --potestates Mundus,archivum -- expect rc=$want_rc, rules {$want_tags} ###"
+    echo "### self-test 6: audit_openat2.asm CASUS=$k --potestates Christus,archivum -- expect rc=$want_rc, rules {$want_tags} ###"
     INCLUDE="${INCLUDE:-$REPO_ROOT/vendor/fasmg-x86}" "$FASMG" -n -i "CASUS := $k" "$site_src" "$tmpdir/site$k.out" >/dev/null
     chmod +x "$tmpdir/site$k.out"
     log="$tmpdir/site$k.log"
     got_rc=0
-    audit_binary "$tmpdir/site$k.out" "Mundus,archivum" >"$log" || got_rc=$?
+    audit_binary "$tmpdir/site$k.out" "Christus,archivum" >"$log" || got_rc=$?
     cat "$log"
     got_tags="$(grep 'openat2 site refused' "$log" | grep -oE '\[(W|A[1-6])\]' \
                 | tr -d '[]' | sort -u | paste -sd' ' - || true)"
@@ -1167,28 +1167,28 @@ self_test() {
     fi
     echo
   done
-  echo "### self-test 6: audit_openat2.asm CASUS=0 --potestates Mundus (no archivum) -- expect AUDIT: FAIL ###"
+  echo "### self-test 6: audit_openat2.asm CASUS=0 --potestates Christus (no archivum) -- expect AUDIT: FAIL ###"
   got_rc=0
-  audit_binary "$tmpdir/site0.out" "Mundus" || got_rc=$?
+  audit_binary "$tmpdir/site0.out" "Christus" || got_rc=$?
   [[ "$got_rc" -ne 0 ]] || { echo "self-test: openat2 passed without archivum" >&2; extra_bad=1; }
   echo
 
   # --potestates, on the PRELUDE's archivum routines as a binary carries
   # them (tests/unit/prelude_archivum.asm: prelude.asm + archivum.asm, atoms
-  # {Mundus, archivum}). tests/run.sh RUNS that binary; this audits it.
-  echo "### self-test 7: prelude_archivum.asm --potestates Mundus,archivum -- expect AUDIT: PASS (every openat2 site proven) ###"
+  # {Christus, archivum}). tests/run.sh RUNS that binary; this audits it.
+  echo "### self-test 7: prelude_archivum.asm --potestates Christus,archivum -- expect AUDIT: PASS (every openat2 site proven) ###"
   INCLUDE="${INCLUDE:-$REPO_ROOT/vendor/fasmg-x86}" "$FASMG" -n "$archivum_src" "$tmpdir/archivum.out" >/dev/null
   chmod +x "$tmpdir/archivum.out"
   got_rc=0
-  audit_binary "$tmpdir/archivum.out" "Mundus,archivum" >"$tmpdir/archivum.log" || got_rc=$?
+  audit_binary "$tmpdir/archivum.out" "Christus,archivum" >"$tmpdir/archivum.log" || got_rc=$?
   cat "$tmpdir/archivum.log"
   if [[ "$got_rc" -ne 0 ]] || [[ "$(grep -c 'admitted: site proven' "$tmpdir/archivum.log")" -ne 4 ]]; then
-    echo "self-test: prelude_archivum under Mundus,archivum: rc=$got_rc, wanted 0 with four proven openat2 sites" >&2
+    echo "self-test: prelude_archivum under Christus,archivum: rc=$got_rc, wanted 0 with four proven openat2 sites" >&2
     extra_bad=1
   fi
   echo
   local atoms_deny
-  for atoms_deny in "Mundus" "Mundus,ambitus"; do
+  for atoms_deny in "Christus" "Christus,ambitus"; do
     echo "### self-test 7: prelude_archivum.asm --potestates $atoms_deny -- expect AUDIT: FAIL (openat2/close/fstat need archivum) ###"
     got_rc=0
     audit_binary "$tmpdir/archivum.out" "$atoms_deny" || got_rc=$?
@@ -1203,7 +1203,7 @@ self_test() {
     IFS='|' read -r k want_rc <<<"$spec"
     INCLUDE="${INCLUDE:-$REPO_ROOT/vendor/fasmg-x86}" "$FASMG" -n -i "CASUS := $k" "$legacy_src" "$tmpdir/legacy$k.out" >/dev/null
     chmod +x "$tmpdir/legacy$k.out"
-    for mode_atoms in "" "Mundus"; do
+    for mode_atoms in "" "Christus"; do
       echo "### self-test 8: legacy_gate.asm CASUS=$k ${mode_atoms:+--potestates $mode_atoms }-- expect rc=$want_rc ###"
       got_rc=0
       audit_binary "$tmpdir/legacy$k.out" "$mode_atoms" >"$tmpdir/legacy.log" || got_rc=$?
@@ -1233,7 +1233,7 @@ self_test() {
   [[ "$pot_lector_deny_rc" -ne 0 ]] || all_ok=0
 
   if [[ "$all_ok" -eq 1 ]]; then
-    echo "SELF-TEST: PASS -- default-mode clean/socket fixtures correct; --potestates union (Mundus,ambitus / Mundus,rete) admits what it should, Mundus alone rejects read and socket correctly, and the prelude's own reader passes under ambitus and fails without it; the openat2 site rules admit the prelude's four constants and refuse each of ten broken sites for exactly its own rule; the prelude's archivum routines pass under Mundus,archivum and fail without it; int 0x80 and sysenter are refused in both modes and their bytes inside immediates are not"
+    echo "SELF-TEST: PASS -- default-mode clean/socket fixtures correct; --potestates union (Christus,ambitus / Christus,rete) admits what it should, Christus alone rejects read and socket correctly, and the prelude's own reader passes under ambitus and fails without it; the openat2 site rules admit the prelude's four constants and refuse each of ten broken sites for exactly its own rule; the prelude's archivum routines pass under Christus,archivum and fail without it; int 0x80 and sysenter are refused in both modes and their bytes inside immediates are not"
     exit 0
   else
     echo "SELF-TEST: FAIL -- clean_rc=$clean_rc(want 0) socket_rc=$socket_rc(want !=0)" \

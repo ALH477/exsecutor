@@ -36,7 +36,7 @@ functio mixtum(x: u64) -> u64 {
     }
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma s = Scriptor.ad_exitum(m.ambitus());
     // classifica: 10 + 20 + 30 + 40 = 100
     firma c = classifica(0) + classifica(1) + classifica(2) + classifica(9);

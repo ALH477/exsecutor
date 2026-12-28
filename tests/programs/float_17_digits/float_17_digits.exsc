@@ -3,7 +3,7 @@
 // DeMoD ulation semitone/sqrt2 constants, DBL_MAX and DBL_MAX - 1 ulp,
 // DBL_MIN, and the smallest subnormal (4.9406564584124654e-324).
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma s = Scriptor.ad_exitum(m.ambitus());
     // 0.1 + 0.2 == 0.30000000000000004 (17 significant digits)
     firma a: f64 = 0.1;

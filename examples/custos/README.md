@@ -58,7 +58,7 @@ caller's counters.
 ## The process: `filtrum.exsc`
 
 The library has no authority. `filtrum.exsc` is the smallest program that can
-run it. Its `initium` derives `ambitus` (the standard streams) from `Mundus` and
+run it. Its `initium` derives `ambitus` (the standard streams) from `Christus` and
 derives nothing else.
 
 The stream format:
@@ -71,8 +71,8 @@ The stream format:
 Built on the reference backend it is a freestanding binary of 5,745 bytes
 (5,287 before the buffered prelude, `bc2ec69`, added its block reader and
 writer), with no interpreter and no dynamic section. `tools/syscall-audit.sh
---potestates Mundus,ambitus` passes on it: the only syscall sites are
-`read(0)` and `write(1)`. The same audit with `--potestates Mundus` alone fails,
+--potestates Christus,ambitus` passes on it: the only syscall sites are
+`read(0)` and `write(1)`. The same audit with `--potestates Christus` alone fails,
 which shows the audit is reading the binary's real surface.
 
 The point is privilege separation that can be checked. A host can hand
@@ -124,7 +124,7 @@ trap's kind then comes back as a return value. That example drives
 
 7. Builds `filtrum` freestanding when fasmg and `INCLUDE` are available. It
    then checks:
-   - the audit passes with `Mundus,ambitus`;
+   - the audit passes with `Christus,ambitus`;
    - the audit fails without `ambitus`;
    - four records come back with verdicts `0 0 3 6`;
    - a truncated record exits 2 and writes nothing.

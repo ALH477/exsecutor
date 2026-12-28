@@ -22,7 +22,7 @@
 # temporary copy of the script with the other phases' calls deleted: the full script
 # cannot go green on the host that wrote this, where clang cannot link UBSan's
 # runtime): compiles and assembles, exit 0, stdout byte-identical to the golden,
-# syscall surface within {Mundus, ambitus}. That run found 182 program directories
+# syscall surface within {Christus, ambitus}. That run found 182 program directories
 # (154 before these 28) and passed 696 checks (584 before), 0 failed: exactly four
 # new checks per directory. The C-backend differential PHASE was not run for
 # these; tests/utf16/matrix.py --c built each library with gcc and clang at -O0 and

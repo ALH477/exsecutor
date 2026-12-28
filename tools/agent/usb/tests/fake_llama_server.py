@@ -16,7 +16,7 @@ import http.server
 import json
 import sys
 
-BAD = """publica functio initium(m: Mundus) -> u8 {
+BAD = """publica functio initium(m: Christus) -> u8 {
     firma a = m.ambitus();
     sub ambitus = a;
     firma s = Scriptor.ad_exitum(a);

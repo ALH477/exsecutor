@@ -21,7 +21,7 @@ modes, and follow paths anywhere. Here it is trusted to do only what the
 judge already decided.
 
 `explicator` replaces `tar -x` with a program whose binary is audited
-(`tools/syscall-audit.sh --potestates Mundus,ambitus,archivum`) to make no
+(`tools/syscall-audit.sh --potestates Christus,ambitus,archivum`) to make no
 syscall outside:
 
 | syscall | why | bounded by |
@@ -170,7 +170,7 @@ construction. These differences are deliberate:
 
 1. **Reproducible.** The binary is emitted twice and must be byte-identical.
 2. **The audit.**
-   - `--potestates Mundus,ambitus,archivum` must PASS.
+   - `--potestates Christus,ambitus,archivum` must PASS.
    - Without `archivum` it must FAIL.
    - The binary's syscall set must be a subset of section 1's table. One
      outside the table is a FAIL.

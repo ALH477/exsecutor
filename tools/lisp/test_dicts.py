@@ -128,7 +128,7 @@ class CrossLanguageParityTests(unittest.TestCase):
   (redde (scribe-textum w msg)))
 
 (definitium (world)
-  (sit a (mundus-ambitus world))
+  (sit a (christus-ambitus world))
   (sit out (scriptor-exitus a))
   (sit-mutabilis (pt Pair) (crea Pair (a 10) (b 5)))
   (sit (nx u64) (bump pt 3))

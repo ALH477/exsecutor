@@ -30,7 +30,7 @@ anything is pushed.
 ## The shape
 
 ```text truth:ignore
-            Mundus
+            Christus
    ┌──────────┼───────────────┐
  ambitus   archivum          rete  (DCF-scoped: UDP, private peers, custos-gated)
  argv,     Directorium ──seal──┐            │

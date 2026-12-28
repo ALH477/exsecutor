@@ -713,10 +713,10 @@ chk_row_pre_marks:
 				;   through its field `a` (spec §4.3)
 	db AST_CAP_AMBITUS	; 2 `Scriptor.a : ambitus`
 	db 0			; 3 `Scriptor.descriptor : i32`
-	db 0			; 4 `functio ambitus(m: Mundus) -> ambitus`
+	db 0			; 4 `functio ambitus(m: Christus) -> ambitus`
 	db 0			; 5 `functio ad_exitum(a: ambitus) -> Scriptor`
 	db 0			; 6 `functio scribe(s: Scriptor, t: textus)`
-	db 0			; 7 `functio alloc(m: Mundus, n: mensura)`
+	db 0			; 7 `functio alloc(m: Christus, n: mensura)`
 	db 0			; 8 `functio scribe_octeto(s: Scriptor, b: u8)`
 	db AST_CAP_AMBITUS	; 9 `structura Lector` -- mark {ambitus}, through
 				;   its field `a`, exactly as row 1. `Lector`
@@ -730,7 +730,7 @@ chk_row_pre_marks:
 	db AST_CAP_ARCHIVUM	; 12 `structura Directorium` -- mark {archivum}
 				;   (ADR 0017), with no FIELD row, `Lector`'s
 				;   precedent: this byte is the mark
-	db 0			; 13 `functio archivum(m: Mundus) -> archivum`
+	db 0			; 13 `functio archivum(m: Christus) -> archivum`
 	db 0			; 14 `functio ad_radicem(a: archivum, via: textus)`
 	db 0			; 15 `functio infra(d: Directorium, via: textus)`
 	db 0			; 16 `functio lege_ex(d: Directorium, via: textus)`
@@ -751,7 +751,7 @@ chk_row_pre_marks:
 				;   The mirror: the authority is the
 				;   RECEIVER's mark, drawn through
 				;   `Lector`'s row 9.
-	db 0			; 25 `functio horologium(m: Mundus) -> horologium`
+	db 0			; 25 `functio horologium(m: Christus) -> horologium`
 	db AST_CAP_HOROLOGIUM	; 26 `structura Horologium` -- mark {horologium} (ADR 0023)
 	db 0			; 27 `functio monotonicum(h: horologium) -> Horologium`
 	db 0			; 28 `functio nunc_ns(c: Horologium) -> u64`
@@ -759,12 +759,12 @@ chk_row_pre_marks:
 	db AST_CAP_HOROLOGIUM	; 30 `structura HorologiumMurale` -- mark {horologium} (ADR 0023)
 	db 0			; 31 `functio murale(h: horologium) -> HorologiumMurale`
 	db 0			; 32 `functio epocha_ns(w: HorologiumMurale) -> u64`
-	db 0			; 33 `functio fortuna(m: Mundus) -> fortuna` (ADR 0024)
+	db 0			; 33 `functio fortuna(m: Christus) -> fortuna` (ADR 0024)
 	db 0			; 34 `functio imple_octetos(f: fortuna, …)`
 	db 0			; 35 `functio alea_u64(f: fortuna) -> u64`
 	db 0			; 36 `functio alea_u32(f: fortuna) -> u32`
 	; ADR 0025: native IPv4 networking (`rete`)
-	db 0			; 37 `functio rete(m: Mundus) -> rete`
+	db 0			; 37 `functio rete(m: Christus) -> rete`
 	db AST_CAP_RETE		; 38 `structura Auscultator` -- mark {rete}
 	db 0			; 39 `functio ausculta(r: rete, ip: u32, portus: u16)`
 	db 0			; 40 `functio portus(l: Auscultator)`
@@ -785,7 +785,7 @@ chk_row_pre_marks:
 	db 0			; 55 `functio paratus(u: Datagramma, ms: u32)`
 	db 0			; 56 `functio claude(u: Datagramma)`
 	; ADR 0027 -- Filum (rows 57..89)
-	db 0			; 57 functio filum(m: Mundus) -> Filum
+	db 0			; 57 functio filum(m: Christus) -> Filum
 	db AST_CAP_FILUM	; 58 structura Operarius -- mark {Filum}
 	db 0			; 59 functio parere
 	db 0			; 60 functio iunge

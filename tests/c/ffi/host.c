@@ -30,10 +30,10 @@ int exsrt_abortus(unsigned kind)
 
 uint64_t exs_initium(unsigned char *p0);
 
-static unsigned char g_mundus[64];
+static unsigned char g_christus[64];
 
 int main(void)
 {
-    (void)g_mundus;
-    return (int)(exs_initium(g_mundus) & 0xFFu);
+    (void)g_christus;
+    return (int)(exs_initium(g_christus) & 0xFFu);
 }
