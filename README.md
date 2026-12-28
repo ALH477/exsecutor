@@ -25,8 +25,15 @@ the two.
 
 ## Get it
 
-There is no tagged release yet; build from a checkout. On `x86_64-linux` the
-freestanding compiler needs only `fasmg`:
+The first release is `v0.4.0`; what it contains is listed in
+[`CHANGELOG.md`](CHANGELOG.md). To build that release from a checkout:
+
+```sh truth:ignore
+git clone --branch v0.4.0 https://github.com/ALH477/exsecutor
+```
+
+or build from the current `main`. On `x86_64-linux` the freestanding
+compiler needs only `fasmg`:
 
 ```sh truth:ignore
 git clone https://github.com/ALH477/exsecutor

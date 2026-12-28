@@ -195,7 +195,7 @@
         if compilerExists then
           assertBuildClosure (buildExsecutorPackage {
             pname = "exsc";
-            version = "0.0.0-unreleased"; # no versioning scheme exists yet; honest placeholder
+            version = "0.4.0";
             # The source root must be ./compiler, not ./compiler/x86_64. The lexer
             # reaches sideways into the shared Unicode tables --
             #   compiler/x86_64/lexer/token.inc:
@@ -904,7 +904,7 @@
         in
         targetPkgs.stdenv.mkDerivation {
           pname = "exsc-c11";
-          version = "0.0.0-unreleased";
+          version = "0.4.0";
           src = ./compiler/bootstrap;
           dontConfigure = true;
           buildPhase = ''
