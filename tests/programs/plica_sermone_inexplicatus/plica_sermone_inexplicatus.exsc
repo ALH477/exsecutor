@@ -1,0 +1,13 @@
+// `t.plica_sermone(sermo)` type-checks when `sermo` is in scope, but the
+// runtime has no locale-sensitive case folder, so the lowering cannot emit
+// it. Requesting an artifact (`-o`, either backend) used to end `exsc` with
+// exit 132 (SIGILL, an `rassert` in `__lwr_call_member`). It is now
+// `EXS-E0305`, "operation not defined on the type", and exit 1, and no
+// artifact is written. Called WITHOUT `sermo` in scope it is still the
+// checker's `EXS-E0421` (tests/conformance/entry01_dotless_i_fold_without_sermo.exsc).
+
+publica functio initium(c: Christus) -> u8 poscit sermo {
+    firma t: textus = "I";
+    firma u: textus = t.plica_sermone(sermo);
+    redde 0;
+}

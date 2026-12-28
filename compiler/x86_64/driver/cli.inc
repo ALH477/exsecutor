@@ -198,6 +198,7 @@ struct DrvCtx
 				; re-zeroes what it owns; nothing here needs the
 				; block pre-zeroed the way BSS already leaves it.
 	field potestates, dd	; 1 once `ego --potestates` has been given
+	field verifica,   dd	; 1 once `ego --verifica` has been given
 end struct
 
 ; ---- the subcommand set, exactly §12's list --------------------------------
@@ -307,6 +308,7 @@ drv_o_epoch  db '--epoch',0
 drv_o_diagn  db '--diagnostica',0
 drv_o_emitte db '--emitte',0
 drv_o_potestates db '--potestates',0
+drv_o_verifica   db '--verifica',0
 drv_v_textus db 'textus',0
 drv_v_json   db 'json',0
 drv_v_tokens db 'tokens',0
@@ -808,6 +810,7 @@ proc drv_ctx_reset
 	mov	dword [r15 + DrvCtx.emitte],    DRV_EMIT_NONE
 	mov	dword [r15 + DrvCtx.emitteset], 0
 	mov	dword [r15 + DrvCtx.potestates], 0
+	mov	dword [r15 + DrvCtx.verifica], 0
 	mov	qword [r15 + DrvCtx.epoch],    0
 	mov	qword [r15 + DrvCtx.hospes],   0
 	mov	qword [r15 + DrvCtx.hospesn],  0
@@ -981,6 +984,21 @@ proc drv_parse, argc, argv
 	mov	dword [r15 + DrvCtx.potestates], 1
 	jmp	.next
   .not_potestates:
+
+	; ---- --verifica (ego only; validates an ego.exsc manifest) ----------
+	mov	rdi, r14
+	mov	rsi, [an]
+	lea	rdx, [drv_o_verifica]
+	call	drv_arg_is
+	test	eax, eax
+	jz	.not_verifica
+	cmp	dword [r15 + DrvCtx.cmd], DRV_CMD_EGO
+	jne	.unknown
+	cmp	dword [r15 + DrvCtx.verifica], 0
+	jne	.repeated
+	mov	dword [r15 + DrvCtx.verifica], 1
+	jmp	.next
+  .not_verifica:
 
 	; ---- --emitte tokens|cst|ast -- spec 18.2's stage-dump mitigation ---
 	mov	rdi, r14

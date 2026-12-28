@@ -1,0 +1,4 @@
+# `t.plica_unicode()` is accepted by the checker and refused by the lowering
+# with EXS-E0305, exit 1, on the reference backend and (by parity) on
+# `--emitte c`. Before the fix both exited 132 (SIGILL).
+TEST: exsc-exit=1

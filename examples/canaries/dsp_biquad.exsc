@@ -1,0 +1,268 @@
+// examples/canaries/dsp_biquad.exsc -- the DSP canary.
+//
+// A preemptive canary (examples/canaries/README.md): a small, real DSP
+// kernel that keeps exercising the language features DSP code leans on --
+// f64 arithmetic in a fixed order, mutable state behind `&mutabilis`,
+// integer fixed point, bitwise operators and wrapping addition -- on both
+// backends, every time tests/run.sh runs.
+//
+// THE KERNEL IS ZERO-CAPABILITY. Every function above `initium` takes no
+// capability, declares no `poscit` row, touches no memory it was not handed
+// and allocates nothing: it is the shape of a routine that can run inside a
+// real-time audio callback. Authority enters once, in `initium`, as the
+// `Christus` parameter (spec 4.1 rule 2), and only `ambitus` is derived from
+// it, to report. The suite audits the binary against Christus,ambitus.
+//
+// WHAT IT COMPUTES
+//
+//   1. An f64 biquad in transposed direct form II:
+//        y  = b0*x + s1
+//        s1 = b1*x - a1*y + s2
+//        s2 = b2*x - a2*y
+//      with the RBJ low-pass coefficients for f0 = fs/8, Q = 1/sqrt(2)
+//      (Butterworth), written as literals. Each output is quantized to
+//      signed Q16 (`* 65536`, truncated toward zero) and the 64 samples of
+//      the impulse response, then of the response to a 32-sample square
+//      wave of period 16, are folded into one FNV-1a 64-bit hash.
+//   2. The same filter in Q14 fixed point on i64, the coefficients rounded
+//      to multiples of 1/16384, each product divided by 16384 (truncating
+//      toward zero, as `/` does). Its impulse and square-wave responses are
+//      folded into a second FNV-1a hash.
+//
+// The square wave is a tone stand-in: the language has no sin/cos yet, and a
+// polynomial sine would test the polynomial, not the filter.
+//
+// FNV-1a needs a wrapping 64-bit multiply, and `*%` is still [OPEN] in the
+// spec, so `mul_wrap` splits both operands into 32-bit halves: every partial
+// product is below 2^64, so the trapping `*` never overflows, and the halves
+// are recombined with `+%`.
+//
+// THE GOLDENS were computed by an independent Python model of exactly this
+// arithmetic (IEEE f64 in the same operation order; Python integers for the
+// fixed-point path), not by running this program, so a backend that rounds
+// or associates differently fails here. tests/programs/canaria_dsp_biquad/
+// holds the exit code and the printed line on the reference backend and on
+// gcc/clang at -O0/-O2 through `--emitte c`.
+
+structura Biquadratum {
+    b0: f64
+    b1: f64
+    b2: f64
+    a1: f64
+    a2: f64
+    s1: f64
+    s2: f64
+}
+
+structura BiquadratumFixum {
+    b0: i64
+    b1: i64
+    b2: i64
+    a1: i64
+    a2: i64
+    s1: i64
+    s2: i64
+}
+
+// RBJ cookbook low-pass, f0 = fs/8, Q = 1/sqrt(2):
+//   w0 = pi/4, cw = sw = sqrt(2)/2, alpha = sw / sqrt(2) = 1/2
+//   b0 = (1 - cw)/2, b1 = 1 - cw, b2 = b0, a0 = 1 + alpha = 3/2,
+//   a1 = -2*cw, a2 = 1 - alpha = 1/2, all normalized by a0.
+functio biquadratum_novum() -> Biquadratum {
+    redde Biquadratum {
+        b0: 0.09763107293781749,
+        b1: 0.19526214587563498,
+        b2: 0.09763107293781749,
+        a1: -0.9428090415820632,
+        a2: 0.3333333333333333,
+        s1: 0.0,
+        s2: 0.0
+    };
+}
+
+functio biquadratum_gradus(f: &mutabilis Biquadratum, x: f64) -> f64 {
+    firma y: f64 = (*f).b0 * x + (*f).s1;
+    firma t1: f64 = (*f).b1 * x - (*f).a1 * y + (*f).s2;
+    firma t2: f64 = (*f).b2 * x - (*f).a2 * y;
+    (*f).s1 = t1;
+    (*f).s2 = t2;
+    redde y;
+}
+
+// The same coefficients rounded to Q14: round(c * 16384).
+functio biquadratum_fixum_novum() -> BiquadratumFixum {
+    redde BiquadratumFixum {
+        b0: 1600,
+        b1: 3199,
+        b2: 1600,
+        a1: -15447,
+        a2: 5461,
+        s1: 0,
+        s2: 0
+    };
+}
+
+// x and the result are Q14.
+functio biquadratum_fixum_gradus(f: &mutabilis BiquadratumFixum, x: i64) -> i64 {
+    firma p0: i64 = (*f).b0 * x;
+    firma y: i64 = p0 / 16384 + (*f).s1;
+    firma p1: i64 = (*f).b1 * x;
+    firma q1: i64 = (*f).a1 * y;
+    firma t1: i64 = p1 / 16384 - q1 / 16384 + (*f).s2;
+    firma p2: i64 = (*f).b2 * x;
+    firma q2: i64 = (*f).a2 * y;
+    firma t2: i64 = p2 / 16384 - q2 / 16384;
+    (*f).s1 = t1;
+    (*f).s2 = t2;
+    redde y;
+}
+
+// (a * b) mod 2^64, without `*%`.
+functio mul_wrap(a: u64, b: u64) -> u64 {
+    firma al: u64 = a & 0xffffffff;
+    firma ah: u64 = a >> 32;
+    firma bl: u64 = b & 0xffffffff;
+    firma bh: u64 = b >> 32;
+    firma ll: u64 = al * bl;
+    firma mm: u64 = (al * bh +% ah * bl) << 32;
+    redde ll +% mm;
+}
+
+functio fnv_octeto(h: u64, b: u8) -> u64 {
+    firma x: u64 = h ^ (b sicut u64);
+    redde mul_wrap(x, 1099511628211);
+}
+
+// Four bytes, little-endian, of the low 32 bits.
+functio fnv_verbum(h: u64, v: u64) -> u64 {
+    mutabilis k: u64 = h;
+    k = fnv_octeto(k, (v & 255) sicut u8);
+    k = fnv_octeto(k, ((v >> 8) & 255) sicut u8);
+    k = fnv_octeto(k, ((v >> 16) & 255) sicut u8);
+    k = fnv_octeto(k, ((v >> 24) & 255) sicut u8);
+    redde k;
+}
+
+// Signed Q16, truncated toward zero, saturated to i32.
+functio quantiza_q16(y: f64) -> i64 {
+    firma s: f64 = y * 65536.0;
+    mutabilis c: f64 = s;
+    si c gt 2147483647.0 {
+        c = 2147483647.0;
+    }
+    si c lt -2147483648.0 {
+        c = -2147483648.0;
+    }
+    firma q: i32 = c sicut i32;
+    redde q sicut i64;
+}
+
+// The excitation: sample 0 of an impulse; a square wave of period 16 and
+// amplitude 1/2 (8192 in Q14) for 32 samples, then silence.
+functio impulsus(n: mensura) -> f64 {
+    si n eq 0 {
+        redde 1.0;
+    }
+    redde 0.0;
+}
+
+functio unda_quadrata(n: mensura) -> f64 {
+    si n ge 32 {
+        redde 0.0;
+    }
+    si (n % 16) lt 8 {
+        redde 0.5;
+    }
+    redde -0.5;
+}
+
+functio responsio_f64(genus: u8) -> u64 {
+    mutabilis f = biquadratum_novum();
+    mutabilis h: u64 = 14695981039346656037;
+    per n in 0..64 {
+        mutabilis x: f64 = 0.0;
+        si genus eq 0 {
+            x = impulsus(n);
+        } aliter {
+            x = unda_quadrata(n);
+        }
+        firma y: f64 = biquadratum_gradus(f, x);
+        firma q: i64 = quantiza_q16(y);
+        h = fnv_verbum(h, q sicut u64);
+    }
+    redde h;
+}
+
+functio responsio_fixa(genus: u8) -> u64 {
+    mutabilis f = biquadratum_fixum_novum();
+    mutabilis h: u64 = 14695981039346656037;
+    per n in 0..64 {
+        mutabilis x: i64 = 0;
+        si genus eq 0 {
+            si n eq 0 {
+                x = 16384;
+            }
+        } aliter {
+            si n lt 32 {
+                x = -8192;
+                si (n % 16) lt 8 {
+                    x = 8192;
+                }
+            }
+        }
+        firma y: i64 = biquadratum_fixum_gradus(f, x);
+        h = fnv_verbum(h, y sicut u64);
+    }
+    redde h;
+}
+
+functio scribe_hex64(s: Scriptor, v: u64) -> mensura {
+    mutabilis w: mensura = 0;
+    per i in 0..16 {
+        firma k: u64 = 60 - 4 * (i sicut u64);
+        firma d: u64 = (v >> k) & 15;
+        mutabilis c: u64 = 48 + d;
+        si d ge 10 {
+            c = 87 + d;
+        }
+        w = w + s.scribe_octeto(c sicut u8);
+    }
+    redde w;
+}
+
+// The harness: derive ambitus, run both kernels, compare with the goldens,
+// report, and return 0 only when every hash matches.
+publica functio initium(m: Christus) -> u8 {
+    firma a = m.ambitus();
+    sub ambitus = a;
+    firma s = Scriptor.ad_exitum(a);
+
+    firma hi: u64 = responsio_f64(0);
+    firma hq: u64 = responsio_f64(1);
+    firma fi: u64 = responsio_fixa(0);
+    firma fq: u64 = responsio_fixa(1);
+
+    mutabilis w: mensura = s.scribe("dsp_biquad f64_impulsus=");
+    w = w + scribe_hex64(s, hi);
+    w = w + s.scribe(" f64_unda=");
+    w = w + scribe_hex64(s, hq);
+    w = w + s.scribe(" fixum_impulsus=");
+    w = w + scribe_hex64(s, fi);
+    w = w + s.scribe(" fixum_unda=");
+    w = w + scribe_hex64(s, fq);
+    w = w + s.scribe_octeto(10);
+
+    si hi ne 0xc630d8415e59741e {
+        redde 1;
+    }
+    si hq ne 0x0c7583d69417e807 {
+        redde 2;
+    }
+    si fi ne 0xf55003afb3c8907d {
+        redde 3;
+    }
+    si fq ne 0x4a2428118ff43186 {
+        redde 4;
+    }
+    redde 0;
+}

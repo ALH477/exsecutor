@@ -227,7 +227,7 @@ struct LwrState
 	field badn,  dd		; the FIRST node at which a capability atom had no
 				;    provider (`lwr_unprovided`), 0 if none. The
 				;    module's answer: `lwr_module` returns it
-	field badp,  dd
+	field badp,  dd		; 1 when `badn` is an unimplemented `plica_*` call (EXS-E0305)
 	gmap   Map		; module-level aggregate `firma` declaration id
 				;    (4 key bytes) -> the global's id. Module
 				;    lifetime (created in `lwr_module` before the

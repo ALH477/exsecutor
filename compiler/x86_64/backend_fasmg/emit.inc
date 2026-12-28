@@ -2292,6 +2292,702 @@ proc __bfa_emit_fsqrt, ctx, module, func, instid
 	return
 endp
 
+; __bfa_emit_flabel(ctx, lblptr, lbllen, instid, tag) -- emit <prefix>f<id>_<tag>
+proc __bfa_emit_flabel, ctx, lblptr, lbllen, instid, tag
+	locals
+	endl
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	call	__bfa_out_lit
+	__bfa_emtxt "f"
+	mov	rdi, [ctx]
+	mov	esi, [instid]
+	call	__bfa_out_u64
+	__bfa_emtxt "_"
+	mov	rdi, [ctx]
+	mov	esi, [tag]
+	call	__bfa_out_u64
+	return
+endp
+
+; __bfa_emit_fabs(ctx, module, func, instid) -- IEEE-754 sign-bit clear
+proc __bfa_emit_fabs, ctx, module, func, instid
+	locals
+		slot av, dd
+		slot tyv, dd
+		slot width, dd
+	endl
+	mov	rdi, [func]
+	mov	esi, [instid]
+	call	bfa_inst_ptr
+	mov	ecx, [rax + BfaInst.a]
+	mov	[av], ecx
+	mov	ecx, [rax + BfaInst.ty]
+	mov	[tyv], ecx
+
+	mov	rdi, [module]
+	mov	esi, [tyv]
+	call	__bfa_emit_fwidth
+	mov	[width], eax
+
+	mov	rdi, [ctx]
+	xor	esi, esi
+	mov	edx, [width]
+	mov	ecx, [av]
+	call	__bfa_emit_fload
+
+	cmp	dword [width], 8
+	jne	.ss
+	__bfa_emtxt 9, "mov", 9, "rax, 9223372036854775807", 10
+	__bfa_emtxt 9, "movq", 9, "xmm1, rax", 10
+	__bfa_emtxt 9, "andpd", 9, "xmm0, xmm1", 10
+	jmp	.tostore
+  .ss:
+	__bfa_emtxt 9, "mov", 9, "ecx, 2147483647", 10
+	__bfa_emtxt 9, "movd", 9, "xmm1, ecx", 10
+	__bfa_emtxt 9, "andps", 9, "xmm0, xmm1", 10
+  .tostore:
+	mov	rdi, [ctx]
+	mov	esi, [width]
+	mov	edx, [instid]
+	call	__bfa_emit_fstore
+	return
+endp
+
+; __bfa_emit_fminmax(ctx, module, func, instid, lblptr, lbllen) -- deterministic
+; IEEE-754-2019 minimum/maximum (NaN-propagating, -0.0 < +0.0).
+proc __bfa_emit_fminmax, ctx, module, func, instid, lblptr, lbllen
+	locals
+		slot op, dd
+		slot av, dd
+		slot bv, dd
+		slot tyv, dd
+		slot width, dd
+	endl
+	mov	rdi, [func]
+	mov	esi, [instid]
+	call	bfa_inst_ptr
+	movzx	ecx, word [rax + BfaInst.op]
+	mov	[op], ecx
+	mov	ecx, [rax + BfaInst.a]
+	mov	[av], ecx
+	mov	ecx, [rax + BfaInst.b]
+	mov	[bv], ecx
+	mov	ecx, [rax + BfaInst.ty]
+	mov	[tyv], ecx
+
+	mov	rdi, [module]
+	mov	esi, [tyv]
+	call	__bfa_emit_fwidth
+	mov	[width], eax
+
+	mov	rdi, [ctx]
+	xor	esi, esi
+	mov	edx, [width]
+	mov	ecx, [av]
+	call	__bfa_emit_fload
+	mov	rdi, [ctx]
+	mov	esi, 1
+	mov	edx, [width]
+	mov	ecx, [bv]
+	call	__bfa_emit_fload
+
+	; if a is NaN -> return a (tag 1 = done)
+	cmp	dword [width], 8
+	jne	.nan_a_ss
+	__bfa_emtxt 9, "ucomisd", 9, "xmm0, xmm0", 10
+	jmp	.nan_a_jp
+  .nan_a_ss:
+	__bfa_emtxt 9, "ucomiss", 9, "xmm0, xmm0", 10
+  .nan_a_jp:
+	__bfa_emtxt 9, "jp", 9
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	mov	ecx, [instid]
+	mov	r8d, 1
+	call	__bfa_emit_flabel
+	mov	rdi, [ctx]
+	call	__bfa_emit_nl
+
+	; if b is NaN -> return b (tag 2 = retb)
+	cmp	dword [width], 8
+	jne	.nan_b_ss
+	__bfa_emtxt 9, "ucomisd", 9, "xmm1, xmm1", 10
+	jmp	.nan_b_jp
+  .nan_b_ss:
+	__bfa_emtxt 9, "ucomiss", 9, "xmm1, xmm1", 10
+  .nan_b_jp:
+	__bfa_emtxt 9, "jp", 9
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	mov	ecx, [instid]
+	mov	r8d, 2
+	call	__bfa_emit_flabel
+	mov	rdi, [ctx]
+	call	__bfa_emit_nl
+
+	; compare a against b
+	cmp	dword [width], 8
+	jne	.cmp_ss
+	__bfa_emtxt 9, "ucomisd", 9, "xmm0, xmm1", 10
+	jmp	.cmp_br
+  .cmp_ss:
+	__bfa_emtxt 9, "ucomiss", 9, "xmm0, xmm1", 10
+  .cmp_br:
+	cmp	dword [op], BFA_OP_FMAX
+	je	.is_max
+	; FMIN: jb done, ja retb, else orp[ds]
+	__bfa_emtxt 9, "jb", 9
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	mov	ecx, [instid]
+	mov	r8d, 1
+	call	__bfa_emit_flabel
+	mov	rdi, [ctx]
+	call	__bfa_emit_nl
+	__bfa_emtxt 9, "ja", 9
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	mov	ecx, [instid]
+	mov	r8d, 2
+	call	__bfa_emit_flabel
+	mov	rdi, [ctx]
+	call	__bfa_emit_nl
+	cmp	dword [width], 8
+	jne	.min_or_ss
+	__bfa_emtxt 9, "orpd", 9, "xmm0, xmm1", 10
+	jmp	.jmp_done
+  .min_or_ss:
+	__bfa_emtxt 9, "orps", 9, "xmm0, xmm1", 10
+	jmp	.jmp_done
+
+  .is_max:
+	; FMAX: ja done, jb retb, else andp[ds]
+	__bfa_emtxt 9, "ja", 9
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	mov	ecx, [instid]
+	mov	r8d, 1
+	call	__bfa_emit_flabel
+	mov	rdi, [ctx]
+	call	__bfa_emit_nl
+	__bfa_emtxt 9, "jb", 9
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	mov	ecx, [instid]
+	mov	r8d, 2
+	call	__bfa_emit_flabel
+	mov	rdi, [ctx]
+	call	__bfa_emit_nl
+	cmp	dword [width], 8
+	jne	.max_and_ss
+	__bfa_emtxt 9, "andpd", 9, "xmm0, xmm1", 10
+	jmp	.jmp_done
+  .max_and_ss:
+	__bfa_emtxt 9, "andps", 9, "xmm0, xmm1", 10
+
+  .jmp_done:
+	__bfa_emtxt 9, "jmp", 9
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	mov	ecx, [instid]
+	mov	r8d, 1
+	call	__bfa_emit_flabel
+	mov	rdi, [ctx]
+	call	__bfa_emit_nl
+
+	; tag 2: retb
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	mov	ecx, [instid]
+	mov	r8d, 2
+	call	__bfa_emit_flabel
+	__bfa_emtxt ":", 10
+	cmp	dword [width], 8
+	jne	.mov_ss
+	__bfa_emtxt 9, "movapd", 9, "xmm0, xmm1", 10
+	jmp	.lbl_done
+  .mov_ss:
+	__bfa_emtxt 9, "movaps", 9, "xmm0, xmm1", 10
+
+  .lbl_done:
+	; tag 1: done
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	mov	ecx, [instid]
+	mov	r8d, 1
+	call	__bfa_emit_flabel
+	__bfa_emtxt ":", 10
+
+	mov	rdi, [ctx]
+	mov	esi, [width]
+	mov	edx, [instid]
+	call	__bfa_emit_fstore
+	return
+endp
+
+; __bfa_emit_fround(ctx, module, func, instid, lblptr, lbllen) -- exact IEEE-754
+; floor/ceil/trunc via integer bit manipulation (SSE2 baseline, zero SSE4.1).
+; Label tags: 1=done, 2=lt0, 3=adj_skip, 4=lt0_neg
+proc __bfa_emit_fround, ctx, module, func, instid, lblptr, lbllen
+	locals
+		slot op, dd
+		slot av, dd
+		slot tyv, dd
+		slot width, dd
+	endl
+	mov	rdi, [func]
+	mov	esi, [instid]
+	call	bfa_inst_ptr
+	movzx	ecx, word [rax + BfaInst.op]
+	mov	[op], ecx
+	mov	ecx, [rax + BfaInst.a]
+	mov	[av], ecx
+	mov	ecx, [rax + BfaInst.ty]
+	mov	[tyv], ecx
+
+	mov	rdi, [module]
+	mov	esi, [tyv]
+	call	__bfa_emit_fwidth
+	mov	[width], eax
+
+	mov	rdi, [ctx]
+	xor	esi, esi
+	mov	edx, [width]
+	mov	ecx, [av]
+	call	__bfa_emit_fload
+
+	cmp	dword [width], 8
+	je	.r64
+
+	; ---- f32 ----
+	__bfa_emtxt 9, "movd", 9, "eax, xmm0", 10
+	__bfa_emtxt 9, "mov", 9, "ecx, eax", 10
+	__bfa_emtxt 9, "shr", 9, "ecx, 23", 10
+	__bfa_emtxt 9, "and", 9, "ecx, 255", 10
+	__bfa_emtxt 9, "sub", 9, "ecx, 127", 10
+	__bfa_emtxt 9, "cmp", 9, "ecx, 23", 10
+	__bfa_emtxt 9, "jge", 9
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	mov	ecx, [instid]
+	mov	r8d, 1
+	call	__bfa_emit_flabel
+	mov	rdi, [ctx]
+	call	__bfa_emit_nl
+	__bfa_emtxt 9, "test", 9, "ecx, ecx", 10
+	__bfa_emtxt 9, "js", 9
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	mov	ecx, [instid]
+	mov	r8d, 2
+	call	__bfa_emit_flabel
+	mov	rdi, [ctx]
+	call	__bfa_emit_nl
+
+	; 0 <= e < 23
+	__bfa_emtxt 9, "mov", 9, "edx, 8388607", 10
+	__bfa_emtxt 9, "shr", 9, "edx, cl", 10
+	cmp	dword [op], BFA_OP_FTRUNCI
+	je	.r32_mask
+	__bfa_emtxt 9, "test", 9, "eax, edx", 10
+	__bfa_emtxt 9, "jz", 9
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	mov	ecx, [instid]
+	mov	r8d, 1
+	call	__bfa_emit_flabel
+	mov	rdi, [ctx]
+	call	__bfa_emit_nl
+	__bfa_emtxt 9, "test", 9, "eax, eax", 10
+	cmp	dword [op], BFA_OP_FFLOOR
+	je	.r32_fl_br
+	__bfa_emtxt 9, "js", 9
+	jmp	.r32_adj_br
+  .r32_fl_br:
+	__bfa_emtxt 9, "jns", 9
+  .r32_adj_br:
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	mov	ecx, [instid]
+	mov	r8d, 3
+	call	__bfa_emit_flabel
+	mov	rdi, [ctx]
+	call	__bfa_emit_nl
+	__bfa_emtxt 9, "lea", 9, "r8d, [edx + 1]", 10
+	__bfa_emtxt 9, "add", 9, "eax, r8d", 10
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	mov	ecx, [instid]
+	mov	r8d, 3
+	call	__bfa_emit_flabel
+	__bfa_emtxt ":", 10
+  .r32_mask:
+	__bfa_emtxt 9, "not", 9, "edx", 10
+	__bfa_emtxt 9, "and", 9, "eax, edx", 10
+	__bfa_emtxt 9, "jmp", 9
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	mov	ecx, [instid]
+	mov	r8d, 1
+	call	__bfa_emit_flabel
+	mov	rdi, [ctx]
+	call	__bfa_emit_nl
+
+	; tag 2: e < 0
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	mov	ecx, [instid]
+	mov	r8d, 2
+	call	__bfa_emit_flabel
+	__bfa_emtxt ":", 10
+	cmp	dword [op], BFA_OP_FTRUNCI
+	jne	.r32_lt0_fc
+	__bfa_emtxt 9, "and", 9, "eax, 2147483648", 10
+	jmp	.r32_done
+  .r32_lt0_fc:
+	__bfa_emtxt 9, "test", 9, "eax, 2147483647", 10
+	__bfa_emtxt 9, "jz", 9
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	mov	ecx, [instid]
+	mov	r8d, 1
+	call	__bfa_emit_flabel
+	mov	rdi, [ctx]
+	call	__bfa_emit_nl
+	__bfa_emtxt 9, "test", 9, "eax, eax", 10
+	__bfa_emtxt 9, "js", 9
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	mov	ecx, [instid]
+	mov	r8d, 4
+	call	__bfa_emit_flabel
+	mov	rdi, [ctx]
+	call	__bfa_emit_nl
+	cmp	dword [op], BFA_OP_FFLOOR
+	je	.r32_lt0_fl_pos
+	__bfa_emtxt 9, "mov", 9, "eax, 1065353216", 10
+	jmp	.r32_lt0_jmpd
+  .r32_lt0_fl_pos:
+	__bfa_emtxt 9, "xor", 9, "eax, eax", 10
+  .r32_lt0_jmpd:
+	__bfa_emtxt 9, "jmp", 9
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	mov	ecx, [instid]
+	mov	r8d, 1
+	call	__bfa_emit_flabel
+	mov	rdi, [ctx]
+	call	__bfa_emit_nl
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	mov	ecx, [instid]
+	mov	r8d, 4
+	call	__bfa_emit_flabel
+	__bfa_emtxt ":", 10
+	cmp	dword [op], BFA_OP_FFLOOR
+	je	.r32_lt0_fl_neg
+	__bfa_emtxt 9, "mov", 9, "eax, 2147483648", 10
+	jmp	.r32_done
+  .r32_lt0_fl_neg:
+	__bfa_emtxt 9, "mov", 9, "eax, 3212836864", 10
+  .r32_done:
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	mov	ecx, [instid]
+	mov	r8d, 1
+	call	__bfa_emit_flabel
+	__bfa_emtxt ":", 10
+	__bfa_emtxt 9, "movd", 9, "xmm0, eax", 10
+	mov	rdi, [ctx]
+	mov	esi, 4
+	mov	edx, [instid]
+	call	__bfa_emit_fstore
+	return
+
+  .r64:
+	; ---- f64 ----
+	__bfa_emtxt 9, "movq", 9, "rax, xmm0", 10
+	__bfa_emtxt 9, "mov", 9, "rcx, rax", 10
+	__bfa_emtxt 9, "shr", 9, "rcx, 52", 10
+	__bfa_emtxt 9, "and", 9, "ecx, 2047", 10
+	__bfa_emtxt 9, "sub", 9, "ecx, 1023", 10
+	__bfa_emtxt 9, "cmp", 9, "ecx, 52", 10
+	__bfa_emtxt 9, "jge", 9
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	mov	ecx, [instid]
+	mov	r8d, 1
+	call	__bfa_emit_flabel
+	mov	rdi, [ctx]
+	call	__bfa_emit_nl
+	__bfa_emtxt 9, "test", 9, "ecx, ecx", 10
+	__bfa_emtxt 9, "js", 9
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	mov	ecx, [instid]
+	mov	r8d, 2
+	call	__bfa_emit_flabel
+	mov	rdi, [ctx]
+	call	__bfa_emit_nl
+
+	; 0 <= e < 52
+	__bfa_emtxt 9, "mov", 9, "rdx, 4503599627370495", 10
+	__bfa_emtxt 9, "shr", 9, "rdx, cl", 10
+	cmp	dword [op], BFA_OP_FTRUNCI
+	je	.r64_mask
+	__bfa_emtxt 9, "test", 9, "rax, rdx", 10
+	__bfa_emtxt 9, "jz", 9
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	mov	ecx, [instid]
+	mov	r8d, 1
+	call	__bfa_emit_flabel
+	mov	rdi, [ctx]
+	call	__bfa_emit_nl
+	__bfa_emtxt 9, "test", 9, "rax, rax", 10
+	cmp	dword [op], BFA_OP_FFLOOR
+	je	.r64_fl_br
+	__bfa_emtxt 9, "js", 9
+	jmp	.r64_adj_br
+  .r64_fl_br:
+	__bfa_emtxt 9, "jns", 9
+  .r64_adj_br:
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	mov	ecx, [instid]
+	mov	r8d, 3
+	call	__bfa_emit_flabel
+	mov	rdi, [ctx]
+	call	__bfa_emit_nl
+	__bfa_emtxt 9, "lea", 9, "r8, [rdx + 1]", 10
+	__bfa_emtxt 9, "add", 9, "rax, r8", 10
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	mov	ecx, [instid]
+	mov	r8d, 3
+	call	__bfa_emit_flabel
+	__bfa_emtxt ":", 10
+  .r64_mask:
+	__bfa_emtxt 9, "not", 9, "rdx", 10
+	__bfa_emtxt 9, "and", 9, "rax, rdx", 10
+	__bfa_emtxt 9, "jmp", 9
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	mov	ecx, [instid]
+	mov	r8d, 1
+	call	__bfa_emit_flabel
+	mov	rdi, [ctx]
+	call	__bfa_emit_nl
+
+	; tag 2: e < 0
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	mov	ecx, [instid]
+	mov	r8d, 2
+	call	__bfa_emit_flabel
+	__bfa_emtxt ":", 10
+	cmp	dword [op], BFA_OP_FTRUNCI
+	jne	.r64_lt0_fc
+	__bfa_emtxt 9, "mov", 9, "rdx, 9223372036854775808", 10
+	__bfa_emtxt 9, "and", 9, "rax, rdx", 10
+	jmp	.r64_done
+  .r64_lt0_fc:
+	__bfa_emtxt 9, "mov", 9, "rdx, 9223372036854775807", 10
+	__bfa_emtxt 9, "test", 9, "rax, rdx", 10
+	__bfa_emtxt 9, "jz", 9
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	mov	ecx, [instid]
+	mov	r8d, 1
+	call	__bfa_emit_flabel
+	mov	rdi, [ctx]
+	call	__bfa_emit_nl
+	__bfa_emtxt 9, "test", 9, "rax, rax", 10
+	__bfa_emtxt 9, "js", 9
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	mov	ecx, [instid]
+	mov	r8d, 4
+	call	__bfa_emit_flabel
+	mov	rdi, [ctx]
+	call	__bfa_emit_nl
+	cmp	dword [op], BFA_OP_FFLOOR
+	je	.r64_lt0_fl_pos
+	__bfa_emtxt 9, "mov", 9, "rax, 4607182418800017408", 10
+	jmp	.r64_lt0_jmpd
+  .r64_lt0_fl_pos:
+	__bfa_emtxt 9, "xor", 9, "eax, eax", 10
+  .r64_lt0_jmpd:
+	__bfa_emtxt 9, "jmp", 9
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	mov	ecx, [instid]
+	mov	r8d, 1
+	call	__bfa_emit_flabel
+	mov	rdi, [ctx]
+	call	__bfa_emit_nl
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	mov	ecx, [instid]
+	mov	r8d, 4
+	call	__bfa_emit_flabel
+	__bfa_emtxt ":", 10
+	cmp	dword [op], BFA_OP_FFLOOR
+	je	.r64_lt0_fl_neg
+	__bfa_emtxt 9, "mov", 9, "rax, 9223372036854775808", 10
+	jmp	.r64_done
+  .r64_lt0_fl_neg:
+	__bfa_emtxt 9, "mov", 9, "rax, 13830554455654793216", 10
+  .r64_done:
+	mov	rdi, [ctx]
+	mov	rsi, [lblptr]
+	mov	rdx, [lbllen]
+	mov	ecx, [instid]
+	mov	r8d, 1
+	call	__bfa_emit_flabel
+	__bfa_emtxt ":", 10
+	__bfa_emtxt 9, "movq", 9, "xmm0, rax", 10
+	mov	rdi, [ctx]
+	mov	esi, 8
+	mov	edx, [instid]
+	call	__bfa_emit_fstore
+	return
+endp
+
+; __bfa_emit_bitcast(ctx, module, func, instid) -- exact IEEE-754 bit-cast
+; between f32 <-> u32 and f64 <-> u64.
+proc __bfa_emit_bitcast, ctx, module, func, instid
+	locals
+		slot av, dd
+		slot tyv, dd
+		slot dkind, dd
+		slot dwidth, dd
+		slot skind, dd
+	endl
+	mov	rdi, [func]
+	mov	esi, [instid]
+	call	bfa_inst_ptr
+	mov	ecx, [rax + BfaInst.a]
+	mov	[av], ecx
+	mov	ecx, [rax + BfaInst.ty]
+	mov	[tyv], ecx
+
+	mov	rdi, [func]
+	mov	esi, [av]
+	call	bfa_inst_ptr
+	mov	esi, [rax + BfaInst.ty]
+	mov	rdi, [module]
+	call	__bfa_ty_info
+	mov	[skind], edx
+
+	mov	rdi, [module]
+	mov	esi, [tyv]
+	call	__bfa_ty_info
+	mov	[dkind], edx
+	mov	[dwidth], eax
+
+	cmp	dword [dkind], BFA_TK_U
+	je	.to_int
+	cmp	dword [dkind], BFA_TK_F32
+	je	.to_f32
+	cmp	dword [dkind], BFA_TK_F64
+	je	.to_f64
+	jmp	.bad
+
+  .to_int:
+	cmp	dword [skind], BFA_TK_F32
+	je	.f32_to_u32
+	cmp	dword [skind], BFA_TK_F64
+	je	.f64_to_u64
+	jmp	.bad
+  .f32_to_u32:
+	mov	rdi, [ctx]
+	xor	esi, esi
+	mov	edx, 4
+	mov	ecx, [av]
+	call	__bfa_emit_fload
+	__bfa_emtxt 9, "movd", 9, "eax, xmm0", 10
+	mov	rdi, [ctx]
+	mov	esi, [instid]
+	call	__bfa_out_movq_slot_rax
+	return
+  .f64_to_u64:
+	mov	rdi, [ctx]
+	xor	esi, esi
+	mov	edx, 8
+	mov	ecx, [av]
+	call	__bfa_emit_fload
+	__bfa_emtxt 9, "movq", 9, "rax, xmm0", 10
+	mov	rdi, [ctx]
+	mov	esi, [instid]
+	call	__bfa_out_movq_slot_rax
+	return
+
+  .to_f32:
+	mov	rdi, [ctx]
+	mov	esi, [av]
+	call	__bfa_out_movq_rax_slot
+	__bfa_emtxt 9, "movd", 9, "xmm0, eax", 10
+	mov	rdi, [ctx]
+	mov	esi, 4
+	mov	edx, [instid]
+	call	__bfa_emit_fstore
+	return
+
+  .to_f64:
+	mov	rdi, [ctx]
+	mov	esi, [av]
+	call	__bfa_out_movq_rax_slot
+	__bfa_emtxt 9, "movq", 9, "xmm0, rax", 10
+	mov	rdi, [ctx]
+	mov	esi, 8
+	mov	edx, [instid]
+	call	__bfa_emit_fstore
+	return
+
+  .bad:
+	jmp	.after_bad
+  .badmsg db "bitcast: supported pairs are f32<->u32 and f64<->u64"
+  .after_bad:
+	lea	rdi, [.badmsg]
+	mov	rsi, .after_bad - .badmsg
+	call	__bfa_emit_die
+endp
+
 proc __bfa_emit_fneg, ctx, module, func, instid
 	locals
 		slot av, dd
@@ -7668,13 +8364,52 @@ proc __bfa_emit_inst, ctx, module, func, instid, lblptr, lbllen
   .notfma:
 	cmp	dword [op], BFA_OP_BITCAST
 	jne	.notbitcast
-	jmp	.after_bcmsg
-  .bcmsg db "bitcast: nothing in-tree produces it, and its semantics are [OPEN] (ssa-ir.md 2.3)"
-  .after_bcmsg:
-	lea	rdi, [.bcmsg]
-	mov	rsi, .after_bcmsg - .bcmsg
-	call	__bfa_emit_die
+	mov	rdi, [ctx]
+	mov	rsi, [module]
+	mov	rdx, [func]
+	mov	ecx, [instid]
+	call	__bfa_emit_bitcast
+	return
   .notbitcast:
+	cmp	dword [op], BFA_OP_FABS
+	jne	.notfabs
+	mov	rdi, [ctx]
+	mov	rsi, [module]
+	mov	rdx, [func]
+	mov	ecx, [instid]
+	call	__bfa_emit_fabs
+	return
+  .notfabs:
+	cmp	dword [op], BFA_OP_FMIN
+	je	.dofminmax
+	cmp	dword [op], BFA_OP_FMAX
+	jne	.notfminmax
+  .dofminmax:
+	mov	rdi, [ctx]
+	mov	rsi, [module]
+	mov	rdx, [func]
+	mov	ecx, [instid]
+	mov	r8, [lblptr]
+	mov	r9, [lbllen]
+	call	__bfa_emit_fminmax
+	return
+  .notfminmax:
+	cmp	dword [op], BFA_OP_FFLOOR
+	je	.dofround
+	cmp	dword [op], BFA_OP_FCEIL
+	je	.dofround
+	cmp	dword [op], BFA_OP_FTRUNCI
+	jne	.notfround
+  .dofround:
+	mov	rdi, [ctx]
+	mov	rsi, [module]
+	mov	rdx, [func]
+	mov	ecx, [instid]
+	mov	r8, [lblptr]
+	mov	r9, [lbllen]
+	call	__bfa_emit_fround
+	return
+  .notfround:
 	cmp	dword [op], BFA_OP_INDEX
 	jne	.notindex
 	mov	rdi, [ctx]

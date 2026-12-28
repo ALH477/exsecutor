@@ -800,6 +800,85 @@ proc lex_tokenize, lx
 	call	__lex_scan_continue
 	mov	r14, rax
 
+	; ---- HASH token (§8.4, §8.6, §10.1): `sha256-` + hex digits --------
+	; One spelling (`sha256`, lowercase, matching `0x`'s precedent): only
+	; enters the hash rule when immediately followed by `-` and an ASCII
+	; hex digit, so `sha256`, `sha256 - x` and `sha256-x` stay ordinary
+	; identifiers / expressions and never collide with valid code.
+	mov	rax, r14
+	sub	rax, [tstart]
+	cmp	rax, 6
+	jne	.not_hash
+	mov	rcx, [tstart]
+	cmp	dword [r12 + rcx], 'sha2'
+	jne	.not_hash
+	cmp	word [r12 + rcx + 4], '56'
+	jne	.not_hash
+	lea	rax, [r14 + 1]
+	cmp	rax, r13
+	jae	.not_hash
+	cmp	byte [r12 + r14], '-'
+	jne	.not_hash
+	movzx	eax, byte [r12 + r14 + 1]
+	cmp	al, '0'
+	jb	.not_hash
+	cmp	al, '9'
+	jbe	.hash_scan
+	or	al, 0x20
+	cmp	al, 'a'
+	jb	.not_hash
+	cmp	al, 'f'
+	ja	.not_hash
+  .hash_scan:
+	inc	r14			; consume '-'
+  .hash_loop:
+	cmp	r14, r13
+	jae	.hash_end
+	movzx	eax, byte [r12 + r14]
+	cmp	al, '0'
+	jb	.hash_chk
+	cmp	al, '9'
+	jbe	.hash_step
+	or	al, 0x20
+	cmp	al, 'a'
+	jb	.hash_chk
+	cmp	al, 'f'
+	ja	.hash_chk
+  .hash_step:
+	inc	r14
+	jmp	.hash_loop
+  .hash_chk:
+	; A hash literal that runs into an identifier character (`sha256-1a2g`,
+	; `sha256-1a2_3`) is EXS-E0210 -- consumed whole, reported once, exact
+	; same discipline as `0x1G`.
+	cmp	byte [r12 + r14], '_'
+	je	.num_bad
+	mov	rdi, r12
+	add	rdi, r14
+	mov	rsi, r13
+	sub	rsi, r14
+	call	__diag_utf8_decode
+	mov	edi, eax
+	call	xid_continue
+	test	eax, eax
+	jnz	.num_bad
+  .hash_end:
+	mov	rdi, [rbx + Lexer.interner]
+	mov	rsi, r12
+	add	rsi, [tstart]
+	mov	rdx, r14
+	sub	rdx, [tstart]
+	call	intern_id
+	mov	rdi, rbx
+	mov	esi, TOK_HASH
+	mov	edx, eax
+	mov	rcx, [tstart]
+	mov	r8,  r14
+	sub	r8,  rcx
+	call	__lex_push
+	jmp	.next
+  .not_hash:
+
 	mov	rdi, r12
 	add	rdi, [tstart]
 	mov	rsi, r14

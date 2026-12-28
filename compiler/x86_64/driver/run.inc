@@ -1059,6 +1059,16 @@ proc drv_aedifica, argc, argv
 	test	eax, eax
 	jnz	.usage_hint
 
+	; `exsc ego --verifica FILE` evaluates an ego.exsc manifest directly
+	; without building (§10.2), so --hospes is not required on that path.
+	cmp	dword [r15 + DrvCtx.cmd], DRV_CMD_EGO
+	jne	.need_hospes
+	cmp	dword [r15 + DrvCtx.verifica], 0
+	je	.need_hospes
+	cmp	dword [r15 + DrvCtx.nsrc], 0
+	je	.no_source
+	jmp	.emitte_c_ok
+  .need_hospes:
 	cmp	qword [r15 + DrvCtx.hospes], 0
 	je	.no_hospes
 	cmp	qword [r15 + DrvCtx.hospesn], 0
@@ -1290,6 +1300,16 @@ proc drv_aedifica, argc, argv
 	mov	r8,  [r15 + DrvCtx.work]
 	mov	r9,  [r15 + DrvCtx.cmap]
 	call	cst_tree_init
+	cmp	dword [r15 + DrvCtx.cmd], DRV_CMD_EGO
+	jne	.parse_module
+	cmp	dword [r15 + DrvCtx.verifica], 0
+	je	.parse_module
+	mov	rdi, [r15 + DrvCtx.parser]
+	mov	rsi, [r15 + DrvCtx.lx]
+	mov	rdx, [r15 + DrvCtx.ctree]
+	call	cst_parse_ego
+	jmp	.report
+  .parse_module:
 	mov	rdi, [r15 + DrvCtx.parser]
 	mov	rsi, [r15 + DrvCtx.lx]
 	mov	rdx, [r15 + DrvCtx.ctree]
@@ -1714,6 +1734,8 @@ proc drv_aedifica, argc, argv
 	return
 
   .ego:
+	cmp	dword [r15 + DrvCtx.verifica], 0
+	jne	.ego_ok
 	cmp	dword [r15 + DrvCtx.emitteset], 0
 	jne	.ego_req_ok
 	cmp	dword [r15 + DrvCtx.potestates], 0
@@ -1865,11 +1887,19 @@ proc drv_aedifica, argc, argv
 	jmp	.ego_c3
   .ego_atoms:
 	xor	ebx, ebx
+	xor	r13d, r13d		; count of atoms emitted so far (for ', ' separator)
   .ego_a_loop:
 	cmp	ebx, 11
-	jae	.ego_s
+	jae	.ego_a_tail
 	bt	qword [drvpot], rbx
 	jnc	.ego_a_next
+	test	r13d, r13d
+	jz	.ego_a_noc
+	mov	byte [r12], ','
+	mov	byte [r12 + 1], ' '
+	add	r12, 2
+  .ego_a_noc:
+	inc	r13d
 	lea	rax, [drv_ego_tab]
 	mov	ecx, ebx
 	shl	rcx, 4
@@ -1878,19 +1908,21 @@ proc drv_aedifica, argc, argv
 	mov	rcx, [rax + 8]
   .ego_c4:
 	test	rcx, rcx
-	jz	.ego_sp
+	jz	.ego_a_next
 	mov	al, [rsi]
 	mov	[r12], al
 	inc	rsi
 	inc	r12
 	dec	rcx
 	jmp	.ego_c4
-  .ego_sp:
-	mov	byte [r12], ' '
-	inc	r12
   .ego_a_next:
 	inc	ebx
 	jmp	.ego_a_loop
+  .ego_a_tail:
+	test	r13d, r13d
+	jz	.ego_s
+	mov	byte [r12], ' '
+	inc	r12
   .ego_s:
 	lea	rsi, [drv_ego_sfx]
 	mov	ecx, drv_ego_sfx_len
@@ -1935,6 +1967,10 @@ proc drv_aedifica, argc, argv
 	; written to OUT yet (`bfa_emit_program` is below), so a diagnostic exit
 	; leaves no object.
 	;
+	; Bit 32 of the answer marks the other refusal that comes back this way:
+	; the first `plica_unicode` or `plica_sermone` call, which the checker
+	; accepts and the lowering cannot emit. That one is `EXS-E0305`.
+	;
 	; `[UNTESTED]` END TO END, and said so: no source reaches this today. The
 	; closure shapes that would are refused by the checker now
 	; (`__chk_row_lamof`), and the lowering refuses a lambda before it lowers
@@ -1942,10 +1978,14 @@ proc drv_aedifica, argc, argv
 	; is tests/unit/lwr_unprovided.asm. The fix text `__chk_fix_e0421` builds
 	; is not attached: it needs the checker's frame stack, which is gone.
 	mov	r12, rax
+	mov	rdx, 421
+	bt	r12, 32			; bit 32: an unimplemented `plica_*` call
+	jnc	.lwcode
+	mov	rdx, 305
+  .lwcode:
+	mov	ecx, r12d			; the node, without the tag bit
 	mov	rdi, [r15 + DrvCtx.chk]
 	mov	rsi, CHK_P_ROWS
-	mov	rdx, 421
-	mov	rcx, r12
 	call	chk_raise
 	mov	rdi, [r15 + DrvCtx.chk]
 	call	chk_flush
