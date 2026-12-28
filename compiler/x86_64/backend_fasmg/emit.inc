@@ -2311,6 +2311,126 @@ proc __bfa_emit_flabel, ctx, lblptr, lbllen, instid, tag
 	return
 endp
 
+; __bfa_emit_ftrans_un(ctx, module, func, instid) -- FSIN / FCOS / FEXP / FLN
+; Calls the deterministic SSE2 f64 helper in prelude/math.asm; f32 widens to
+; f64 before the call and rounds back to f32 after.
+proc __bfa_emit_ftrans_un, ctx, module, func, instid
+	locals
+		slot op,    dd
+		slot av,    dd
+		slot tyv,   dd
+		slot width, dd
+	endl
+	mov	rdi, [func]
+	mov	esi, [instid]
+	call	bfa_inst_ptr
+	movzx	ecx, word [rax + BfaInst.op]
+	mov	[op], ecx
+	mov	ecx, [rax + BfaInst.a]
+	mov	[av], ecx
+	mov	ecx, [rax + BfaInst.ty]
+	mov	[tyv], ecx
+
+	mov	rdi, [module]
+	mov	esi, [tyv]
+	call	__bfa_emit_fwidth
+	mov	[width], eax
+
+	mov	rax, [ctx]
+	mov	dword [rax + BfaPrintCtx.math_used], 1
+
+	mov	rdi, [ctx]
+	xor	esi, esi
+	mov	edx, [width]
+	mov	ecx, [av]
+	call	__bfa_emit_fload
+
+	cmp	dword [width], 4
+	jne	.call_op
+	__bfa_emtxt 9, "cvtss2sd", 9, "xmm0, xmm0", 10
+  .call_op:
+	cmp	dword [op], BFA_OP_FSIN
+	je	.do_sin
+	cmp	dword [op], BFA_OP_FCOS
+	je	.do_cos
+	cmp	dword [op], BFA_OP_FEXP
+	je	.do_exp
+	__bfa_emtxt 9, "call", 9, "exsrt_fln_f64", 10
+	jmp	.after_call
+  .do_sin:
+	__bfa_emtxt 9, "call", 9, "exsrt_fsin_f64", 10
+	jmp	.after_call
+  .do_cos:
+	__bfa_emtxt 9, "call", 9, "exsrt_fcos_f64", 10
+	jmp	.after_call
+  .do_exp:
+	__bfa_emtxt 9, "call", 9, "exsrt_fexp_f64", 10
+  .after_call:
+	cmp	dword [width], 4
+	jne	.tostore
+	__bfa_emtxt 9, "cvtsd2ss", 9, "xmm0, xmm0", 10
+  .tostore:
+	mov	rdi, [ctx]
+	mov	esi, [width]
+	mov	edx, [instid]
+	call	__bfa_emit_fstore
+	return
+endp
+
+; __bfa_emit_fatan2(ctx, module, func, instid) -- FATAN2(y, x)
+proc __bfa_emit_fatan2, ctx, module, func, instid
+	locals
+		slot av,    dd
+		slot bv,    dd
+		slot tyv,   dd
+		slot width, dd
+	endl
+	mov	rdi, [func]
+	mov	esi, [instid]
+	call	bfa_inst_ptr
+	mov	ecx, [rax + BfaInst.a]
+	mov	[av], ecx
+	mov	ecx, [rax + BfaInst.b]
+	mov	[bv], ecx
+	mov	ecx, [rax + BfaInst.ty]
+	mov	[tyv], ecx
+
+	mov	rdi, [module]
+	mov	esi, [tyv]
+	call	__bfa_emit_fwidth
+	mov	[width], eax
+
+	mov	rax, [ctx]
+	mov	dword [rax + BfaPrintCtx.math_used], 1
+
+	mov	rdi, [ctx]
+	xor	esi, esi
+	mov	edx, [width]
+	mov	ecx, [av]
+	call	__bfa_emit_fload
+	mov	rdi, [ctx]
+	mov	esi, 1
+	mov	edx, [width]
+	mov	ecx, [bv]
+	call	__bfa_emit_fload
+
+	cmp	dword [width], 4
+	jne	.call_a2
+	__bfa_emtxt 9, "cvtss2sd", 9, "xmm0, xmm0", 10
+	__bfa_emtxt 9, "cvtss2sd", 9, "xmm1, xmm1", 10
+  .call_a2:
+	__bfa_emtxt 9, "call", 9, "exsrt_fatan2_f64", 10
+	cmp	dword [width], 4
+	jne	.tostore
+	__bfa_emtxt 9, "cvtsd2ss", 9, "xmm0, xmm0", 10
+  .tostore:
+	mov	rdi, [ctx]
+	mov	esi, [width]
+	mov	edx, [instid]
+	call	__bfa_emit_fstore
+	return
+endp
+
 ; __bfa_emit_fabs(ctx, module, func, instid) -- IEEE-754 sign-bit clear
 proc __bfa_emit_fabs, ctx, module, func, instid
 	locals
@@ -8410,6 +8530,31 @@ proc __bfa_emit_inst, ctx, module, func, instid, lblptr, lbllen
 	call	__bfa_emit_fround
 	return
   .notfround:
+	cmp	dword [op], BFA_OP_FSIN
+	je	.doftrans_un
+	cmp	dword [op], BFA_OP_FCOS
+	je	.doftrans_un
+	cmp	dword [op], BFA_OP_FEXP
+	je	.doftrans_un
+	cmp	dword [op], BFA_OP_FLN
+	jne	.notftrans_un
+  .doftrans_un:
+	mov	rdi, [ctx]
+	mov	rsi, [module]
+	mov	rdx, [func]
+	mov	ecx, [instid]
+	call	__bfa_emit_ftrans_un
+	return
+  .notftrans_un:
+	cmp	dword [op], BFA_OP_FATAN2
+	jne	.notfatan2
+	mov	rdi, [ctx]
+	mov	rsi, [module]
+	mov	rdx, [func]
+	mov	ecx, [instid]
+	call	__bfa_emit_fatan2
+	return
+  .notfatan2:
 	cmp	dword [op], BFA_OP_INDEX
 	jne	.notindex
 	mov	rdi, [ctx]
@@ -8652,6 +8797,7 @@ proc bfa_emit_module, module, arena
 	mov	[ctx], rax
 	mov	rcx, [module]
 	mov	[rax + BfaPrintCtx.module], rcx
+	mov	dword [rax + BfaPrintCtx.math_used], 0
 
 	mov	rdi, [arena]
 	mov	rsi, sizeof.Vec
@@ -8718,6 +8864,19 @@ proc bfa_emit_module, module, arena
 	lea	rsi, [.lit_trap]
 	mov	rdx, .after_trap - .lit_trap
 	call	__bfa_out_lit
+
+	mov	rax, [ctx]
+	cmp	dword [rax + BfaPrintCtx.math_used], 0
+	je	.no_math_blob
+	jmp	.after_math_blob
+  .math_blob:
+	file	'../prelude/math.asm'
+  .after_math_blob:
+	mov	rdi, [ctx]
+	lea	rsi, [.math_blob]
+	mov	rdx, .after_math_blob - .math_blob
+	call	__bfa_out_bytes
+  .no_math_blob:
 
 	mov	rdi, [ctx]
 	mov	rdi, [rdi + BfaPrintCtx.obuf]

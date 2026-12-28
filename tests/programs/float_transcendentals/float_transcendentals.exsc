@@ -1,0 +1,232 @@
+// Deterministic f32/f64 transcendental & helper math intrinsics, end to end on
+// both the freestanding SSE2 fasmg backend and the C11 backend (--emitte c).
+//
+// Returns 100 when every bit-exact check passes, or the 1-based check index of
+// the first failure.
+
+functio check_clampa_fma() -> u8 {
+    // 1-9: clampa on f32 and f64 (normal, signed zero, NaN propagation)
+    firma lo32: f32 = -1.0;
+    firma hi32: f32 = 2.0;
+    firma v32: f32 = 5.0;
+    si v32.clampa(lo32, hi32).octeti_u32() ne hi32.octeti_u32() { redde 1; }
+    firma v32n: f32 = -3.0;
+    si v32n.clampa(lo32, hi32).octeti_u32() ne lo32.octeti_u32() { redde 2; }
+    firma v32m: f32 = 0.5;
+    si v32m.clampa(lo32, hi32).octeti_u32() ne v32m.octeti_u32() { redde 3; }
+    firma p0_32: f32 = 0.0;
+    firma m0_32_bits: u32 = 2147483648;
+    firma m0_32: f32 = m0_32_bits.ad_f32();
+    si m0_32.clampa(p0_32, hi32).octeti_u32() ne 0 { redde 4; }
+    firma nan32_bits: u32 = 2143289344; // 0x7fc00000
+    firma nan32: f32 = nan32_bits.ad_f32();
+    si nan32.clampa(lo32, hi32).octeti_u32() ne nan32_bits { redde 5; }
+    si v32m.clampa(nan32, hi32).octeti_u32() ne nan32_bits { redde 6; }
+    si v32m.clampa(lo32, nan32).octeti_u32() ne nan32_bits { redde 7; }
+
+    firma lo64: f64 = -1.5;
+    firma hi64: f64 = 2.5;
+    firma v64: f64 = 10.0;
+    si v64.clampa(lo64, hi64).octeti_u64() ne hi64.octeti_u64() { redde 8; }
+    firma nan64_bits: u64 = 9221120237041090560; // 0x7ff8000000000000
+    firma nan64: f64 = nan64_bits.ad_f64();
+    si nan64.clampa(lo64, hi64).octeti_u64() ne nan64_bits { redde 9; }
+
+    // 10-12: fma (deterministic non-contracted (x * a) + b) on f32 and f64
+    firma a32: f32 = 3.0;
+    firma b32: f32 = 4.0;
+    firma c32: f32 = 5.0;
+    firma exp32: f32 = 17.0;
+    si a32.fma(b32, c32).octeti_u32() ne exp32.octeti_u32() { redde 10; }
+    firma a64: f64 = 1.5;
+    firma b64: f64 = 2.5;
+    firma c64: f64 = -0.75;
+    firma exp64: f64 = 3.0;
+    si a64.fma(b64, c64).octeti_u64() ne exp64.octeti_u64() { redde 11; }
+    // Verify non-contraction: (1 + 2^-27) * (1 + 2^-27) - (1 + 2^-26) == 0.0 under two roundings
+    firma u27_bits: u64 = 4607182418833571840; // 0x3ff0000008000000 = 1 + 2^-27
+    firma u26_bits: u64 = 4607182418867126272; // 0x3ff0000010000000 = 1 + 2^-26
+    firma u27: f64 = u27_bits.ad_f64();
+    firma nu26_bits: u64 = u26_bits + 9223372036854775808;
+    firma nu26: f64 = nu26_bits.ad_f64();
+    si u27.fma(u27, nu26).octeti_u64() ne 0 { redde 12; }
+
+    redde 0;
+}
+
+functio check_exp_ln_f64() -> u8 {
+    firma p0: f64 = 0.0;
+    firma m0_bits: u64 = 9223372036854775808;
+    firma m0: f64 = m0_bits.ad_f64();
+    firma pinf_bits: u64 = 9218868437227405312;  // 0x7ff0000000000000
+    firma ninf_bits: u64 = 18442240474082181120; // 0xfff0000000000000
+    firma qnan_bits: u64 = 9221120237041090560;  // 0x7ff8000000000000
+
+    // 14-27: exp(f64) normal, subnormal, overflow, underflow, edge cases
+    si p0.exp().octeti_u64() ne 4607182418800017408 { redde 14; }
+    si m0.exp().octeti_u64() ne 4607182418800017408 { redde 15; }
+    firma x1: f64 = 1.0;
+    si x1.exp().octeti_u64() ne 4613303445314885481 { redde 16; }
+    firma xm1: f64 = -1.0;
+    si xm1.exp().octeti_u64() ne 4600298746774613816 { redde 17; }
+    firma x05: f64 = 0.5;
+    si x05.exp().octeti_u64() ne 4610103999673009820 { redde 18; }
+    firma xm20: f64 = -20.0;
+    si xm20.exp().octeti_u64() ne 4477057993643618919 { redde 19; }
+    firma x100: f64 = 100.0;
+    si x100.exp().octeti_u64() ne 5256625774849891317 { redde 20; }
+    firma xm7085: f64 = -708.5;
+    si xm7085.exp().octeti_u64() ne 4060456990316460 { redde 21; }
+    firma xm740: f64 = -740.0;
+    si xm740.exp().octeti_u64() ne 85 { redde 22; }
+    firma x710: f64 = 710.0;
+    si x710.exp().octeti_u64() ne pinf_bits { redde 23; }
+    firma xm750: f64 = -750.0;
+    si xm750.exp().octeti_u64() ne 0 { redde 24; }
+    si pinf_bits.ad_f64().exp().octeti_u64() ne pinf_bits { redde 25; }
+    si ninf_bits.ad_f64().exp().octeti_u64() ne 0 { redde 26; }
+    si qnan_bits.ad_f64().exp().octeti_u64() ne qnan_bits { redde 27; }
+
+    // 28-39: ln(f64) normal, subnormal, edge cases
+    si x1.ln().octeti_u64() ne 0 { redde 28; }
+    firma x2: f64 = 2.0;
+    si x2.ln().octeti_u64() ne 4604418534313441775 { redde 29; }
+    si x05.ln().octeti_u64() ne 13827790571168217583 { redde 30; }
+    firma x1000: f64 = 1000.0;
+    si x1000.ln().octeti_u64() ne 4619463459452485536 { redde 31; }
+    firma m100_bits: u64 = 3110860544497550640; // 0x2b2bff2ee48e0530 = 1e-100
+    firma exact_m100: f64 = m100_bits.ad_f64();
+    si exact_m100.ln().octeti_u64() ne 13865677554486826226 { redde 32; }
+    si p0.ln().octeti_u64() ne ninf_bits { redde 33; }
+    si m0.ln().octeti_u64() ne ninf_bits { redde 34; }
+    si xm1.ln().octeti_u64() ne qnan_bits { redde 35; }
+    si ninf_bits.ad_f64().ln().octeti_u64() ne qnan_bits { redde 36; }
+    si pinf_bits.ad_f64().ln().octeti_u64() ne pinf_bits { redde 37; }
+    si qnan_bits.ad_f64().ln().octeti_u64() ne qnan_bits { redde 38; }
+    firma min_sub_bits: u64 = 1;
+    firma min_sub: f64 = min_sub_bits.ad_f64();
+    firma ln_sub: f64 = min_sub.ln();
+    si ln_sub ge -744.0 { redde 39; }
+
+    redde 0;
+}
+
+functio check_trig_f64() -> u8 {
+    firma p0: f64 = 0.0;
+    firma m0_bits: u64 = 9223372036854775808;
+    firma m0: f64 = m0_bits.ad_f64();
+    firma pinf_bits: u64 = 9218868437227405312;
+    firma ninf_bits: u64 = 18442240474082181120;
+    firma qnan_bits: u64 = 9221120237041090560;
+
+    // 40-61: sin/cos normal, Cody-Waite, Payne-Hanek (1e6, 1e20, 1e100), edges
+    si p0.sinus().octeti_u64() ne 0 { redde 40; }
+    si m0.sinus().octeti_u64() ne m0_bits { redde 41; }
+    si p0.cosinus().octeti_u64() ne 4607182418800017408 { redde 42; }
+    si m0.cosinus().octeti_u64() ne 4607182418800017408 { redde 43; }
+    firma x05: f64 = 0.5;
+    si x05.sinus().octeti_u64() ne 4602308182625945072 { redde 44; }
+    si x05.cosinus().octeti_u64() ne 4606079780542709072 { redde 45; }
+    firma xm05: f64 = -0.5;
+    si xm05.sinus().octeti_u64() ne 13825680219480720880 { redde 46; }
+    firma x1: f64 = 1.0;
+    si x1.sinus().octeti_u64() ne 4605754516372524270 { redde 47; }
+    si x1.cosinus().octeti_u64() ne 4603041830072026764 { redde 48; }
+    firma x100: f64 = 100.0;
+    si x100.sinus().octeti_u64() ne 13826108192625282488 { redde 49; }
+    si x100.cosinus().octeti_u64() ne 4605942297449095136 { redde 50; }
+    firma xm1000: f64 = -1000.0;
+    si xm1000.sinus().octeti_u64() ne 13828995125181292652 { redde 51; }
+    si xm1000.cosinus().octeti_u64() ne 4603240679942123963 { redde 52; }
+    firma x1e6: f64 = 1000000.0;
+    si x1e6.sinus().octeti_u64() ne 13823348579196524648 { redde 53; }
+    si x1e6.cosinus().octeti_u64() ne 4606612732610269996 { redde 54; }
+    firma b1e20: u64 = 4906019910204099648;
+    firma x1e20: f64 = b1e20.ad_f64();
+    si x1e20.sinus().octeti_u64() ne 13827359163295818833 { redde 55; }
+    si x1e20.cosinus().octeti_u64() ne 4605056453202808127 { redde 56; }
+    firma b1e100: u64 = 6103021453049119613;
+    firma x1e100: f64 = b1e100.ad_f64();
+    si x1e100.sinus().octeti_u64() ne 13823900616546751321 { redde 57; }
+    si x1e100.cosinus().octeti_u64() ne 4606504395019403765 { redde 58; }
+    si pinf_bits.ad_f64().sinus().octeti_u64() ne qnan_bits { redde 59; }
+    si ninf_bits.ad_f64().cosinus().octeti_u64() ne qnan_bits { redde 60; }
+    si qnan_bits.ad_f64().sinus().octeti_u64() ne qnan_bits { redde 61; }
+
+    redde 0;
+}
+
+functio check_atan2_and_f32() -> u8 {
+    firma p0: f64 = 0.0;
+    firma m0_bits: u64 = 9223372036854775808;
+    firma m0: f64 = m0_bits.ad_f64();
+    firma pinf_bits: u64 = 9218868437227405312;
+    firma ninf_bits: u64 = 18442240474082181120;
+    firma qnan_bits: u64 = 9221120237041090560;
+    firma pi_bits: u64 = 4614256656552045848;     // 0x400921fb54442d18
+    firma npi_bits: u64 = 13837628693406821656;   // 0xc00921fb54442d18
+    firma pio2_bits: u64 = 4609753056924675352;   // 0x3ff921fb54442d18
+    firma npio2_bits: u64 = 13833125093779451160; // 0xbff921fb54442d18
+    firma pio4_bits: u64 = 4605249457297304856;   // 0x3fe921fb54442d18
+    firma pi3o4_bits: u64 = 4612488097114038738;  // 0x4002d97c7f3321d2
+
+    // 62-79: atan2(y, x) all 4 quadrants + axes + infinities + NaN
+    firma p1: f64 = 1.0;
+    firma n1: f64 = -1.0;
+    si p1.atan2(p1).octeti_u64() ne pio4_bits { redde 62; }
+    si p1.atan2(n1).octeti_u64() ne pi3o4_bits { redde 63; }
+    si n1.atan2(p1).octeti_u64() ne (pio4_bits + m0_bits) { redde 64; }
+    si n1.atan2(n1).octeti_u64() ne (pi3o4_bits + m0_bits) { redde 65; }
+    firma y02: f64 = 0.2;
+    firma y05: f64 = 0.5;
+    firma y08: f64 = 0.8;
+    firma y3: f64 = 3.0;
+    firma x4: f64 = 4.0;
+    si y02.atan2(p1).octeti_u64() ne 4596279944848811532 { redde 66; }
+    si y05.atan2(p1).octeti_u64() ne 4602023952714414927 { redde 67; }
+    si y08.atan2(p1).octeti_u64() ne 4604252745657215635 { redde 68; }
+    si y3.atan2(x4).octeti_u64() ne 4603971362252824289 { redde 69; }
+    si p0.atan2(p0).octeti_u64() ne 0 { redde 70; }
+    si m0.atan2(p0).octeti_u64() ne m0_bits { redde 71; }
+    si p0.atan2(m0).octeti_u64() ne pi_bits { redde 72; }
+    si m0.atan2(m0).octeti_u64() ne npi_bits { redde 73; }
+    si p1.atan2(p0).octeti_u64() ne pio2_bits { redde 74; }
+    si n1.atan2(p0).octeti_u64() ne npio2_bits { redde 75; }
+    si pinf_bits.ad_f64().atan2(pinf_bits.ad_f64()).octeti_u64() ne pio4_bits { redde 76; }
+    si pinf_bits.ad_f64().atan2(ninf_bits.ad_f64()).octeti_u64() ne pi3o4_bits { redde 77; }
+    si p1.atan2(ninf_bits.ad_f64()).octeti_u64() ne pi_bits { redde 78; }
+    si qnan_bits.ad_f64().atan2(p1).octeti_u64() ne qnan_bits { redde 79; }
+
+    // 80-87: f32 transcendentals (widened through f64 kernel)
+    firma f1: f32 = 1.0;
+    firma f2: f32 = 2.0;
+    firma f3: f32 = 3.0;
+    firma f4: f32 = 4.0;
+    si f1.exp().octeti_u32() ne 1076754516 { redde 80; }
+    si f2.ln().octeti_u32() ne 1060205080 { redde 81; }
+    si f1.sinus().octeti_u32() ne 1062693540 { redde 82; }
+    si f1.cosinus().octeti_u32() ne 1057640768 { redde 83; }
+    si f3.atan2(f4).octeti_u32() ne 1059372157 { redde 84; }
+    firma f1e20_bits: u32 = 1621981420; // 0x60ad78ec = 1e20f
+    firma f1e20: f32 = f1e20_bits.ad_f32();
+    si f1e20.sinus().octeti_u32() ne 1059591529 { redde 85; }
+    firma fneg1: f32 = -1.0;
+    si fneg1.ln().octeti_u32() ne 2143289344 { redde 86; }
+    firma fpinf_bits: u32 = 2139095040;
+    firma fpinf: f32 = fpinf_bits.ad_f32();
+    si fpinf.sinus().octeti_u32() ne 2143289344 { redde 87; }
+
+    redde 0;
+}
+
+publica functio initium(m: Christus) -> u8 {
+    firma c1: u8 = check_clampa_fma();
+    si c1 ne 0 { redde c1; }
+    firma c2: u8 = check_exp_ln_f64();
+    si c2 ne 0 { redde c2; }
+    firma c3: u8 = check_trig_f64();
+    si c3 ne 0 { redde c3; }
+    firma c4: u8 = check_atan2_and_f32();
+    si c4 ne 0 { redde c4; }
+    redde 100;
+}

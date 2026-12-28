@@ -2371,15 +2371,24 @@ proc __lwr_call_member, lwrsp, lwrn, lwrdst
 	mov	rdi, [rdi + Ast.names]
 	mov	esi, [lwrnm]
 	call	intern_bytes
+	cmp	rdx, 2
+	je	.f_len2
 	cmp	rdx, 3
 	je	.f_len3
 	cmp	rdx, 5
 	je	.f_len5
 	cmp	rdx, 6
 	je	.f_len6
+	cmp	rdx, 7
+	je	.f_len7
 	cmp	rdx, 10
 	je	.f_len10
 	jmp	.pre_iface
+  .f_len2:
+	cmp	word [rax], 'ln'
+	jne	.pre_iface
+	mov	r12d, BFA_OP_FLN
+	jmp	.emit_f_un
   .f_len3:
 	cmp	word [rax], 'ab'
 	jne	.f_try_min
@@ -2396,18 +2405,47 @@ proc __lwr_call_member, lwrsp, lwrn, lwrdst
 	jmp	.emit_f_bin
   .f_try_max:
 	cmp	word [rax], 'ma'
-	jne	.pre_iface
+	jne	.f_try_fma
 	cmp	byte [rax + 2], 'x'
 	jne	.pre_iface
 	mov	r12d, BFA_OP_FMAX
 	jmp	.emit_f_bin
+  .f_try_fma:
+	cmp	word [rax], 'fm'
+	jne	.f_try_exp
+	cmp	byte [rax + 2], 'a'
+	jne	.pre_iface
+	mov	r12d, BFA_OP_FMUL
+	mov	dword [lwrk], BFA_OP_FADD
+	jmp	.emit_f_tern2
+  .f_try_exp:
+	cmp	word [rax], 'ex'
+	jne	.pre_iface
+	cmp	byte [rax + 2], 'p'
+	jne	.pre_iface
+	mov	r12d, BFA_OP_FEXP
+	jmp	.emit_f_un
   .f_len5:
 	cmp	dword [rax], 'radi'
-	jne	.pre_iface
+	jne	.f_try_sinus
 	cmp	byte [rax + 4], 'x'
 	jne	.pre_iface
 	mov	r12d, BFA_OP_FSQRT
 	jmp	.emit_f_un
+  .f_try_sinus:
+	cmp	dword [rax], 'sinu'
+	jne	.f_try_atan2
+	cmp	byte [rax + 4], 's'
+	jne	.pre_iface
+	mov	r12d, BFA_OP_FSIN
+	jmp	.emit_f_un
+  .f_try_atan2:
+	cmp	dword [rax], 'atan'
+	jne	.pre_iface
+	cmp	byte [rax + 4], '2'
+	jne	.pre_iface
+	mov	r12d, BFA_OP_FATAN2
+	jmp	.emit_f_bin
   .f_len6:
 	cmp	dword [rax], 'tect'
 	jne	.f_try_trunca
@@ -2417,10 +2455,27 @@ proc __lwr_call_member, lwrsp, lwrn, lwrdst
 	jmp	.emit_f_un
   .f_try_trunca:
 	cmp	dword [rax], 'trun'
-	jne	.pre_iface
+	jne	.f_try_clampa
 	cmp	word [rax + 4], 'ca'
 	jne	.pre_iface
 	mov	r12d, BFA_OP_FTRUNCI
+	jmp	.emit_f_un
+  .f_try_clampa:
+	cmp	dword [rax], 'clam'
+	jne	.pre_iface
+	cmp	word [rax + 4], 'pa'
+	jne	.pre_iface
+	mov	r12d, BFA_OP_FMAX
+	mov	dword [lwrk], BFA_OP_FMIN
+	jmp	.emit_f_tern2
+  .f_len7:
+	cmp	dword [rax], 'cosi'
+	jne	.pre_iface
+	cmp	word [rax + 4], 'nu'
+	jne	.pre_iface
+	cmp	byte [rax + 6], 's'
+	jne	.pre_iface
+	mov	r12d, BFA_OP_FCOS
 	jmp	.emit_f_un
   .f_len10:
 	cmp	dword [rax], 'pavi'
@@ -2498,6 +2553,57 @@ proc __lwr_call_member, lwrsp, lwrn, lwrdst
 	mov	r9d, eax
 	mov	rdi, rbx
 	mov	esi, r12d
+	xor	rdx, rdx
+	mov	ecx, [lwrir]
+	mov	r8d, r13d
+	call	lwr_emit
+	return
+
+  .emit_f_tern2:
+	; Two-step ternary float op: op2(op1(recv, arg0), arg1)
+	; Used by clampa (fmin(fmax(x, lo), hi)) and fma (fadd(fmul(x, a), b)).
+	mov	rdi, rbx
+	mov	esi, [lwrn]
+	call	__lwr_nty
+	mov	rdi, rbx
+	mov	esi, eax
+	call	lwr_ty_ir
+	mov	[lwrir], eax
+	mov	rdi, rbx
+	mov	esi, [lwrrecv]
+	call	lwr_expr
+	mov	r13d, eax
+	mov	rdi, rbx
+	mov	esi, [lwrn]
+	call	__lwr_node
+	mov	esi, [rax + AstNode.b]
+	mov	rdi, rbx
+	xor	edx, edx
+	call	__lwr_listat
+	mov	rdi, rbx
+	mov	esi, eax
+	call	lwr_expr
+	mov	r9d, eax
+	mov	rdi, rbx
+	mov	esi, r12d
+	xor	rdx, rdx
+	mov	ecx, [lwrir]
+	mov	r8d, r13d
+	call	lwr_emit
+	mov	r13d, eax
+	mov	rdi, rbx
+	mov	esi, [lwrn]
+	call	__lwr_node
+	mov	esi, [rax + AstNode.b]
+	mov	rdi, rbx
+	mov	edx, 1
+	call	__lwr_listat
+	mov	rdi, rbx
+	mov	esi, eax
+	call	lwr_expr
+	mov	r9d, eax
+	mov	rdi, rbx
+	mov	esi, [lwrk]
 	xor	rdx, rdx
 	mov	ecx, [lwrir]
 	mov	r8d, r13d

@@ -2741,6 +2741,7 @@ SILENT_BY_DESIGN=(
   receptio_vec_awgn_vacuum_m12db_s2     # expect-exit=1, c-differentia=nightly-sweep
   receptio_vec_freq_loopback_m300hz     # expect-exit=2, c-differentia=nightly-sweep
   float_math_intrinsics            # expect-exit=100, no stdout by design --
+  float_transcendentals            # expect-exit=100, no stdout by design --
   radix_quadrata                   # expect-exit=100, no stdout by design --
                                    # §5.4's square root: six checks, each
                                    # signalling through the exit status, the

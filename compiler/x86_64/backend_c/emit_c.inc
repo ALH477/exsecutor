@@ -1852,6 +1852,14 @@ proc __bfc_emit_funary_helper, ctx, module, func, instid
 	je	.do_ffloor
 	cmp	dword [op], BFA_OP_FCEIL
 	je	.do_fceil
+	cmp	dword [op], BFA_OP_FSIN
+	je	.do_fsin
+	cmp	dword [op], BFA_OP_FCOS
+	je	.do_fcos
+	cmp	dword [op], BFA_OP_FEXP
+	je	.do_fexp
+	cmp	dword [op], BFA_OP_FLN
+	je	.do_fln
 	; BFA_OP_FTRUNCI
 	cmp	dword [is64], 1
 	je	.tr64
@@ -1883,6 +1891,38 @@ proc __bfc_emit_funary_helper, ctx, module, func, instid
 	jmp	.arg
   .ce64:
 	__bfc_emtxt "exsi_fceil_f64("
+	jmp	.arg
+  .do_fsin:
+	cmp	dword [is64], 1
+	je	.si64
+	__bfc_emtxt "exsi_fsin_f32("
+	jmp	.arg
+  .si64:
+	__bfc_emtxt "exsi_fsin_f64("
+	jmp	.arg
+  .do_fcos:
+	cmp	dword [is64], 1
+	je	.co64
+	__bfc_emtxt "exsi_fcos_f32("
+	jmp	.arg
+  .co64:
+	__bfc_emtxt "exsi_fcos_f64("
+	jmp	.arg
+  .do_fexp:
+	cmp	dword [is64], 1
+	je	.ex64
+	__bfc_emtxt "exsi_fexp_f32("
+	jmp	.arg
+  .ex64:
+	__bfc_emtxt "exsi_fexp_f64("
+	jmp	.arg
+  .do_fln:
+	cmp	dword [is64], 1
+	je	.ln64
+	__bfc_emtxt "exsi_fln_f32("
+	jmp	.arg
+  .ln64:
+	__bfc_emtxt "exsi_fln_f64("
   .arg:
 	mov	rdi, [ctx]
 	mov	esi, [av]
@@ -1929,12 +1969,22 @@ proc __bfc_emit_fminmax, ctx, module, func, instid
 
 	cmp	dword [op], BFA_OP_FMAX
 	je	.do_max
+	cmp	dword [op], BFA_OP_FATAN2
+	je	.do_atan2
 	cmp	dword [is64], 1
 	je	.mn64
 	__bfc_emtxt "exsi_fmin_f32("
 	jmp	.args
   .mn64:
 	__bfc_emtxt "exsi_fmin_f64("
+	jmp	.args
+  .do_atan2:
+	cmp	dword [is64], 1
+	je	.a264
+	__bfc_emtxt "exsi_fatan2_f32("
+	jmp	.args
+  .a264:
+	__bfc_emtxt "exsi_fatan2_f64("
 	jmp	.args
   .do_max:
 	cmp	dword [is64], 1
@@ -5576,6 +5626,14 @@ proc __bfc_emit_inst, ctx, module, func, instid
 	cmp	dword [op], BFA_OP_FCEIL
 	je	.dofunh
 	cmp	dword [op], BFA_OP_FTRUNCI
+	je	.dofunh
+	cmp	dword [op], BFA_OP_FSIN
+	je	.dofunh
+	cmp	dword [op], BFA_OP_FCOS
+	je	.dofunh
+	cmp	dword [op], BFA_OP_FEXP
+	je	.dofunh
+	cmp	dword [op], BFA_OP_FLN
 	jne	.n_funh
   .dofunh:
 	mov	rdi, [ctx]
@@ -5588,6 +5646,8 @@ proc __bfc_emit_inst, ctx, module, func, instid
 	cmp	dword [op], BFA_OP_FMIN
 	je	.dofmm
 	cmp	dword [op], BFA_OP_FMAX
+	je	.dofmm
+	cmp	dword [op], BFA_OP_FATAN2
 	jne	.n_fmm
   .dofmm:
 	mov	rdi, [ctx]

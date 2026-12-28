@@ -196,6 +196,11 @@ BFA_OP_FMAX     = 69	; float max (IEEE-754 maximum): %v = fmax F %a %b -> F
 BFA_OP_FFLOOR   = 70	; float floor: %v = ffloor F %a -> F
 BFA_OP_FCEIL    = 71	; float ceil: %v = fceil F %a -> F
 BFA_OP_FTRUNCI  = 72	; float round-to-integral toward zero: %v = ftrunci F %a -> F
+BFA_OP_FSIN     = 73	; float sine: %v = fsin F %a -> F
+BFA_OP_FCOS     = 74	; float cosine: %v = fcos F %a -> F
+BFA_OP_FATAN2   = 75	; float atan2(y, x): %v = fatan2 F %y %x -> F
+BFA_OP_FEXP     = 76	; float exp(x): %v = fexp F %a -> F
+BFA_OP_FLN      = 77	; float ln(x): %v = fln F %a -> F
 
 ; ---- operand shapes (drives parse.inc's tokenizer AND print.inc's
 ; re-emission -- one interpreter for both directions, never two).
@@ -1355,6 +1360,11 @@ __bfa_opd_tab:
 	db	BFA_OPD_A			; 70 FFLOOR
 	db	BFA_OPD_A			; 71 FCEIL
 	db	BFA_OPD_A			; 72 FTRUNCI
+	db	BFA_OPD_A			; 73 FSIN
+	db	BFA_OPD_A			; 74 FCOS
+	db	BFA_OPD_A or BFA_OPD_B		; 75 FATAN2
+	db	BFA_OPD_A			; 76 FEXP
+	db	BFA_OPD_A			; 77 FLN
 __bfa_opd_tab_end:
 
 ; __bfa_opd_of(func, valueid) -> eax = the descriptor byte for this

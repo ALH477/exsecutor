@@ -1018,6 +1018,11 @@ proc __bfa_optab_init, p
 	bfa_opdef 'ffloor',  BFA_OP_FFLOOR,  BFA_SH_UN
 	bfa_opdef 'fceil',   BFA_OP_FCEIL,   BFA_SH_UN
 	bfa_opdef 'ftrunci', BFA_OP_FTRUNCI, BFA_SH_UN
+	bfa_opdef 'fsin',    BFA_OP_FSIN,    BFA_SH_UN
+	bfa_opdef 'fcos',    BFA_OP_FCOS,    BFA_SH_UN
+	bfa_opdef 'fatan2',  BFA_OP_FATAN2,  BFA_SH_BIN
+	bfa_opdef 'fexp',    BFA_OP_FEXP,    BFA_SH_UN
+	bfa_opdef 'fln',     BFA_OP_FLN,     BFA_SH_UN
 	bfa_opdef 'fext',    BFA_OP_FEXT,    BFA_SH_UN
 	bfa_opdef 'ftrunc',  BFA_OP_FTRUNC,  BFA_SH_UN
 	bfa_opdef 'itof',    BFA_OP_ITOF,    BFA_SH_UN

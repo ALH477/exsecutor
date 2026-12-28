@@ -430,7 +430,7 @@ proc __bfc_module_uses_float, module
   .notv:
 	cmp	ecx, BFA_OP_FABS
 	jb	.iinc
-	cmp	ecx, BFA_OP_FTRUNCI
+	cmp	ecx, BFA_OP_FLN
 	jbe	.yes
   .iinc:
 	inc	r13d
