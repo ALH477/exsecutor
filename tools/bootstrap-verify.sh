@@ -31,9 +31,13 @@ cmp "$WORKDIR/stage1_x86_64.c" "$WORKDIR/stage1_aarch64.c"
 cmp "$WORKDIR/stage1_x86_64.c" "$WORKDIR/stage1_riscv64.c"
 echo "  [ok] Stage 0 C11 identical across x86_64-linux, aarch64-linux, riscv64-linux ($(wc -c < "$WORKDIR/stage1_x86_64.c") bytes)"
 
+# Clang warns on unused static inline helpers in the fixed emitted prologue;
+# GCC does not. The differential harness passes -Wno-unused-function for that
+# reason (docs/design/c-backend.md, finding 15). The nix devShell sets CC=clang,
+# so make bootstrap needs the same flag or -Werror fails the Stage 1 build.
 # Stage 1: compile with host C11 compiler
 "$CC" -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function "$WORKDIR/stage1_x86_64.c" "$HOST" -o "$WORKDIR/exsc-stage1"
-echo "  [ok] Stage 1 C11 host binary built (-std=c11 -O2 -Wall -Wextra -Werror)"
+echo "  [ok] Stage 1 C11 host binary built (-std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function)"
 
 # Stage 1 -> Stage 2: self-compile exsc_self.exsc
 "$WORKDIR/exsc-stage1" aedifica --hospes x86_64-linux --emitte c "$SRC" -o "$WORKDIR/stage2.c"
