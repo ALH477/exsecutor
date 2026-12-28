@@ -15,6 +15,9 @@ Subcommands:
   penus verify [--offline] <dir>   re-check <dir>/ego.clausum (no network)
   penus audit <dir>                capability ceiling + hash audit, fail closed
   penus nix-fod <ego.clausum>      Nix attrset pinning each dependency
+  penus aedifica DIR [--hospes TARGET] [--emitte {elf,c}] [-o OUT]
+                 [--exsc PATH] [--offline]
+                                   verify, audit, then build with exsc
 
 Exit status: 0 ok, 1 refused (audit/verify failure, malformed input),
 2 usage error.
@@ -741,6 +744,8 @@ class Resolved:
         self.tree = tree
         self.declared = declared
         self.requested = requested
+        self.dir = None         # materialized source tree (aedifica only)
+        self.manifest_path = None
 
 
 class Package:
@@ -793,9 +798,13 @@ def resolve(root, workdir):
                 raise PenusError("dependency %r: %s: poscit row item %r is not a known capability atom"
                                  % (name, uf, u))
             rel = os.path.relpath(os.path.normpath(os.path.join(pkg_dir, src.location)), root)
-            out.append(Resolved(name, src.kind, rel.replace(os.sep, "/"),
-                                src.pin if src.kind != "local" else None,
-                                tree, declared, requested))
+            r = Resolved(name, src.kind, rel.replace(os.sep, "/"),
+                         src.pin if src.kind != "local" else None,
+                         tree, declared, requested)
+            r.dir = dep_dir
+            if dep_manifest is not None:
+                r.manifest_path = os.path.join(dep_dir, MANIFEST)
+            out.append(r)
             if dep_manifest is not None:
                 out.extend(walk(dep_dir, dep_manifest, chain + [name]))
         return out
@@ -1007,6 +1016,297 @@ def nix_fod(lock_path):
 
 
 # --------------------------------------------------------------------------
+# aedifica -- build a locked package with exsc
+# --------------------------------------------------------------------------
+#
+# exsc has no import statement (spec 8.5 item 5): the SOURCE files named on
+# one `exsc aedifica` command line form one compilation unit, one module
+# (spec 12).  So a package and its resolved dependencies are built as one
+# unit, and penus decides which files go in and in which order:
+#
+#   1. dependencies, depth-first post-order (a dependency's own dependencies
+#      before it), siblings ordered by the UTF-8 bytes of the name;
+#   2. the package itself last.
+#
+# Within one tree, files are ordered by the UTF-8 bytes of their path
+# relative to that tree.  Every .exsc file is a source except ego.exsc,
+# which is the manifest.  The lockfile is required, so a build only happens
+# against hashes that `penus lock` recorded.
+#
+# --emitte elf (the default): exsc writes fasmg text, and penus assembles it
+# with fasmg into a freestanding ELF binary.  --emitte c: exsc writes one
+# C11 translation unit and penus stops there.
+
+SOURCES_MAX = 256          # DRV_SOURCES_MAX in compiler/x86_64/driver/cli.inc
+EMITTE_KINDS = ("elf", "c")
+# exsc's closed --hospes table (compiler/x86_64/driver/cli.inc).
+HOSPES_C_ONLY = ("riscv64-linux", "aarch64-linux", "mips64-none-o64")
+TOOL_TIMEOUT = 600
+
+
+def _run_tool(argv, env=None):
+    try:
+        return subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              env=env, timeout=TOOL_TIMEOUT)
+    except FileNotFoundError:
+        raise PenusError("cannot execute %s" % argv[0])
+    except PermissionError:
+        raise PenusError("cannot execute %s: permission denied" % argv[0])
+    except subprocess.TimeoutExpired:
+        raise PenusError("%s timed out" % argv[0])
+
+
+def _repo_root():
+    return os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+def find_exsc(explicit):
+    if explicit is not None:
+        if not os.path.isfile(explicit) or not os.access(explicit, os.X_OK):
+            raise PenusError("--exsc %s is not an executable file" % explicit)
+        return os.path.abspath(explicit)
+    cand = os.path.join(_repo_root(), "build", "exsc")
+    if os.path.isfile(cand) and os.access(cand, os.X_OK):
+        return cand
+    for d in os.environ.get("PATH", "").split(os.pathsep):
+        if not d:
+            continue
+        c = os.path.join(d, "exsc")
+        if os.path.isfile(c) and os.access(c, os.X_OK):
+            return os.path.abspath(c)
+    raise PenusError("exsc not found: pass --exsc PATH, or build it with make "
+                     "(looked in %s and on PATH)" % cand)
+
+
+def find_fasmg():
+    env = os.environ.get("FASMG")
+    if env:
+        if os.path.isfile(env) and os.access(env, os.X_OK):
+            return os.path.abspath(env)
+        raise PenusError("FASMG=%s is not an executable file" % env)
+    for d in os.environ.get("PATH", "").split(os.pathsep):
+        if not d:
+            continue
+        cand = os.path.join(d, "fasmg")
+        if os.path.isfile(cand) and os.access(cand, os.X_OK):
+            return os.path.abspath(cand)
+    raise PenusError("fasmg not found: --emitte elf assembles exsc's fasmg text into an "
+                     "ELF binary; put fasmg on PATH or set FASMG")
+
+
+def _fasmg_env():
+    env = dict(os.environ)
+    if not env.get("INCLUDE"):
+        vendor = os.path.join(_repo_root(), "vendor", "fasmg-x86")
+        if os.path.isdir(vendor):
+            env["INCLUDE"] = vendor
+    return env
+
+
+def _tree_sources(tree):
+    """Compilable .exsc files of one tree, ordered by relative-path UTF-8 bytes."""
+    found = []
+    stack = [tree]
+    while stack:
+        d = stack.pop()
+        with os.scandir(d) as it:
+            for e in it:
+                if e.name in EXCLUDED_NAMES:
+                    continue
+                if e.is_symlink():
+                    raise PenusError("symlink rejected: %s" % e.path)
+                if e.is_dir(follow_symlinks=False):
+                    stack.append(e.path)
+                elif e.is_file(follow_symlinks=False) and e.name.endswith(".exsc") \
+                        and e.name != MANIFEST:
+                    found.append(os.path.relpath(e.path, tree))
+    found.sort(key=lambda p: p.encode("utf-8", "surrogateescape"))
+    return [os.path.join(tree, p) for p in found]
+
+
+def build_order(root, pkg):
+    """[(label, tree dir)] in compilation order: dependencies first."""
+    by_name = {d.name: d for d in pkg.deps}
+    order = []
+    done = set()
+
+    def visit(pkg_dir, manifest, chain):
+        sources = load_sources(pkg_dir)
+        for name in sorted(set(manifest.fontes) | set(sources), key=lambda s: s.encode("utf-8")):
+            if name in chain:
+                raise PenusError("dependency cycle through %r" % name)
+            d = by_name.get(name)
+            if d is None or d.dir is None:
+                raise PenusError("dependency %r was not resolved" % name)
+            if name in done:
+                continue
+            if d.manifest_path is not None:
+                visit(d.dir, load_manifest(d.dir), chain + [name])
+            if name not in done:
+                done.add(name)
+                order.append((name, d.dir))
+
+    visit(root, pkg.manifest, [pkg.manifest.name])
+    order.append((pkg.manifest.name, root))
+    return order
+
+
+def _within(path, base):
+    path = os.path.realpath(path)
+    base = os.path.realpath(base)
+    return path == base or path.startswith(base.rstrip(os.sep) + os.sep)
+
+
+def verifica_manifests(exsc, manifests):
+    problems = []
+    for m in manifests:
+        cp = _run_tool([exsc, "ego", "--verifica", m])
+        if cp.returncode != 0:
+            text = (cp.stderr + cp.stdout).decode("utf-8", "replace").strip()
+            problems.append("exsc ego --verifica rejected %s (exit %d)%s"
+                            % (m, cp.returncode, (":\n" + text) if text else ""))
+    return problems
+
+
+def aedifica(root, hospes, emitte, out, exsc_path):
+    """Build root.  Returns (exit status, problems, stdout line or None)."""
+    import shutil
+    root = os.path.abspath(root)
+    if os.path.islink(root):
+        raise PenusError("symlink rejected: %s" % root)
+    if not os.path.isdir(root):
+        raise PenusError("not a directory: %s" % root)
+    exsc = find_exsc(exsc_path)
+
+    with tempfile.TemporaryDirectory(prefix="penus-aedifica-") as wd:
+        pkg = resolve(root, wd)
+        _pkg, problems = check(root, require_lock=True)
+        manifests = [os.path.join(root, MANIFEST)]
+        manifests += [d.manifest_path for d in pkg.deps if d.manifest_path]
+        problems += verifica_manifests(exsc, manifests)
+
+        if hospes is None:
+            hs = pkg.manifest.hospites
+            if len(hs) == 1:
+                hospes = hs[0]
+            else:
+                raise PenusError("--hospes TARGET is required: %s lists %d hospites"
+                                 % (MANIFEST, len(hs)))
+        if pkg.manifest.hospites and hospes not in pkg.manifest.hospites:
+            problems.append("--hospes %s is not in %s hospites [ %s ]"
+                            % (hospes, MANIFEST, ", ".join(pkg.manifest.hospites)))
+        if emitte == "elf" and hospes in HOSPES_C_ONLY:
+            problems.append("--hospes %s has no native backend in exsc; build it with --emitte c"
+                            % hospes)
+        if problems:
+            return 1, problems, None
+
+        units = []
+        for _label, tree in build_order(root, pkg):
+            units.extend(_tree_sources(tree))
+        if not units:
+            return 1, ["no .exsc sources to compile in %s or its dependencies" % root], None
+        if len(units) > SOURCES_MAX:
+            return 1, ["%d source files exceed exsc's limit of %d per compilation unit"
+                       % (len(units), SOURCES_MAX)], None
+        # Every compiled file must come from the package or a resolved
+        # dependency tree; nothing reached through a link or an escape.
+        allowed = [root] + [d.dir for d in pkg.deps if d.dir]
+        for f in units:
+            if os.path.islink(f) or not any(_within(f, b) for b in allowed):
+                return 1, ["source %s is outside the resolved package trees" % f], None
+
+        if out is None:
+            base = pkg.manifest.name.replace("/", "_")
+            # Beside the package, not inside it: an artifact written into the
+            # tree would change the tree hash the lockfile records.
+            out = os.path.join(os.path.dirname(root), base + (".c" if emitte == "c" else ".elf"))
+        out = os.path.abspath(out)
+        for label, tree in [("the package", root)] + [(d.name, d.dir) for d in pkg.deps if d.dir]:
+            if _within(os.path.dirname(out), tree) or _within(out, tree):
+                return 1, ["output %s is inside %s (%s); an artifact written into a "
+                           "source tree changes its tree hash, so write it elsewhere with -o OUT"
+                           % (out, label, tree)], None
+        outdir = os.path.dirname(out)
+        if not os.path.isdir(outdir):
+            return 1, ["output directory does not exist: %s" % outdir], None
+        if os.path.isdir(out):
+            return 1, ["output path is a directory: %s" % out], None
+
+        stage = tempfile.mkdtemp(prefix=".penus-aedifica-", dir=outdir)
+        try:
+            if emitte == "c":
+                artifact = os.path.join(stage, "out.c")
+                cmd = [exsc, "aedifica", "--hospes", hospes, "--emitte", "c"] + units + ["-o", artifact]
+            else:
+                artifact = os.path.join(stage, "out.s")
+                cmd = [exsc, "aedifica", "--hospes", hospes] + units + ["-o", artifact]
+            cp = _run_tool(cmd)
+            if cp.returncode != 0 or not os.path.isfile(artifact):
+                text = (cp.stderr + cp.stdout).decode("utf-8", "replace").strip()
+                return 1, ["exsc aedifica failed (exit %d)%s"
+                           % (cp.returncode, (":\n" + text) if text else "")], None
+            if emitte == "elf":
+                fasmg = find_fasmg()
+                binary = os.path.join(stage, "out")
+                cp = _run_tool([fasmg, artifact, binary], env=_fasmg_env())
+                if cp.returncode != 0 or not os.path.isfile(binary):
+                    text = (cp.stderr + cp.stdout).decode("utf-8", "replace").strip()
+                    return 1, ["fasmg failed to assemble exsc's output (exit %d)%s"
+                               % (cp.returncode, (":\n" + text) if text else "")], None
+                artifact = binary
+            os.chmod(artifact, 0o755 if emitte == "elf" else 0o644)
+            os.replace(artifact, out)
+        finally:
+            shutil.rmtree(stage, ignore_errors=True)
+    kind = "ELF binary" if emitte == "elf" else "C11 translation unit"
+    return 0, [], "penus aedifica: wrote %s -- %s for --hospes %s from %d source file%s\n" % (
+        out, kind, hospes, len(units), "" if len(units) == 1 else "s")
+
+
+def parse_aedifica_args(args):
+    """Return (root, hospes, emitte, out, exsc); raise ValueError on usage errors."""
+    hospes = out = exsc = None
+    emitte = "elf"
+    seen = set()
+    positional = []
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a == "--offline":
+            i += 1
+            continue
+        if a in ("--hospes", "--emitte", "-o", "--exsc"):
+            if a in seen:
+                raise ValueError("%s given twice" % a)
+            seen.add(a)
+            if i + 1 >= len(args):
+                raise ValueError("%s needs a value" % a)
+            v = args[i + 1]
+            if a == "--hospes":
+                hospes = v
+            elif a == "--emitte":
+                if v not in EMITTE_KINDS:
+                    raise ValueError("--emitte expects elf or c, got %r" % v)
+                emitte = v
+            elif a == "-o":
+                out = v
+            else:
+                exsc = v
+            i += 2
+            continue
+        if a.startswith("-") and a != "-":
+            raise ValueError("unknown option %s" % a)
+        positional.append(a)
+        i += 1
+    if len(positional) != 1:
+        raise ValueError("aedifica needs exactly one DIR")
+    if hospes == "":
+        raise ValueError("--hospes TARGET must not be empty")
+    return positional[0], hospes, emitte, out, exsc
+
+
+# --------------------------------------------------------------------------
 # CLI
 # --------------------------------------------------------------------------
 
@@ -1015,6 +1315,8 @@ USAGE = """usage: penus hash <dir>
        penus verify [--offline] <dir>
        penus audit <dir>
        penus nix-fod <ego.clausum>
+       penus aedifica DIR [--hospes TARGET] [--emitte {elf,c}] [-o OUT]
+                     [--exsc PATH] [--offline]
 """
 
 
@@ -1071,6 +1373,19 @@ def main(argv):
         if cmd == "nix-fod" and len(args) == 1:
             sys.stdout.write(nix_fod(args[0]))
             return 0
+        if cmd == "aedifica":
+            try:
+                root, hospes, emitte, out, exsc = parse_aedifica_args(args)
+            except ValueError as exc:
+                sys.stderr.write("penus aedifica: %s\n" % exc)
+                sys.stderr.write(USAGE)
+                return 2
+            rc, problems, line = aedifica(root, hospes, emitte, out, exsc)
+            for prob in problems:
+                sys.stderr.write("penus aedifica: " + prob + "\n")
+            if line:
+                sys.stdout.write(line)
+            return rc
         sys.stderr.write(USAGE)
         return 2
     except PenusError as exc:

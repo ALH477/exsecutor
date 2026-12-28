@@ -619,5 +619,261 @@ class TestCli(unittest.TestCase):
             self.assertNotIn("import " + mod, src)
 
 
+REPO = os.path.dirname(os.path.dirname(HERE))
+EXSC = os.path.join(REPO, "build", "exsc")
+EXAMPLES = os.path.join(REPO, "examples")
+SHIM = os.path.join(REPO, "tests", "c", "exsrt_shim.c")
+FASMG = shutil.which("fasmg") or os.environ.get("FASMG")
+CLANG = shutil.which("clang") or shutil.which("cc")
+HELLO = ("Ave, mundus.\n\nEx silentio surgit forma.\nEx signo nascitur vox.\n"
+         "Ex codice fit lumen.\n\nHodie incipimus.")
+
+
+def example(name):
+    with open(os.path.join(EXAMPLES, name), encoding="utf-8") as f:
+        return f.read()
+
+
+class BuildBase(Base):
+    """A package `app` whose dependency `dep` holds saluta.exsc, and whose own
+    sources are imprime.exsc and initium.exsc: three files, one dependency,
+    one compilation unit (spec 12)."""
+
+    def setUp(self):
+        super().setUp()
+        if not os.path.isfile(EXSC):
+            self.skipTest("build/exsc is not built (run make)")
+
+    def make_hello(self, hospites="x86_64-linux", dep_caps="{ }", app_caps="{ ambitus }",
+                   dep_extra="", lock=True):
+        dep = self.p("dep")
+        write(os.path.join(dep, "ego.exsc"),
+              'ego dep {\n  versio "0.1.0"\n  potestates %s\n}\n' % dep_caps)
+        write(os.path.join(dep, "saluta.exsc"), example("saluta.exsc") + dep_extra)
+        h = penus.tree_hash(dep)
+        app = self.p("app")
+        write(os.path.join(app, "ego.exsc"),
+              'ego app {\n  versio "0.4.0"\n  licentia "GPL-3.0-or-later"\n'
+              "  fontes {\n    dep %s\n  }\n  hospites [ %s ]\n  potestates %s\n}\n"
+              % (h, hospites, app_caps))
+        write(os.path.join(app, "imprime.exsc"), example("imprime.exsc"))
+        write(os.path.join(app, "initium.exsc"), example("initium.exsc"))
+        write(os.path.join(app, "penus.fontes"), 'dep local "../dep"\n')
+        if lock:
+            rc, _, err = run("lock", app)
+            self.assertEqual(rc, 0, err)
+        return app, dep
+
+    def build(self, *args):
+        return run("aedifica", *args, "--exsc", EXSC)
+
+
+class TestAedifica(BuildBase):
+    def test_native_elf_multi_file_dependency_runs(self):
+        if not FASMG:
+            self.skipTest("fasmg not found")
+        app, _ = self.make_hello()
+        out = self.p("app.bin")
+        rc, stdout, err = self.build(app, "--hospes", "x86_64-linux", "-o", out)
+        self.assertEqual(rc, 0, err)
+        self.assertIn("ELF binary", stdout)
+        self.assertIn("3 source files", stdout)
+        with open(out, "rb") as f:
+            self.assertEqual(f.read(4), b"\x7fELF")
+        self.assertTrue(os.access(out, os.X_OK))
+        cp = subprocess.run([out], stdout=subprocess.PIPE, text=True)
+        self.assertEqual(cp.returncode, 0)
+        self.assertEqual(cp.stdout, HELLO)
+        # the build left the locked tree alone
+        rc, _, err = run("verify", "--offline", app)
+        self.assertEqual(rc, 0, err)
+
+    def test_default_output_is_beside_the_package(self):
+        if not FASMG:
+            self.skipTest("fasmg not found")
+        app, _ = self.make_hello()
+        rc, _, err = self.build(app, "--offline")
+        self.assertEqual(rc, 0, err)
+        self.assertTrue(os.path.isfile(self.p("app.elf")))
+        rc, _, err = run("verify", "--offline", app)
+        self.assertEqual(rc, 0, err)
+
+    def test_emitte_c_multi_file_dependency_runs(self):
+        if not CLANG:
+            self.skipTest("no C compiler")
+        app, _ = self.make_hello()
+        out = self.p("app.c")
+        rc, stdout, err = self.build(app, "--hospes", "x86_64-linux", "--emitte", "c", "-o", out)
+        self.assertEqual(rc, 0, err)
+        self.assertIn("C11", stdout)
+        exe = self.p("app_c")
+        cp = subprocess.run([CLANG, "-O2", "-std=c11", out, SHIM, "-o", exe],
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        self.assertEqual(cp.returncode, 0, cp.stderr)
+        cp = subprocess.run([exe], stdout=subprocess.PIPE, text=True)
+        self.assertEqual(cp.returncode, 0)
+        self.assertEqual(cp.stdout, HELLO)
+
+    def test_emitte_c_forwards_hospes(self):
+        app, _ = self.make_hello(hospites="x86_64-linux, mips64-none-o64")
+        rc, _, err = self.build(app, "--hospes", "mips64-none-o64", "--emitte", "c", "-o", self.p("m.c"))
+        self.assertEqual(rc, 0, err)
+        rc, _, err = self.build(app, "--hospes", "x86_64-linux", "--emitte", "c", "-o", self.p("x.c"))
+        self.assertEqual(rc, 0, err)
+        with open(self.p("m.c"), "rb") as f:
+            m = f.read()
+        with open(self.p("x.c"), "rb") as f:
+            x = f.read()
+        self.assertNotEqual(m, x)
+
+    def test_build_is_deterministic(self):
+        app, _ = self.make_hello()
+        for i in ("1", "2"):
+            rc, _, err = self.build(app, "--emitte", "c", "-o", self.p("d%s.c" % i))
+            self.assertEqual(rc, 0, err)
+        with open(self.p("d1.c"), "rb") as f:
+            a = f.read()
+        with open(self.p("d2.c"), "rb") as f:
+            b = f.read()
+        self.assertEqual(a, b)
+
+    def test_single_hospes_is_the_default(self):
+        app, _ = self.make_hello()
+        rc, stdout, err = self.build(app, "--emitte", "c", "-o", self.p("s.c"))
+        self.assertEqual(rc, 0, err)
+        self.assertIn("--hospes x86_64-linux", stdout)
+
+    def test_tampered_dependency_refuses_to_build(self):
+        app, dep = self.make_hello()
+        with open(os.path.join(dep, "saluta.exsc"), "a", encoding="utf-8") as f:
+            f.write("// tampered\n")
+        out = self.p("t.bin")
+        rc, _, err = self.build(app, "-o", out)
+        self.assertEqual(rc, 1)
+        self.assertIn("hash mismatch", err)
+        self.assertFalse(os.path.exists(out))
+
+    def test_tampered_package_refuses_to_build(self):
+        app, _ = self.make_hello()
+        with open(os.path.join(app, "initium.exsc"), "a", encoding="utf-8") as f:
+            f.write("// tampered\n")
+        rc, _, err = self.build(app, "-o", self.p("t.bin"))
+        self.assertEqual(rc, 1)
+        self.assertIn("ego.clausum: hash mismatch", err)
+
+    def test_missing_lockfile_refuses_to_build(self):
+        app, _ = self.make_hello(lock=False)
+        rc, _, err = self.build(app, "-o", self.p("t.bin"))
+        self.assertEqual(rc, 1)
+        self.assertIn("ego.clausum", err)
+
+    def test_undeclared_capability_refuses_to_build(self):
+        app, _ = self.make_hello(
+            dep_extra="\nfunctio rete_lege() -> u8 poscit rete { redde 0; }\n", lock=False)
+        # `penus lock` refuses this package too, so there is no lockfile; the
+        # build must still name the undeclared capability.
+        rc, _, err = self.build(app, "-o", self.p("t.bin"))
+        self.assertEqual(rc, 1)
+        self.assertIn("rete", err)
+        self.assertFalse(os.path.exists(self.p("t.bin")))
+
+    def test_undeclared_externus_refuses_to_build(self):
+        app, dep = self.make_hello()
+        write(os.path.join(app, "ffi.exsc"), 'externus "C" { functio abs(x: i32) -> i32; }\n')
+        rc, _, _ = run("lock", app)
+        rc, _, err = self.build(app, "-o", self.p("t.bin"))
+        self.assertEqual(rc, 1)
+        self.assertIn("Crudum", err)
+
+    def test_symlink_escape_refuses_to_build(self):
+        app, dep = self.make_hello()
+        outside = self.p("outside.exsc")
+        write(outside, "functio o() -> u8 { redde 0; }\n")
+        os.symlink(outside, os.path.join(dep, "link.exsc"))
+        rc, _, err = self.build(app, "-o", self.p("t.bin"))
+        self.assertEqual(rc, 1)
+        self.assertIn("symlink", err)
+
+    def test_path_traversal_in_dependency_source_refuses_to_build(self):
+        app, _ = self.make_hello(lock=False)
+        evil = self.p("evil.tar")
+        with tarfile.open(evil, "w") as tf:
+            data = b"functio e() -> u8 { redde 0; }\n"
+            info = tarfile.TarInfo("../escape.exsc")
+            info.size = len(data)
+            import io as _io
+            tf.addfile(info, _io.BytesIO(data))
+        write(os.path.join(app, "penus.fontes"), 'dep tarball "../evil.tar"\n')
+        rc, _, err = self.build(app, "-o", self.p("t.bin"))
+        self.assertEqual(rc, 1)
+        self.assertIn("traversal", err)
+        self.assertFalse(os.path.exists(self.p("escape.exsc")))
+
+    def test_manifest_rejected_by_exsc_verifica(self):
+        app, _ = self.make_hello(lock=False)
+        # penus accepts a fontes entry without a hash; exsc ego --verifica does not.
+        text = open(os.path.join(app, "ego.exsc"), encoding="utf-8").read()
+        import re as _re
+        text = _re.sub(r"dep sha256-[0-9a-f]{64}", "dep", text)
+        write(os.path.join(app, "ego.exsc"), text)
+        rc, _, err = self.build(app, "-o", self.p("t.bin"))
+        self.assertEqual(rc, 1)
+        self.assertIn("exsc ego --verifica rejected", err)
+
+    def test_bad_hospes_fails_cleanly(self):
+        app, _ = self.make_hello(hospites="x86_64-linux, bogus-target")
+        rc, _, err = self.build(app, "--hospes", "bogus-target", "-o", self.p("t.bin"))
+        self.assertEqual(rc, 1)
+        self.assertIn("exsc aedifica failed", err)
+        self.assertIn("bogus-target", err)
+        self.assertNotIn("Traceback", err)
+        self.assertFalse(os.path.exists(self.p("t.bin")))
+
+    def test_hospes_not_listed_refuses(self):
+        app, _ = self.make_hello()
+        rc, _, err = self.build(app, "--hospes", "aarch64-linux", "--emitte", "c", "-o", self.p("t.c"))
+        self.assertEqual(rc, 1)
+        self.assertIn("not in ego.exsc hospites", err)
+
+    def test_c_only_hospes_without_emitte_c_refuses(self):
+        app, _ = self.make_hello(hospites="mips64-none-o64")
+        rc, _, err = self.build(app, "-o", self.p("t.bin"))
+        self.assertEqual(rc, 1)
+        self.assertIn("--emitte c", err)
+
+    def test_compiler_failure_leaves_no_artifact(self):
+        app, _ = self.make_hello(lock=False)
+        write(os.path.join(app, "broken.exsc"), "functio b( -> {\n")
+        rc, _, _ = run("lock", app)
+        self.assertEqual(rc, 0)
+        out = self.p("keep.bin")
+        write(out, "previous")
+        rc, _, err = self.build(app, "-o", out)
+        self.assertEqual(rc, 1)
+        self.assertIn("exsc aedifica failed", err)
+        with open(out, encoding="utf-8") as f:
+            self.assertEqual(f.read(), "previous")
+        self.assertEqual([n for n in os.listdir(self.tmp) if n.startswith(".penus-aedifica-")], [])
+
+    def test_output_inside_package_refused(self):
+        app, _ = self.make_hello()
+        rc, _, err = self.build(app, "-o", os.path.join(app, "out.bin"))
+        self.assertEqual(rc, 1)
+        self.assertIn("inside the package", err)
+
+    def test_usage_errors(self):
+        app, _ = self.make_hello()
+        for args in ((), (app, "--emitte", "asm"), (app, "--hospes"), (app, app),
+                     (app, "--frob"), (app, "-o", "a", "-o", "b")):
+            rc, _, _ = self.build(*args)
+            self.assertEqual(rc, 2, args)
+
+    def test_missing_exsc_is_reported(self):
+        app, _ = self.make_hello()
+        rc, _, err = run("aedifica", app, "--exsc", self.p("no-such-exsc"))
+        self.assertEqual(rc, 1)
+        self.assertIn("--exsc", err)
+
+
 if __name__ == "__main__":
     unittest.main()
