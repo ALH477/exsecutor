@@ -1815,6 +1815,223 @@ proc __bfc_emit_fsqrt, ctx, module, func, instid
 	call	__bfc_die
 endp
 
+; __bfc_emit_funary_helper(ctx, module, func, instid) -- FABS / FFLOOR / FCEIL / FTRUNCI
+proc __bfc_emit_funary_helper, ctx, module, func, instid
+	locals
+		slot op,   dd
+		slot av,   dd
+		slot tyv,  dd
+		slot is64, dd
+	endl
+	mov	rdi, [func]
+	mov	esi, [instid]
+	call	bfa_inst_ptr
+	movzx	ecx, word [rax + BfaInst.op]
+	mov	[op], ecx
+	mov	ecx, [rax + BfaInst.a]
+	mov	[av], ecx
+	mov	ecx, [rax + BfaInst.ty]
+	mov	[tyv], ecx
+
+	mov	rdi, [module]
+	mov	esi, [tyv]
+	call	__bfc_ty_info
+	mov	dword [is64], 0
+	cmp	edx, BFA_TK_F64
+	jne	.emit_res
+	mov	dword [is64], 1
+  .emit_res:
+	mov	rdi, [ctx]
+	mov	rsi, [func]
+	mov	edx, [instid]
+	call	__bfc_emit_result
+
+	cmp	dword [op], BFA_OP_FABS
+	je	.do_fabs
+	cmp	dword [op], BFA_OP_FFLOOR
+	je	.do_ffloor
+	cmp	dword [op], BFA_OP_FCEIL
+	je	.do_fceil
+	; BFA_OP_FTRUNCI
+	cmp	dword [is64], 1
+	je	.tr64
+	__bfc_emtxt "exsi_ftrunci_f32("
+	jmp	.arg
+  .tr64:
+	__bfc_emtxt "exsi_ftrunci_f64("
+	jmp	.arg
+  .do_fabs:
+	cmp	dword [is64], 1
+	je	.ab64
+	__bfc_emtxt "exsi_fabs_f32("
+	jmp	.arg
+  .ab64:
+	__bfc_emtxt "exsi_fabs_f64("
+	jmp	.arg
+  .do_ffloor:
+	cmp	dword [is64], 1
+	je	.fl64
+	__bfc_emtxt "exsi_ffloor_f32("
+	jmp	.arg
+  .fl64:
+	__bfc_emtxt "exsi_ffloor_f64("
+	jmp	.arg
+  .do_fceil:
+	cmp	dword [is64], 1
+	je	.ce64
+	__bfc_emtxt "exsi_fceil_f32("
+	jmp	.arg
+  .ce64:
+	__bfc_emtxt "exsi_fceil_f64("
+  .arg:
+	mov	rdi, [ctx]
+	mov	esi, [av]
+	call	__bfc_emit_v
+	__bfc_emtxt ")"
+	mov	rdi, [ctx]
+	call	__bfc_semi
+	return
+endp
+
+; __bfc_emit_fminmax(ctx, module, func, instid) -- FMIN / FMAX
+proc __bfc_emit_fminmax, ctx, module, func, instid
+	locals
+		slot op,   dd
+		slot av,   dd
+		slot bv,   dd
+		slot tyv,  dd
+		slot is64, dd
+	endl
+	mov	rdi, [func]
+	mov	esi, [instid]
+	call	bfa_inst_ptr
+	movzx	ecx, word [rax + BfaInst.op]
+	mov	[op], ecx
+	mov	ecx, [rax + BfaInst.a]
+	mov	[av], ecx
+	mov	ecx, [rax + BfaInst.b]
+	mov	[bv], ecx
+	mov	ecx, [rax + BfaInst.ty]
+	mov	[tyv], ecx
+
+	mov	rdi, [module]
+	mov	esi, [tyv]
+	call	__bfc_ty_info
+	mov	dword [is64], 0
+	cmp	edx, BFA_TK_F64
+	jne	.emit_res
+	mov	dword [is64], 1
+  .emit_res:
+	mov	rdi, [ctx]
+	mov	rsi, [func]
+	mov	edx, [instid]
+	call	__bfc_emit_result
+
+	cmp	dword [op], BFA_OP_FMAX
+	je	.do_max
+	cmp	dword [is64], 1
+	je	.mn64
+	__bfc_emtxt "exsi_fmin_f32("
+	jmp	.args
+  .mn64:
+	__bfc_emtxt "exsi_fmin_f64("
+	jmp	.args
+  .do_max:
+	cmp	dword [is64], 1
+	je	.mx64
+	__bfc_emtxt "exsi_fmax_f32("
+	jmp	.args
+  .mx64:
+	__bfc_emtxt "exsi_fmax_f64("
+  .args:
+	mov	rdi, [ctx]
+	mov	esi, [av]
+	call	__bfc_emit_v
+	__bfc_emtxt ", "
+	mov	rdi, [ctx]
+	mov	esi, [bv]
+	call	__bfc_emit_v
+	__bfc_emtxt ")"
+	mov	rdi, [ctx]
+	call	__bfc_semi
+	return
+endp
+
+; __bfc_emit_bitcast(ctx, module, func, instid) -- f32<->u32 and f64<->u64
+proc __bfc_emit_bitcast, ctx, module, func, instid
+	locals
+		slot av,    dd
+		slot tyv,   dd
+		slot skind, dd
+		slot dkind, dd
+	endl
+	mov	rdi, [func]
+	mov	esi, [instid]
+	call	bfa_inst_ptr
+	mov	ecx, [rax + BfaInst.a]
+	mov	[av], ecx
+	mov	ecx, [rax + BfaInst.ty]
+	mov	[tyv], ecx
+
+	mov	rdi, [func]
+	mov	esi, [av]
+	call	bfa_inst_ptr
+	mov	esi, [rax + BfaInst.ty]
+	mov	rdi, [module]
+	call	__bfc_ty_info
+	mov	[skind], edx
+
+	mov	rdi, [module]
+	mov	esi, [tyv]
+	call	__bfc_ty_info
+	mov	[dkind], edx
+
+	mov	rdi, [ctx]
+	mov	rsi, [func]
+	mov	edx, [instid]
+	call	__bfc_emit_result
+
+	cmp	dword [dkind], BFA_TK_U
+	je	.to_u
+	cmp	dword [dkind], BFA_TK_F32
+	je	.to_f32
+	cmp	dword [dkind], BFA_TK_F64
+	je	.to_f64
+	jmp	.bad
+  .to_u:
+	cmp	dword [skind], BFA_TK_F32
+	je	.f32_u32
+	cmp	dword [skind], BFA_TK_F64
+	je	.f64_u64
+	jmp	.bad
+  .f32_u32:
+	__bfc_emtxt "exsi_bits_from_f32("
+	jmp	.arg
+  .f64_u64:
+	__bfc_emtxt "exsi_bits_from_f64("
+	jmp	.arg
+  .to_f32:
+	__bfc_emtxt "exsi_f32_from_bits("
+	jmp	.arg
+  .to_f64:
+	__bfc_emtxt "exsi_f64_from_bits("
+  .arg:
+	mov	rdi, [ctx]
+	mov	esi, [av]
+	call	__bfc_emit_v
+	__bfc_emtxt ")"
+	mov	rdi, [ctx]
+	call	__bfc_semi
+	return
+  .bad:
+	jmp	.after_bad
+  .badmsg db "bitcast: supported pairs are f32<->u32 and f64<->u64"
+  .after_bad:
+	lea	rdi, [.badmsg]
+	mov	rsi, .after_bad - .badmsg
+	call	__bfc_die
+endp
+
 proc __bfc_emit_fneg, ctx, module, func, instid
 	locals
 		slot av,   dd
@@ -5343,6 +5560,43 @@ proc __bfc_emit_inst, ctx, module, func, instid
 	call	__bfc_emit_fsqrt
 	return
   .n_fsqrt:
+	cmp	dword [op], BFA_OP_BITCAST
+	jne	.n_bitcast
+	mov	rdi, [ctx]
+	mov	rsi, [module]
+	mov	rdx, [func]
+	mov	ecx, [instid]
+	call	__bfc_emit_bitcast
+	return
+  .n_bitcast:
+	cmp	dword [op], BFA_OP_FABS
+	je	.dofunh
+	cmp	dword [op], BFA_OP_FFLOOR
+	je	.dofunh
+	cmp	dword [op], BFA_OP_FCEIL
+	je	.dofunh
+	cmp	dword [op], BFA_OP_FTRUNCI
+	jne	.n_funh
+  .dofunh:
+	mov	rdi, [ctx]
+	mov	rsi, [module]
+	mov	rdx, [func]
+	mov	ecx, [instid]
+	call	__bfc_emit_funary_helper
+	return
+  .n_funh:
+	cmp	dword [op], BFA_OP_FMIN
+	je	.dofmm
+	cmp	dword [op], BFA_OP_FMAX
+	jne	.n_fmm
+  .dofmm:
+	mov	rdi, [ctx]
+	mov	rsi, [module]
+	mov	rdx, [func]
+	mov	ecx, [instid]
+	call	__bfc_emit_fminmax
+	return
+  .n_fmm:
 	cmp	dword [op], BFA_OP_FEXT
 	je	.dofconv
 	cmp	dword [op], BFA_OP_FTRUNC
