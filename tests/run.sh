@@ -2730,6 +2730,8 @@ SILENT_BY_DESIGN=(
   lector_numerus                   # expect-exit=41, refusal path
   module_const_agg                 # expect-exit=0, K2.4: five checks, exit-code
   phi_loops                        # expect-exit=77, refusal path
+  plica_sermone_inexplicatus       # exsc-exit=1, lowering refusal (was exit 132)
+  plica_unicode_inexplicatus       # exsc-exit=1, lowering refusal (was exit 132)
   receptio_caput                   # expect-exit=3, refusal path
   receptio_vec_awgn_exemplum_m12db_s1   # expect-exit=1, c-differentia=nightly-sweep
   receptio_vec_awgn_exemplum_m12db_s2   # expect-exit=1, c-differentia=nightly-sweep

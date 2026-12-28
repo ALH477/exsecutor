@@ -1967,6 +1967,10 @@ proc drv_aedifica, argc, argv
 	; written to OUT yet (`bfa_emit_program` is below), so a diagnostic exit
 	; leaves no object.
 	;
+	; Bit 32 of the answer marks the other refusal that comes back this way:
+	; the first `plica_unicode` or `plica_sermone` call, which the checker
+	; accepts and the lowering cannot emit. That one is `EXS-E0305`.
+	;
 	; `[UNTESTED]` END TO END, and said so: no source reaches this today. The
 	; closure shapes that would are refused by the checker now
 	; (`__chk_row_lamof`), and the lowering refuses a lambda before it lowers
@@ -1974,10 +1978,14 @@ proc drv_aedifica, argc, argv
 	; is tests/unit/lwr_unprovided.asm. The fix text `__chk_fix_e0421` builds
 	; is not attached: it needs the checker's frame stack, which is gone.
 	mov	r12, rax
+	mov	rdx, 421
+	bt	r12, 32			; bit 32: an unimplemented `plica_*` call
+	jnc	.lwcode
+	mov	rdx, 305
+  .lwcode:
+	mov	ecx, r12d			; the node, without the tag bit
 	mov	rdi, [r15 + DrvCtx.chk]
 	mov	rsi, CHK_P_ROWS
-	mov	rdx, 421
-	mov	rcx, r12
 	call	chk_raise
 	mov	rdi, [r15 + DrvCtx.chk]
 	call	chk_flush

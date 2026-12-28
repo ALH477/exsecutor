@@ -1,0 +1,12 @@
+// `t.plica_unicode()` type-checks, but the runtime has no UTF-8 case folder,
+// so the lowering cannot emit it. Requesting an artifact (`-o`, either
+// backend) used to end `exsc` with exit 132 (SIGILL, an `rassert` in
+// `__lwr_call_member`). It is now `EXS-E0305`, "operation not defined on the
+// type" -- the code `t.scalares()` and `t.grapha()` already draw -- and exit 1,
+// and no artifact is written. `exsc-exit=1` fails if the crash comes back.
+
+publica functio initium(c: Christus) -> u8 {
+    firma t: textus = "I";
+    firma u: textus = t.plica_unicode();
+    redde 0;
+}
