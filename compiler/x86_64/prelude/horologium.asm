@@ -66,10 +66,10 @@ EXS_SYS_NANOSLEEP		= 35
 EXS_HOROLOGIUM_NS_PER_SEC	= 1000000000
 EXS_HOROLOGIUM_EINTR		= 4
 
-; bfausr_exsrt_mundus_horologium(m: ptr) -> ptr
-;   m.horologium() -- total (spec 4.7). Returns the Mundus carrier address as
-;   an opaque horologium atom token, matching exsrt_mundus_archivum.
-bfausr_exsrt_mundus_horologium:
+; bfausr_exsrt_christus_horologium(m: ptr) -> ptr
+;   m.horologium() -- total (spec 4.7). Returns the Christus carrier address as
+;   an opaque horologium atom token, matching exsrt_christus_archivum.
+bfausr_exsrt_christus_horologium:
 	mov	rax, rdi
 	ret
 

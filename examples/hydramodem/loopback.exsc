@@ -1,6 +1,6 @@
 // examples/hydramodem/loopback.exsc -- the driver for dcf_loopback's frame,
 // d310123400a1ffffdeadbeef0a1b2ca961, and the only file of its unit that
-// names `Mundus`. It writes the WAV HydraModem's frame_tx writes for this
+// names `Christus`. It writes the WAV HydraModem's frame_tx writes for this
 // frame to standard output: vendor/hydramodem-tx/<the frame>.wav, byte for
 // byte (tests/programs/hydramodem_loopback/).
 //
@@ -9,7 +9,7 @@
 // sealed upstream; the modem does not check it and does not recompute it.
 // Exit 0 when all 38,060 bytes were written, 1 otherwise.
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma a = m.ambitus();
     sub ambitus = a;
     firma s = Scriptor.ad_exitum(a);

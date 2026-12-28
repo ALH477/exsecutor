@@ -172,7 +172,7 @@ CHK_TY_PRE_MASK	= 0x7FFFFFFF
 CHK_TY_PRE_SCRIPTOR	= EXS_IFACE_D_SCRIPTOR + 1
 CHK_TY_PRE_SCR_A	= EXS_IFACE_D_SCRIPTOR_A + 1
 CHK_TY_PRE_SCR_FD	= EXS_IFACE_D_SCRIPTOR_DESCRIPTOR + 1
-CHK_TY_PRE_AMBITUS	= EXS_IFACE_D_MUNDUS_AMBITUS + 1
+CHK_TY_PRE_AMBITUS	= EXS_IFACE_D_CHRISTUS_AMBITUS + 1
 CHK_TY_PRE_AD_EXITUM	= EXS_IFACE_D_AD_EXITUM + 1
 CHK_TY_PRE_SCRIBE	= EXS_IFACE_D_SCRIBE + 1
 CHK_TY_PRE_ALLOC	= EXS_IFACE_D_ALLOC_NOVUM + 1
@@ -182,7 +182,7 @@ CHK_TY_PRE_AB_INTROITU	= EXS_IFACE_D_AB_INTROITU + 1
 CHK_TY_PRE_LEGE_OCT	= EXS_IFACE_D_LEGE_OCTETO + 1
 ; ADR 0017 stage 2 -- `archivum` beneath a root
 CHK_TY_PRE_DIRECTORIUM	= EXS_IFACE_D_DIRECTORIUM + 1
-CHK_TY_PRE_ARCHIVUM	= EXS_IFACE_D_MUNDUS_ARCHIVUM + 1
+CHK_TY_PRE_ARCHIVUM	= EXS_IFACE_D_CHRISTUS_ARCHIVUM + 1
 CHK_TY_PRE_AD_RADICEM	= EXS_IFACE_D_AD_RADICEM + 1
 CHK_TY_PRE_INFRA	= EXS_IFACE_D_INFRA + 1
 CHK_TY_PRE_LEGE_EX	= EXS_IFACE_D_LEGE_EX + 1
@@ -194,7 +194,7 @@ CHK_TY_PRE_INSCRIBE	= EXS_IFACE_D_INSCRIBE + 1
 CHK_TY_PRE_INSCRIBE_OCT	= EXS_IFACE_D_INSCRIBE_OCTETO + 1
 CHK_TY_PRE_SCRIBE_OCTS	= EXS_IFACE_D_SCRIBE_OCTETOS + 1
 CHK_TY_PRE_LEGE_OCTS	= EXS_IFACE_D_LEGE_OCTETOS + 1
-CHK_TY_PRE_HOROLOGIUM_ATOM = EXS_IFACE_D_MUNDUS_HOROLOGIUM + 1
+CHK_TY_PRE_HOROLOGIUM_ATOM = EXS_IFACE_D_CHRISTUS_HOROLOGIUM + 1
 CHK_TY_PRE_HOROLOGIUM	= EXS_IFACE_D_HOROLOGIUM + 1
 CHK_TY_PRE_MONOTONICUM	= EXS_IFACE_D_MONOTONICUM + 1
 CHK_TY_PRE_NUNC_NS	= EXS_IFACE_D_NUNC_NS + 1
@@ -202,12 +202,12 @@ CHK_TY_PRE_DORMI_NS	= EXS_IFACE_D_DORMI_NS + 1
 CHK_TY_PRE_HOROLOGIUM_MURALE = EXS_IFACE_D_HOROLOGIUM_MURALE + 1
 CHK_TY_PRE_MURALE	= EXS_IFACE_D_MURALE + 1
 CHK_TY_PRE_EPOCHA_NS	= EXS_IFACE_D_EPOCHA_NS + 1
-CHK_TY_PRE_FORTUNA	= EXS_IFACE_D_MUNDUS_FORTUNA + 1
+CHK_TY_PRE_FORTUNA	= EXS_IFACE_D_CHRISTUS_FORTUNA + 1
 CHK_TY_PRE_IMPLE_OCTS	= EXS_IFACE_D_IMPLE_OCTETOS + 1
 CHK_TY_PRE_ALEA_U64	= EXS_IFACE_D_ALEA_U64 + 1
 CHK_TY_PRE_ALEA_U32	= EXS_IFACE_D_ALEA_U32 + 1
 ; ADR 0023 -- native IPv4 networking (`rete`)
-CHK_TY_PRE_RETE		= EXS_IFACE_D_MUNDUS_RETE + 1
+CHK_TY_PRE_RETE		= EXS_IFACE_D_CHRISTUS_RETE + 1
 CHK_TY_PRE_AUSCULTATOR	= EXS_IFACE_D_AUSCULTATOR + 1
 CHK_TY_PRE_AUSCULTA	= EXS_IFACE_D_AUSCULTA + 1
 CHK_TY_PRE_AUSC_PORTUS	= EXS_IFACE_D_AUSC_PORTUS + 1
@@ -228,7 +228,7 @@ CHK_TY_PRE_RECIPE_EX	= EXS_IFACE_D_RECIPE_EX + 1
 CHK_TY_PRE_DATA_PARATUS	= EXS_IFACE_D_DATA_PARATUS + 1
 CHK_TY_PRE_DATA_CLAUDE	= EXS_IFACE_D_DATA_CLAUDE + 1
 ; ADR 0027 -- Filum threading, atomics, futex mutex, and epoll/eventfd2 reactor
-CHK_TY_PRE_FILUM	= EXS_IFACE_D_MUNDUS_FILUM + 1
+CHK_TY_PRE_FILUM	= EXS_IFACE_D_CHRISTUS_FILUM + 1
 CHK_TY_PRE_OPERARIUS	= EXS_IFACE_D_OPERARIUS + 1
 CHK_TY_PRE_PARERE	= EXS_IFACE_D_OPERARIUS_PARERE + 1
 CHK_TY_PRE_IUNGE	= EXS_IFACE_D_OPERARIUS_IUNGE + 1
@@ -1419,12 +1419,12 @@ proc chk_ty_prelude_type, chkt_wp, chkt_kp
 	return
 
   .fn_ambitus:
-	; functio ambitus(m: Mundus) -> ambitus
+	; functio ambitus(m: Christus) -> ambitus
 	mov	rdi, [rbx + ChkTyWork.wtre]
 	call	ast_list_mark
 	mov	[chkt_np], rax
 	mov	rdi, rbx
-	mov	rsi, AST_CAP_MUNDUS
+	mov	rsi, AST_CAP_CHRISTUS
 	call	__chk_ty_atom
 	mov	rdi, [rbx + ChkTyWork.wtre]
 	mov	rsi, rax
@@ -1515,12 +1515,12 @@ proc chk_ty_prelude_type, chkt_wp, chkt_kp
 	return
 
   .fn_alloc:
-	; functio alloc(m: Mundus, n: mensura) -> alloc  -- [OPEN], as part B says
+	; functio alloc(m: Christus, n: mensura) -> alloc  -- [OPEN], as part B says
 	mov	rdi, [rbx + ChkTyWork.wtre]
 	call	ast_list_mark
 	mov	[chkt_np], rax
 	mov	rdi, rbx
-	mov	rsi, AST_CAP_MUNDUS
+	mov	rsi, AST_CAP_CHRISTUS
 	call	__chk_ty_atom
 	mov	rdi, [rbx + ChkTyWork.wtre]
 	mov	rsi, rax
@@ -1684,12 +1684,12 @@ proc chk_ty_prelude_type, chkt_wp, chkt_kp
 	return
 
   .fn_archivum:
-	; functio archivum(m: Mundus) -> archivum -- `.fn_ambitus`'s shape
+	; functio archivum(m: Christus) -> archivum -- `.fn_ambitus`'s shape
 	mov	rdi, [rbx + ChkTyWork.wtre]
 	call	ast_list_mark
 	mov	[chkt_np], rax
 	mov	rdi, rbx
-	mov	rsi, AST_CAP_MUNDUS
+	mov	rsi, AST_CAP_CHRISTUS
 	call	__chk_ty_atom
 	mov	rdi, [rbx + ChkTyWork.wtre]
 	mov	rsi, rax
@@ -1950,12 +1950,12 @@ proc chk_ty_prelude_type, chkt_wp, chkt_kp
 
   ; ---- ADR 0023: explicit clocks (horologium) ------------------------------
   .fn_horologium:
-	; functio horologium(m: Mundus) -> horologium
+	; functio horologium(m: Christus) -> horologium
 	mov	rdi, [rbx + ChkTyWork.wtre]
 	call	ast_list_mark
 	mov	[chkt_np], rax
 	mov	rdi, rbx
-	mov	rsi, AST_CAP_MUNDUS
+	mov	rsi, AST_CAP_CHRISTUS
 	call	__chk_ty_atom
 	mov	rdi, [rbx + ChkTyWork.wtre]
 	mov	rsi, rax
@@ -2143,12 +2143,12 @@ proc chk_ty_prelude_type, chkt_wp, chkt_kp
   ; `&mutabilis` on aggregates only -- `textus` is a two-word value (§5.1).
 
   .fn_fortuna:
-	; functio fortuna(m: Mundus) -> fortuna (ADR 0023)
+	; functio fortuna(m: Christus) -> fortuna (ADR 0023)
 	mov	rdi, [rbx + ChkTyWork.wtre]
 	call	ast_list_mark
 	mov	[chkt_np], rax
 	mov	rdi, rbx
-	mov	rsi, AST_CAP_MUNDUS
+	mov	rsi, AST_CAP_CHRISTUS
 	call	__chk_ty_atom
 	mov	rdi, [rbx + ChkTyWork.wtre]
 	mov	rsi, rax
@@ -2252,12 +2252,12 @@ proc chk_ty_prelude_type, chkt_wp, chkt_kp
 
   ; ---- ADR 0023: native IPv4 networking (`rete`) ----------------------------
   .fn_rete:
-	; functio rete(m: Mundus) -> rete
+	; functio rete(m: Christus) -> rete
 	mov	rdi, [rbx + ChkTyWork.wtre]
 	call	ast_list_mark
 	mov	[chkt_np], rax
 	mov	rdi, rbx
-	mov	rsi, AST_CAP_MUNDUS
+	mov	rsi, AST_CAP_CHRISTUS
 	call	__chk_ty_atom
 	mov	rdi, [rbx + ChkTyWork.wtre]
 	mov	rsi, rax
@@ -2570,12 +2570,12 @@ proc chk_ty_prelude_type, chkt_wp, chkt_kp
 
   ; ---- ADR 0027 Filum function types ----
   .fn_filum:
-	; functio filum(m: Mundus) -> Filum
+	; functio filum(m: Christus) -> Filum
 	mov	rdi, [rbx + ChkTyWork.wtre]
 	call	ast_list_mark
 	mov	[chkt_np], rax
 	mov	rdi, rbx
-	mov	rsi, AST_CAP_MUNDUS
+	mov	rsi, AST_CAP_CHRISTUS
 	call	__chk_ty_atom
 	mov	rdi, [rbx + ChkTyWork.wtre]
 	mov	rsi, rax
@@ -3407,7 +3407,7 @@ endp
 
 ; __chk_ty_atom(w, ord) -> rax = the `cap` type of spec §4.6 atom `ord`.
 ; `AST_TY_CAP` (ast/kinds.inc, checker.md finding 1) with `a` = the atom's own
-; declaration, so `m: Mundus`, a `sub`'s `Decl.ty` and a capability-typed
+; declaration, so `m: Christus`, a `sub`'s `Decl.ty` and a capability-typed
 ; parameter all intern to ONE id per atom and compare like every other type.
 proc __chk_ty_atom, chkt_wt, chkt_or
 	uses	rbx, r12

@@ -48,16 +48,16 @@
 ;      in @NAME (block id B, inst id I)", exit 5. `varena` is reset before
 ;      every function: verify.inc allocates its ctx and every scratch table
 ;      from it and reads nothing back across calls;
-;   4. bfa_emit_program with the capability closure {Mundus, ambitus} and
+;   4. bfa_emit_program with the capability closure {Christus, ambitus} and
 ;      MXCSR image 0x1F80 (`ad_parem`, `conservata`) -- exactly what the
 ;      hello world is emitted with (tests/unit/bfa_emit_program.asm) and what
 ;      tools/publish-gate.sh audits against. Emitter refusals are fatal
 ;      inside emit.inc: "bfa: emitter: ..." on fd 2, exit 4;
 ;   5. write `OUT` to fd 1 (write(1)), looping on a short write.
 ;
-; WHY THE CLOSURE IS FIXED AT {Mundus, ambitus}. An IR fixture has no
+; WHY THE CLOSURE IS FIXED AT {Christus, ambitus}. An IR fixture has no
 ; checker to compute `initium`'s closure from, and `tests/run.sh` audits
-; every assembled binary with `--potestates Mundus,ambitus`. A wider closure
+; every assembled binary with `--potestates Christus,ambitus`. A wider closure
 ; here would put routines in the binary the audit then (correctly) rejects;
 ; a narrower one would make every fixture that writes to stdout fail to
 ; assemble. When a fixture needs `alloc`, this becomes a directive, not a
@@ -173,7 +173,7 @@ segment readable executable
 	; ---- 4. emit the whole program ---------------------------------------
 	mov	rdi, [eir_mod]
 	lea	rsi, [eir_ir]
-	mov	rdx, BFA_POTESTAS_MUNDUS or BFA_POTESTAS_AMBITUS
+	mov	rdx, BFA_POTESTAS_CHRISTUS or BFA_POTESTAS_AMBITUS
 	mov	rcx, BFA_MXCSR_AD_PAREM
 	call	bfa_emit_program
 	mov	[eir_outp], rax

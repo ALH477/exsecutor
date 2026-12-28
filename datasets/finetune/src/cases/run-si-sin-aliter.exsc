@@ -14,6 +14,6 @@ functio classis(n: u8) -> u8 {
     }
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     redde classis(5) * 100 + classis(50) * 10 + classis(200);
 }

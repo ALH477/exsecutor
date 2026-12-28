@@ -3,9 +3,9 @@
 //! expect: exit=0
 //! stdout: Ave
 //! refs: §4.6, §4.7
-//! explain: The program's whole authority is the one `Mundus` value passed to `initium` (§4.7). `m.ambitus()` derives the process-environment capability — standard streams belong to `ambitus`, not to `archivum`. `sub ambitus = a;` binds it for the rest of the scope, and `Scriptor.ad_exitum(a)` makes the standard-output writer. The returned `u8` is the process exit status.
+//! explain: The program's whole authority is the one `Christus` value passed to `initium` (§4.7). `m.ambitus()` derives the process-environment capability — standard streams belong to `ambitus`, not to `archivum`. `sub ambitus = a;` binds it for the rest of the scope, and `Scriptor.ad_exitum(a)` makes the standard-output writer. The returned `u8` is the process exit status.
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma a = m.ambitus();
     sub ambitus = a;
     firma s = Scriptor.ad_exitum(a);

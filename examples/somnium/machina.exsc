@@ -4,10 +4,10 @@
 // ---------------------------------------------------------------------------
 // The engine: read one request on stdin, then write frames on stdout until
 // the request is satisfied. This is where authority enters, once, as the
-// `Mundus` of `initium` (spec §4.7); the somnia are pure arithmetic over
+// `Christus` of `initium` (spec §4.7); the somnia are pure arithmetic over
 // storage this function owns. The program's whole capability is `ambitus`
 // -- the standard streams -- so its syscall surface is read(0), write(1)
-// and exit_group, auditable under `--potestates Mundus,ambitus`.
+// and exit_group, auditable under `--potestates Christus,ambitus`.
 //
 // THE REQUEST, 17 bytes and then end of input (docs/design/somnium.md §3):
 //
@@ -219,7 +219,7 @@ functio machina(l: Lector, s: Scriptor) -> u8 {
     redde 0;
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma a = m.ambitus();
     sub ambitus = a;
     firma l = Lector.ab_introitu(a);

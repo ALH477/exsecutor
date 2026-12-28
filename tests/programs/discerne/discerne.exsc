@@ -215,7 +215,7 @@ functio classis(x: u8) -> u8 {
     redde 0;
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     si lata(1) ne 10 { redde 1; }
     si lata(3) ne 30 { redde 2; }
     si lata(4) ne 99 { redde 3; }

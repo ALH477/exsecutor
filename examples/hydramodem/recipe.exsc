@@ -1,7 +1,7 @@
 // examples/hydramodem/recipe.exsc -- the stdin driver: the WAV HydraModem's
 // transmitter writes, read from standard input, and the 17-byte DeModFrame it
 // carries written to standard output. The only file of its unit that names
-// `Mundus`, `Lector` and `Scriptor`.
+// `Christus`, `Lector` and `Scriptor`.
 //
 // Exit 0 and seventeen bytes on success; 1 no sync, 2 CRC, 3 a WAV this
 // program will not accept (docs/design/receptor.md D3, section 4: these are
@@ -41,7 +41,7 @@
 // one, which is the whole reason a non-coherent detector can be built out of
 // a 7-bit table at all.
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma a = m.ambitus();
     sub ambitus = a;
     firma l = Lector.ab_introitu(a);

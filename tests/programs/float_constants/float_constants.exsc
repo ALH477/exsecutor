@@ -122,7 +122,7 @@ functio decimus() -> u1 {
     redde 1;
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     si adde() ne 4 {
         redde 1;
     }

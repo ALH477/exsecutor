@@ -198,33 +198,33 @@ checked. `modulator.exsc` is in the unit because the receiver reuses its
 | `quantum.exsc` | `DeModFrame` (spec §5.2's declaration) and the CRC-16 HydraModem appends | none |
 | `modulator.exsc` | the transmitter: the tone of each symbol, the 48-entry sine table (an array literal since M5), the samples each tone becomes, the WAV header | none: pure |
 | `emitte.exsc` | walks that layout and writes every byte to a `Scriptor` | whatever the `Scriptor` carries |
-| `loopback.exsc`, `exemplum.exsc`, `vacuum.exsc` | one `initium` each, holding one frame as a struct literal | `Mundus`, from which `ambitus` |
-| `basis.exsc` | the certificate driver: no WAV, but the 356 tones of each of 137 words, one byte a tone — compiled with `quantum.exsc` and `modulator.exsc` only | `Mundus`, from which `ambitus` |
+| `loopback.exsc`, `exemplum.exsc`, `vacuum.exsc` | one `initium` each, holding one frame as a struct literal | `Christus`, from which `ambitus` |
+| `basis.exsc` | the certificate driver: no WAV, but the 356 tones of each of 137 words, one byte a tone — compiled with `quantum.exsc` and `modulator.exsc` only | `Christus`, from which `ambitus` |
 | `receptor.exsc` | the receiver: the Q7 oscillator table, the window energy, acquisition, the soft bits, the 64-state Viterbi, the residue | none: pure |
-| `recipe.exsc` | reads a WAV from standard input, verifies its header, builds the prefix sums, writes the 17 bytes | `Mundus`, from which `ambitus` (`Lector` and `Scriptor`) |
-| `circuitus.exsc` | the loopback certificate: 140 words out through `sona` and back through `receptor.exsc`, in one process | `Mundus`, from which `ambitus` (`Scriptor` only — it reads nothing) |
+| `recipe.exsc` | reads a WAV from standard input, verifies its header, builds the prefix sums, writes the 17 bytes | `Christus`, from which `ambitus` (`Lector` and `Scriptor`) |
+| `circuitus.exsc` | the loopback certificate: 140 words out through `sona` and back through `receptor.exsc`, in one process | `Christus`, from which `ambitus` (`Scriptor` only — it reads nothing) |
 | `melos.exsc` | the melody-profile transmitter: the quarter-wave table, one sample, the envelope, the Gray note table, the symbol stream | none: pure |
 | `melos_emitte.exsc` | walks the melody layout with its three phase counters and writes every byte to a `Scriptor` | whatever the `Scriptor` carries |
-| `melos_loopback.exsc`, `melos_nihil.exsc` | one `initium` each, one frame, melody profile | `Mundus`, from which `ambitus` |
-| `melos_basis.exsc` | the melody certificate driver: 124 notes (0–7) of each of the 137 basis words | `Mundus`, from which `ambitus` |
+| `melos_loopback.exsc`, `melos_nihil.exsc` | one `initium` each, one frame, melody profile | `Christus`, from which `ambitus` |
+| `melos_basis.exsc` | the melody certificate driver: 124 notes (0–7) of each of the 137 basis words | `Christus`, from which `ambitus` |
 | `bassus.exsc` | the bass voice: its note table, its 178-symbol stream, the header it and the duet share | none: pure |
 | `bassus_emitte.exsc` | writes the bass alone | whatever the `Scriptor` carries |
 | `bicinium_emitte.exsc` | writes the duet: both voices' phase counters, the melody entering at symbol 54, their f32 sum | whatever the `Scriptor` carries |
-| `bassus_loopback.exsc`, `bicinium_loopback.exsc` | one `initium` each: the bass alone, and the duet (a frame on the melody, the zero word on the bass) | `Mundus`, from which `ambitus` |
-| `bassus_basis.exsc` | the bass certificate driver: 178 notes (0–3) of each of the 137 basis words | `Mundus`, from which `ambitus` |
+| `bassus_loopback.exsc`, `bicinium_loopback.exsc` | one `initium` each: the bass alone, and the duet (a frame on the melody, the zero word on the bass) | `Christus`, from which `ambitus` |
+| `bassus_basis.exsc` | the bass certificate driver: 178 notes (0–3) of each of the 137 basis words | `Christus`, from which `ambitus` |
 | `auditus.exsc` | the musical receiver: sliding-DFT acquisition, plateau and fine refinement, the timing loop, max-log soft bits, for either voice | none: pure |
 | `auditus_lege.exsc` | reads and verifies a WAV into the caller's array (`&mutabilis`) | the `Lector`'s |
-| `melos_recipe.exsc`, `bassus_recipe.exsc`, `bicinium_recipe.exsc` | stdin drivers: one voice's 17 bytes, or the duet's 34 | `Mundus`, from which `ambitus` (`Lector` and `Scriptor`) |
-| `ausculta_fluxus.exsc` | the streaming driver: the reference segmenter, consume-and-replay, truncated-burst recovery; a frame out per decode | `Mundus`, from which `ambitus` (`Lector` and `Scriptor`) |
+| `melos_recipe.exsc`, `bassus_recipe.exsc`, `bicinium_recipe.exsc` | stdin drivers: one voice's 17 bytes, or the duet's 34 | `Christus`, from which `ambitus` (`Lector` and `Scriptor`) |
+| `ausculta_fluxus.exsc` | the streaming driver: the reference segmenter, consume-and-replay, truncated-burst recovery; a frame out per decode | `Christus`, from which `ambitus` (`Lector` and `Scriptor`) |
 
-Only a driver names `Mundus`. `modulator.exsc` and `receptor.exsc` declare no
+Only a driver names `Christus`. `modulator.exsc` and `receptor.exsc` declare no
 `poscit` and take no capability, so they are pure in spec §4.1 rule 6's sense:
 they may compute, and they may not observe or touch the host. Every compiled
 driver's syscalls are `read`, `write` and `exit_group` and nothing else — the
 transmitter's and the loopback's included, although neither reads, because
 the runtime prelude gates its routines per capability atom and `ambitus`
 carries both streams' routines (`docs/design/runtime.md` 2.6). The test
-harness audits each binary against `{Mundus, ambitus}` and asserts exactly
+harness audits each binary against `{Christus, ambitus}` and asserts exactly
 that set.
 
 ## What it does

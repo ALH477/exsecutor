@@ -3,10 +3,10 @@
 # differential phase. The program's own header lists its checks; the exit
 # status is the number of the first that failed, 0 when all held.
 #
-# potestates=Mundus,archivum: the binary's audit admits exactly that set --
+# potestates=Christus,archivum: the binary's audit admits exactly that set --
 # no `ambitus` (nothing here touches a standard stream), and archivum's own
 # row: openat2 at four proven sites, close, fstat, read, write, never openat.
 # radix=yes: tests/run.sh makes /tmp/exsecutor-radix from this directory's
 # radix/ tree for each run, under a lock, and removes it afterwards
 # (run_binary's header).
-TEST: expect-exit=0 potestates=Mundus,archivum radix=yes
+TEST: expect-exit=0 potestates=Christus,archivum radix=yes

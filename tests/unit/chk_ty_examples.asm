@@ -69,7 +69,7 @@
 ; WHAT HAS TO EXIST FOR ANY OF THIS TO TYPE-CHECK: the primitive table
 ; (`textus`, `mensura`, `u8`), the prelude's `Scriptor`, `m.ambitus()`,
 ; `Scriptor.ad_exitum` and `s.scribe` (checker/types/prim.inc), spec §8.6
-; decision 8's first-parameter receiver, and `AST_TY_CAP` for `m: Mundus` and
+; decision 8's first-parameter receiver, and `AST_TY_CAP` for `m: Christus` and
 ; for the `sub`. Every one of those is checker.md finding 14's or finding 6's,
 ; and this is the case that says so.
 ;
@@ -449,7 +449,7 @@ segment readable writeable
 		db 'publica functio imprime_gutenbergio(s: Scriptor, t: textus) -> mensura poscit ambitus {', 10
 		db '    redde s.scribe(t);', 10
 		db '}', 10
-		db 'publica functio initium(m: Mundus) -> u8 {', 10
+		db 'publica functio initium(m: Christus) -> u8 {', 10
 		db '    firma a = m.ambitus();', 10
 		db '    firma s = Scriptor.ad_exitum(a);', 10
 		db '    imprime_gutenbergio(s, saluta());', 10

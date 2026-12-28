@@ -879,12 +879,12 @@ second copy of that reasoning. The steps:
    `exsrt_abortus(kind)`: write `exsecutor: abortus N\n` to fd 2, then
    `__builtin_trap()`, which is `ud2` on x86-64 and so SIGILL, the shape
    `check_run` already checks; the ten `exsrt_*` routines of the
-   `{Mundus, ambitus}` closure `emit_ir.asm` fixes, over records laid out
+   `{Christus, ambitus}` closure `emit_ir.asm` fixes, over records laid out
    exactly as `prelude/README.md` states them (`ExsAmbitus` 40 bytes with
    `in`/`out`/`err` at 0/4/8, `Scriptor` and `Lector` 16 bytes with the
    descriptor at 8, `textus` `{ptr, len}`) — a second copy of `interface.inc`'s
    layout facts, which is RT H4's hazard and is recorded as such `[OPEN]`;
-   and `int main(void) { return (int)exs_initium(&mundus); }` — plus,
+   and `int main(void) { return (int)exs_initium(&christus); }` — plus,
    since the float opcodes were lowered, one line before the call:
    `_mm_setcsr(0x1F80u)` under `#if defined(__x86_64__)` (with
    `<xmmintrin.h>` under the same guard). The reference's `program.inc`
@@ -901,7 +901,7 @@ second copy of that reasoning. The steps:
 
    **C3 added nothing to it.** The reader drives `Lector` and `Scriptor`
    from `initium` and needed no routine the shim did not already have: the
-   six it defines are `exsrt_mundus_ambitus`, `exsrt_scriptor_ad_exitum`,
+   six it defines are `exsrt_christus_ambitus`, `exsrt_scriptor_ad_exitum`,
    `exsrt_lector_ab_introitu`, `exsrt_scriptor_scribe`,
    `exsrt_scriptor_scribe_octeto` and `exsrt_lector_lege_octeto`, and the
    external closure of every one of the 26 eligible units is a subset of
@@ -1340,7 +1340,7 @@ to `/dev/null`. That is a thirtieth of the suite's slowest existing directory
 prelude has none to call in any case, and adding one is the prelude owner's
 change. `exsc` emits 212,143 bytes of fasmg for the two sources in 0.2 s;
 `fasmg` makes a 45,507-byte binary of it. The syscall audit passes: the
-binaries' surface is within `{Mundus, ambitus}`.
+binaries' surface is within `{Christus, ambitus}`.
 
 ### 6.4 Mutants: predicted, then run
 

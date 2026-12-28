@@ -111,8 +111,8 @@
 ; `EXS_POTESTAS_AMBITUS` would assemble a program with no `scribe` and no
 ; message saying why.
 
-if ~ defined EXS_POTESTAS_MUNDUS
-	err 'prelude: EXS_POTESTAS_MUNDUS is undefined -- the wrapper must define all thirteen spec 4.6 atoms before including prelude.asm'
+if ~ defined EXS_POTESTAS_CHRISTUS
+	err 'prelude: EXS_POTESTAS_CHRISTUS is undefined -- the wrapper must define all thirteen spec 4.6 atoms before including prelude.asm'
 end if
 if ~ defined EXS_POTESTAS_ALLOC
 	err 'prelude: EXS_POTESTAS_ALLOC is undefined'
@@ -164,8 +164,8 @@ end if
 ; disagree. The storage itself is in prelude_data.asm; only the offsets are
 ; here, and only these names are used below.
 
-EXS_MUNDUS_RSP0		= 0		; ExsMundus.rsp0     ptr
-EXS_MUNDUS_SIZE		= 8
+EXS_CHRISTUS_RSP0		= 0		; ExsChristus.rsp0     ptr
+EXS_CHRISTUS_SIZE		= 8
 
 EXS_AMBITUS_IN		= 0		; ExsAmbitus.in      i32
 EXS_AMBITUS_OUT		= 4		; ExsAmbitus.out     i32
@@ -249,7 +249,7 @@ EXS_ABORTUS_PRAEFIXUM_LEN = 19		; len('exsecutor: abortus ')
 
 exsrt_start:
 	mov	rax, rsp
-	mov	[exsrt_mundus + EXS_MUNDUS_RSP0], rax
+	mov	[exsrt_christus + EXS_CHRISTUS_RSP0], rax
 
 	; Spec 5.4 is SET, not assumed. Linux happens to initialise MXCSR to
 	; 0x1F80 on execve; relying on that is exactly the ambient-state class
@@ -259,7 +259,7 @@ exsrt_start:
 	mov	dword [rsp - 4], EXS_MXCSR
 	ldmxcsr	dword [rsp - 4]
 
-	lea	rdi, [exsrt_mundus]	; the one carrier: Mundus as a ptr (CHK 2.8)
+	lea	rdi, [exsrt_christus]	; the one carrier: Christus as a ptr (CHK 2.8)
 	call	bfausr_initium		; IR 2.9: carriers first; initium has one
 					; carrier and no declared parameters
 	movzx	edi, al			; u8 result -> process exit status (spec 4.7)
@@ -281,19 +281,19 @@ end if
 ; SYSCALL-BEARING routine; gating the whole atom is a superset of that and is
 ; the reading runtime.md 2.6 argues for -- "the binary contains only the
 ; routines the program's authority admits". A program whose closure lacks
-; `ambitus` cannot derive one, so `exsrt_mundus_ambitus` has no business in
+; `ambitus` cannot derive one, so `exsrt_christus_ambitus` has no business in
 ; its binary either.
 
 if EXS_POTESTAS_AMBITUS
 
-; bfausr_exsrt_mundus_ambitus(m: ptr) -> ptr
-;   `m.ambitus()`. IR: `%a = call ptr @exsrt_mundus_ambitus %m`. Total on a
+; bfausr_exsrt_christus_ambitus(m: ptr) -> ptr
+;   `m.ambitus()`. IR: `%a = call ptr @exsrt_christus_ambitus %m`. Total on a
 ;   host that has the atom (spec 4.7), so it cannot fail and returns no
 ;   `eventus`. Idempotent by construction rather than by a first-time flag:
 ;   it recomputes the same six words from the same `rsp0` every time, which
 ;   is one fewer piece of mutable state to get wrong.
-bfausr_exsrt_mundus_ambitus:
-	mov	rax, [rdi + EXS_MUNDUS_RSP0]
+bfausr_exsrt_christus_ambitus:
+	mov	rax, [rdi + EXS_CHRISTUS_RSP0]
 	lea	r8, [exsrt_ambitus]
 	mov	dword [r8 + EXS_AMBITUS_IN], 0
 	mov	dword [r8 + EXS_AMBITUS_OUT], 1
@@ -964,7 +964,7 @@ if EXS_POTESTAS_ALLOC
 
 ; bfausr_exsrt_alloc_novum(m: ptr, n: u64) -> ptr
 ;   A new arena with room for at least `n` payload bytes. Returns the
-;   ExsArena*. `m` is the Mundus carrier and is unread today: the authority it
+;   ExsArena*. `m` is the Christus carrier and is unread today: the authority it
 ;   represents was checked at compile time (spec 4.1 rule 1), and the runtime
 ;   record carries no magic word and performs no check (runtime.md 2.2).
 ;   The mapping length is carried in `rsi` -- which is also mmap's `len`

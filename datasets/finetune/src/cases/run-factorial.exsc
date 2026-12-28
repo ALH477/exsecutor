@@ -12,6 +12,6 @@ functio factorialis(n: u64) -> u64 {
     redde r;
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     redde factorialis(5) sicut u8;
 }

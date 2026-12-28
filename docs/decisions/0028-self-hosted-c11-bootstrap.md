@@ -17,7 +17,7 @@ To run a native Exsecutor compiler on ARM64 and RISC-V hosts without maintaining
 
 1. **Add `aarch64-linux` to `--hospes`** (`mensura = 64`, `--emitte c` only) in `compiler/x86_64/` (`DRV_HOSPES_AARCH64 = 4`, `BFC_HOSPES_AARCH64 = 4`) and `flake.nix`.
 2. **Self-hosted compiler in Exsecutor (`compiler/bootstrap/exsc_self.exsc`)**:
-   - Written in pure Exsecutor using only `{Mundus, ambitus}` (`Lector` + `Scriptor`), zero heap allocation, and zero ambient state.
+   - Written in pure Exsecutor using only `{Christus, ambitus}` (`Lector` + `Scriptor`), zero heap allocation, and zero ambient state.
    - Implements a 2-pass compiler:
      - Pass 0: Spec §8.1 UTF-8 / BOM / control-byte gate + full lexer.
      - Pass 1: Pre-scan, recursive-descent parser with explicit depth limit (`48`), symbol resolution, and capability enforcement (`EXS-E0401`). Emits zero bytes on error.
@@ -37,5 +37,5 @@ To run a native Exsecutor compiler on ARM64 and RISC-V hosts without maintaining
 
 ## Scope & Limits
 
-- `exsc-bootstrap` targets the C11 backend (`--emitte c`) for the self-hosted core language subset (structs, functions, `acies`, `&mutabilis`, `textus`/`octeti`, `Mundus`/`ambitus`/`Scriptor`/`Lector`, control flow, arithmetic/bitwise/cast operators).
+- `exsc-bootstrap` targets the C11 backend (`--emitte c`) for the self-hosted core language subset (structs, functions, `acies`, `&mutabilis`, `textus`/`octeti`, `Christus`/`ambitus`/`Scriptor`/`Lector`, control flow, arithmetic/bitwise/cast operators).
 - It is a hosted C11 binary (links libc) and does not replace the freestanding x86-64 `fasmg` compiler or its 9-syscall audit; full language parity (sum types/`discerne`, `archivum`, `rete`, `filum`, floats) will expand incrementally in follow-up PRs.

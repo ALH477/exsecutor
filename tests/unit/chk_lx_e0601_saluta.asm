@@ -129,8 +129,8 @@ segment readable executable
 	mov	rdx, FX_M_LEN
 	call	intern_id		; id 5
 	lea	rdi, [fx_names]
-	lea	rsi, [fx_mundus]
-	mov	rdx, FX_MUNDUS_LEN
+	lea	rsi, [fx_christus]
+	mov	rdx, FX_CHRISTUS_LEN
 	call	intern_id		; id 6
 	lea	rdi, [fx_tree]
 	lea	rsi, [fx_arena]
@@ -208,8 +208,8 @@ segment readable writeable
   FX_INITIUM_LEN = $ - fx_initium
   fx_m		db 'm'
   FX_M_LEN = $ - fx_m
-  fx_mundus	db 'Mundus'
-  FX_MUNDUS_LEN = $ - fx_mundus
+  fx_christus	db 'Christus'
+  FX_CHRISTUS_LEN = $ - fx_christus
 
   fx_srcstub	db 'publica functio placeholder_source_text_0000000000000000000000', 10
   FX_SRCSTUB_LEN = $ - fx_srcstub
@@ -266,8 +266,8 @@ segment readable writeable
   FX_T2_LEN = $ - fx_t2
 
   ; VERBATIM `--emitte ast` output for
-  ; `publica functio initium(m: Mundus) -> u8 {}`, NAME fields hand-adjusted
-  ; (`initium` 2->4, `m` 3->5, `Mundus` 4->6: ids 2, 3 already spent above).
+  ; `publica functio initium(m: Christus) -> u8 {}`, NAME fields hand-adjusted
+  ; (`initium` 2->4, `m` 3->5, `Christus` 4->6: ids 2, 3 already spent above).
   fx_t3:
 	db 'astv 1 9 15 3 1 9 0 0 0 0', 10
 	db 'x 1 1', 10

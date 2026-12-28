@@ -51,7 +51,7 @@ compiled program, a `tests/unit/prelude_*.asm` harness for a fixture — must:
 The twelve constants, in spec 4.6's order, each 0 or 1:
 
 ```
-EXS_POTESTAS_MUNDUS  EXS_POTESTAS_ALLOC     EXS_POTESTAS_SERMO
+EXS_POTESTAS_CHRISTUS  EXS_POTESTAS_ALLOC     EXS_POTESTAS_SERMO
 EXS_POTESTAS_HOROLOGIUM  EXS_POTESTAS_ARCHIVUM  EXS_POTESTAS_RETE
 EXS_POTESTAS_FORTUNA  EXS_POTESTAS_AMBITUS  EXS_POTESTAS_FILUM
 EXS_POTESTAS_MACHINA  EXS_POTESTAS_CRUDUM
@@ -107,7 +107,7 @@ IR-callable (`bfausr_exsrt_…`), with the IR signature the lowering must emit:
 
 | symbol | IR signature | notes |
 |---|---|---|
-| `exsrt_mundus_ambitus` | `(ptr) -> ptr` | `m.ambitus()`. Total (spec 4.7), idempotent, no `eventus` |
+| `exsrt_christus_ambitus` | `(ptr) -> ptr` | `m.ambitus()`. Total (spec 4.7), idempotent, no `eventus` |
 | `exsrt_scriptor_ad_exitum` | `(ptr ptr) -> void` | hidden return `ptr` first (IR 2.9), then `a`. Cannot fail |
 | `exsrt_scriptor_scribe` | `(ptr ptr) -> u64` | both aggregates by `ptr`; returns the count. `[OPEN]`: spec 11 as amended wants `eventus<mensura>` |
 | `exsrt_scriptor_scribe_octeto` | `(ptr u8) -> u64` | `s.scribe_octeto(b)`: ONE raw byte, `b`'s low 8 bits (wire-codec.md D7). Returns the count, 1 or 0 -- `scribe`'s convention and `scribe`'s `[OPEN]` |
@@ -115,7 +115,7 @@ IR-callable (`bfausr_exsrt_…`), with the IR signature the lowering must emit:
 | `exsrt_lector_lege_octeto` | `(ptr) -> u16` | `l.lege_octeto()`: ONE raw byte, or **256** at end of input -- a value no byte has. EOF and error are NOT distinguished; `[OPEN]` for `scribe`'s reason |
 | `exsrt_scriptor_scribe_octetos` | `(ptr ptr u64) -> u64` | `s.scribe_octetos(b, n)`: `n` bytes in as few `write(2)` as the kernel allows. Returns the count; `count < n` is the only failure signal, and unlike `scribe_octeto` a failure after a partial write reports what LEFT, not 0. `n == 0` issues no syscall |
 | `exsrt_lector_lege_octetos` | `(ptr ptr u64) -> u64` | `l.lege_octetos(b, n)`: **reads fully** -- loops until `n` bytes are in, the input ends, or a non-EINTR error. Returns the count. **No 256 sentinel**: a count can be short where a byte has no spare value. EOF and error still undistinguished |
-| `exsrt_alloc_novum` | `(ptr u64) -> ptr` | `(Mundus, capacity) -> ExsArena*`. `[OPEN]` surface spelling |
+| `exsrt_alloc_novum` | `(ptr u64) -> ptr` | `(Christus, capacity) -> ExsArena*`. `[OPEN]` surface spelling |
 | `exsrt_alloc_da` | `(ptr u64 u64) -> ptr` | `(arena, n, align)`. `align` is a precondition: a power of two, at least 1 |
 | `exsrt_alloc_reconde` | `(ptr) -> void` | `cur = base` (spec 6.3 decision 1) |
 | `exsrt_alloc_dimitte` | `(ptr) -> void` | `munmap` the whole mapping, record included |
@@ -130,7 +130,7 @@ Private, or reached by a hardcoded label:
 | `exsrt_abort` | every abort | `edi` = kind; never returns |
 | `exsrt_abort_saturatio` `exsrt_abort_resurrectio` `exsrt_abort_arena` `exsrt_abort_terminus` | kinds 2, 3, 4, 5 | one-instruction entry points |
 
-Data labels, in `prelude_data.asm`: `exsrt_mundus`, `exsrt_ambitus`,
+Data labels, in `prelude_data.asm`: `exsrt_christus`, `exsrt_ambitus`,
 `exsrt_abortus_linea`, `exsrt_abortus_numerus`, `exsrt_abortus_calc`.
 
 `interface.inc` under `EXS_IFACE_EMIT_DECLS`: `exsrt_iface_nomina`,
@@ -143,7 +143,7 @@ Stated once in `prelude.asm` as named constants, mirrored once in
 which is runtime.md H4 made checkable rather than merely documented.
 
 ```
-ExsMundus  { rsp0 ptr @0 }                                     8 bytes
+ExsChristus  { rsp0 ptr @0 }                                     8 bytes
 ExsAmbitus { in i32 @0, out i32 @4, err i32 @8,
              argc u64 @16, argv ptr @24, envp ptr @32 }       40 bytes
 Scriptor   { a ambitus @0, descriptor i32 @8 }                16 bytes, align 8
@@ -201,8 +201,8 @@ audit a property of the artifact.
 | core (always) | `exit_group(231)`; `write(1)` to fd 2 | `exsrt_start`, `exsrt_abort` |
 | `ambitus` | `write(1)`, `read(0)` | `exsrt_scriptor_scribe`, `exsrt_scriptor_scribe_octeto`; `exsrt_lector_lege_octeto` is the `read` — the row's other half, tabulated since the blob was written and `[UNIMPLEMENTED]` until it landed |
 | `alloc` | `mmap(9)`, `munmap(11)` | `exsrt_alloc_novum`, `exsrt_alloc_dimitte` |
-| `horologium` | `nanosleep(35)`, `clock_gettime(228)` | `horologium.asm`: `exsrt_mundus_horologium`, `exsrt_horologium_monotonicum`, `exsrt_horologium_nunc_ns`, `exsrt_horologium_dormi_ns`, `exsrt_horologium_murale`, `exsrt_horologium_murale_epocha_ns` (ADR 0023) |
-| `fortuna` | `getrandom(318)` | `fortuna.asm`: `exsrt_mundus_fortuna`, `exsrt_fortuna_imple_octetos`, `exsrt_fortuna_alea_u64`, `exsrt_fortuna_alea_u32` (ADR 0024) |
+| `horologium` | `nanosleep(35)`, `clock_gettime(228)` | `horologium.asm`: `exsrt_christus_horologium`, `exsrt_horologium_monotonicum`, `exsrt_horologium_nunc_ns`, `exsrt_horologium_dormi_ns`, `exsrt_horologium_murale`, `exsrt_horologium_murale_epocha_ns` (ADR 0023) |
+| `fortuna` | `getrandom(318)` | `fortuna.asm`: `exsrt_christus_fortuna`, `exsrt_fortuna_imple_octetos`, `exsrt_fortuna_alea_u64`, `exsrt_fortuna_alea_u32` (ADR 0024) |
 | `rete` | `socket(41)`, `connect(42)`, `sendto(44)`, `recvfrom(45)`, `bind(49)`, `listen(50)`, `getsockname(51)`, `setsockopt(54)`, `accept4(288)`, `close(3)`, `poll(7)` | `rete.asm` (ADR 0025) |
 | `Filum` | `read(0)`, `write(1)`, `close(3)`, `mmap(9)`, `munmap(11)`, `clone(56)`, `exit(60)`, `futex(202)`, `epoll_wait(232)`, `epoll_ctl(233)`, `eventfd2(290)`, `epoll_create1(291)` | `compiler/x86_64/prelude/filum.asm` (`Operarius`, `Atomicus`, `Claustrum`, `Signum`, `Reactor`; ADR 0027) |
 | `machina` `sermo` `Crudum` | `[OPEN]` | none |
@@ -211,14 +211,14 @@ Measured, not asserted — `tools/syscall-audit.sh` on each fixture binary:
 
 | fixture | atoms | syscall sites in the binary |
 |---|---|---|
-| `prelude_scribe` | Mundus, ambitus | `exit_group`, `write` ×3 (`scribe`, `scribe_octeto`, and `exsrt_abort`'s unreached path) |
-| `prelude_scribe_octeto` | Mundus, ambitus | the same three, plus the fixture's OWN `lseek` -- its instrument for stdout's offset, not a prelude syscall |
-| `prelude_lege_octeto` | Mundus, ambitus | `exit_group`, `read` (`lege_octeto`), `write` ×3 (the two writers, and `exsrt_abort`'s unreached path) |
-| `prelude_scribe_octetos` | Mundus, ambitus | as `prelude_scribe_octeto`, plus the bulk writer's own `write`. **No new syscall NUMBER appears** — the bulk rows issue the `write(1)`/`read(0)` `ambitus` already admits, which is why `tools/syscall-audit.sh` gained no row for them |
-| `prelude_lege_octetos` | Mundus, ambitus | as `prelude_lege_octeto`, plus the bulk reader's own `read` |
-| `prelude_sine_ambitus` | Mundus | `exit_group`, `write` (abort only) |
-| `prelude_arc`, `prelude_arc_resurrectio`, `prelude_abortus_terminus`, `prelude_mxcsr*` | Mundus | `exit_group`, `write` (abort only) |
-| `prelude_arena`, `prelude_arena_exhausta` | Mundus, alloc | `exit_group`, `mmap`, `munmap`, `write` (abort only) |
+| `prelude_scribe` | Christus, ambitus | `exit_group`, `write` ×3 (`scribe`, `scribe_octeto`, and `exsrt_abort`'s unreached path) |
+| `prelude_scribe_octeto` | Christus, ambitus | the same three, plus the fixture's OWN `lseek` -- its instrument for stdout's offset, not a prelude syscall |
+| `prelude_lege_octeto` | Christus, ambitus | `exit_group`, `read` (`lege_octeto`), `write` ×3 (the two writers, and `exsrt_abort`'s unreached path) |
+| `prelude_scribe_octetos` | Christus, ambitus | as `prelude_scribe_octeto`, plus the bulk writer's own `write`. **No new syscall NUMBER appears** — the bulk rows issue the `write(1)`/`read(0)` `ambitus` already admits, which is why `tools/syscall-audit.sh` gained no row for them |
+| `prelude_lege_octetos` | Christus, ambitus | as `prelude_lege_octeto`, plus the bulk reader's own `read` |
+| `prelude_sine_ambitus` | Christus | `exit_group`, `write` (abort only) |
+| `prelude_arc`, `prelude_arc_resurrectio`, `prelude_abortus_terminus`, `prelude_mxcsr*` | Christus | `exit_group`, `write` (abort only) |
+| `prelude_arena`, `prelude_arena_exhausta` | Christus, alloc | `exit_group`, `mmap`, `munmap`, `write` (abort only) |
 
 The gating is therefore checked in both directions: `scribe`'s `write` and
 `lege_octeto`'s `read` disappear when `ambitus` is 0, and `mmap`/`munmap`
@@ -235,7 +235,7 @@ record is still defined. (The audit alone cannot catch that in the unit
 phase, which checks against the compiler's nine — `read` and `write` both
 included, so the reader needs that fixture exactly as the writer did.)
 `tools/syscall-audit.sh --self-test` now audits `prelude_lege_octeto`'s own
-binary under `Mundus,ambitus` (PASS) and under `Mundus` alone (FAIL), which
+binary under `Christus,ambitus` (PASS) and under `Christus` alone (FAIL), which
 is the `--potestates` half of the same claim.
 
 **No socket-family syscall appears here, and none ever will without a `rete`
@@ -258,20 +258,20 @@ hand-written `bfausr_initium` in place of an emitted one — the way
 
 | fixture | atoms | expects | proves |
 |---|---|---|---|
-| `prelude_scribe.asm` | Mundus, ambitus | `exit=101`, `audit=pass` | the entry stub, `m.ambitus()`, `Scriptor.ad_exitum`, `scribe` writing 101 bytes and **returning 101**; the literal byte-identical to `examples/saluta.expected`; `Scriptor.descriptor` read through `interface.inc`'s own offset (H4) |
-| `prelude_scribe_octeto.asm` | Mundus, ambitus | `exit=7`, `audit=pass` | `scribe_octeto` writes EXACTLY one byte per call -- stdout's file offset, read back with `lseek`, moves by one each time -- and returns 1, for 0x00 0x7f 0xff 0x80 0xd3 and two arguments with garbage above bit 7; returns 0 and writes nothing on a descriptor the kernel refuses; touches no callee-saved register. The byte VALUES are `tests/programs/octeti`'s, compared with `cmp` |
-| `prelude_scribe_octetos.asm` | Mundus, ambitus | `exit=5`, `audit=pass` | ONE call writes SEVEN bytes and ONE call writes 4,096 — stdout's `lseek` offset moves by exactly that much, which is what refuses a routine that looped per byte internally and would otherwise pass every check its one-byte sibling makes. `n == 0` writes nothing; a refused descriptor returns 0 and moves nothing; no callee-saved register touched (the routine keeps its running total in `rbx`, so that check is real). The EINTR, zero-return and **partial-write** paths need a second process and are `[UNTESTED]` |
-| `prelude_lege_octetos.asm` | Mundus, ambitus | `exit=0`, `audit=pass`, `stdin=tests/data/lector_quattuor.bin` | `n == 2` fills two bytes and leaves the third painted; **`n == 10` over a 2-byte remainder returns 2** — the short-read contract, and the whole difference from `lege_octeto`, which spends 256 instead because a byte has no spare value; then 0 at end of input (**not 256**), 0 for `n == 0`, 0 on a refused descriptor. The read-fully LOOP needs a pipe written in pieces and is `[UNTESTED]` |
-| `prelude_lege_octeto.asm` | Mundus, ambitus | `exit=0`, `audit=pass`, `stdin=tests/data/lector_quattuor.bin` | `Lector.ab_introitu(a)` takes `ExsAmbitus.in` (descriptor 0, read back through `interface.inc`'s own offset); `lege_octeto` returns 0x00, 0x7f, 0x80, 0xff in order, then **256** at end of input, 256 again after that, and 256 on a descriptor the kernel refuses -- EOF and error being the same answer is the documented hole, pinned here rather than implied. Touches no callee-saved register |
-| `prelude_sine_ambitus.asm` | Mundus | `exit=0` | with `ambitus` at 0, none of the six `ambitus` routines nor `exsrt_ambitus` is assembled -- an assembly-time check, so a routine moved out of the gate fails here by name |
-| `prelude_arc.asm` | Mundus | `exit=132`, `abortus 2` | retain/release, the destructor running exactly once with `rc == 0`, the atomic pair, then saturation at 2⁶⁴−1 |
-| `prelude_arc_resurrectio.asm` | Mundus | `exit=132`, `abortus 3` | a retain from inside the destructor aborts |
-| `prelude_arena.asm` | Mundus, alloc | `exit=0`, `audit=pass` | `novum`/`da`/`reconde`/`dimitte`, alignment, and a mapping that is really readable and writeable |
-| `prelude_arena_exhausta.asm` | Mundus, alloc | `exit=132`, `abortus 4` | the bump past `limit` aborts rather than returning |
-| `prelude_abortus_terminus.asm` | Mundus | `exit=132`, `abortus 5` | kind 5 is distinct from kind 1 and reaches fd 2 |
-| `prelude_mxcsr.asm` | Mundus | `exit=0` | `stmxcsr` after the stub is `0x1F80` — `ad_parem`, `conservata` — checked field by field |
-| `prelude_mxcsr_inferius.asm` | Mundus | `exit=0` | the same for `0x3F80`, `ad_inferius` |
-| `prelude_mxcsr_superius.asm` | Mundus | `exit=0` | the same for `0x5F80`, `ad_superius` |
+| `prelude_scribe.asm` | Christus, ambitus | `exit=101`, `audit=pass` | the entry stub, `m.ambitus()`, `Scriptor.ad_exitum`, `scribe` writing 101 bytes and **returning 101**; the literal byte-identical to `examples/saluta.expected`; `Scriptor.descriptor` read through `interface.inc`'s own offset (H4) |
+| `prelude_scribe_octeto.asm` | Christus, ambitus | `exit=7`, `audit=pass` | `scribe_octeto` writes EXACTLY one byte per call -- stdout's file offset, read back with `lseek`, moves by one each time -- and returns 1, for 0x00 0x7f 0xff 0x80 0xd3 and two arguments with garbage above bit 7; returns 0 and writes nothing on a descriptor the kernel refuses; touches no callee-saved register. The byte VALUES are `tests/programs/octeti`'s, compared with `cmp` |
+| `prelude_scribe_octetos.asm` | Christus, ambitus | `exit=5`, `audit=pass` | ONE call writes SEVEN bytes and ONE call writes 4,096 — stdout's `lseek` offset moves by exactly that much, which is what refuses a routine that looped per byte internally and would otherwise pass every check its one-byte sibling makes. `n == 0` writes nothing; a refused descriptor returns 0 and moves nothing; no callee-saved register touched (the routine keeps its running total in `rbx`, so that check is real). The EINTR, zero-return and **partial-write** paths need a second process and are `[UNTESTED]` |
+| `prelude_lege_octetos.asm` | Christus, ambitus | `exit=0`, `audit=pass`, `stdin=tests/data/lector_quattuor.bin` | `n == 2` fills two bytes and leaves the third painted; **`n == 10` over a 2-byte remainder returns 2** — the short-read contract, and the whole difference from `lege_octeto`, which spends 256 instead because a byte has no spare value; then 0 at end of input (**not 256**), 0 for `n == 0`, 0 on a refused descriptor. The read-fully LOOP needs a pipe written in pieces and is `[UNTESTED]` |
+| `prelude_lege_octeto.asm` | Christus, ambitus | `exit=0`, `audit=pass`, `stdin=tests/data/lector_quattuor.bin` | `Lector.ab_introitu(a)` takes `ExsAmbitus.in` (descriptor 0, read back through `interface.inc`'s own offset); `lege_octeto` returns 0x00, 0x7f, 0x80, 0xff in order, then **256** at end of input, 256 again after that, and 256 on a descriptor the kernel refuses -- EOF and error being the same answer is the documented hole, pinned here rather than implied. Touches no callee-saved register |
+| `prelude_sine_ambitus.asm` | Christus | `exit=0` | with `ambitus` at 0, none of the six `ambitus` routines nor `exsrt_ambitus` is assembled -- an assembly-time check, so a routine moved out of the gate fails here by name |
+| `prelude_arc.asm` | Christus | `exit=132`, `abortus 2` | retain/release, the destructor running exactly once with `rc == 0`, the atomic pair, then saturation at 2⁶⁴−1 |
+| `prelude_arc_resurrectio.asm` | Christus | `exit=132`, `abortus 3` | a retain from inside the destructor aborts |
+| `prelude_arena.asm` | Christus, alloc | `exit=0`, `audit=pass` | `novum`/`da`/`reconde`/`dimitte`, alignment, and a mapping that is really readable and writeable |
+| `prelude_arena_exhausta.asm` | Christus, alloc | `exit=132`, `abortus 4` | the bump past `limit` aborts rather than returning |
+| `prelude_abortus_terminus.asm` | Christus | `exit=132`, `abortus 5` | kind 5 is distinct from kind 1 and reaches fd 2 |
+| `prelude_mxcsr.asm` | Christus | `exit=0` | `stmxcsr` after the stub is `0x1F80` — `ad_parem`, `conservata` — checked field by field |
+| `prelude_mxcsr_inferius.asm` | Christus | `exit=0` | the same for `0x3F80`, `ad_inferius` |
+| `prelude_mxcsr_superius.asm` | Christus | `exit=0` | the same for `0x5F80`, `ad_superius` |
 
 Three MXCSR fixtures rather than one because `EXS_MXCSR` is a single constant
 and the stub runs once: one binary can prove one image, and re-executing the

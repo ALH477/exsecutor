@@ -13,7 +13,7 @@
 // fabrica legitimately owns `rete`, captures it in a returned lambda, and
 // says so in its return TYPE. It is correct and must not be flagged.
 
-publica functio fabrica(v: f32, m: Mundus) -> (functio(f32) -> f32 poscit {rete}) poscit rete {
+publica functio fabrica(v: f32, m: Christus) -> (functio(f32) -> f32 poscit {rete}) poscit rete {
     sub rete = deriva_rete(m);
     redde functio(x: f32) -> f32 { redde envia(rete, x) }
 }

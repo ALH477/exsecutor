@@ -24,7 +24,7 @@ functio dormi_paulum(c: Horologium, ns: u64) -> u64 poscit sicut c {
     redde c.dormi_ns(ns);
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma h = m.horologium();
     sub horologium = h;
 

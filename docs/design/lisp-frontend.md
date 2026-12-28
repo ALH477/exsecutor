@@ -32,7 +32,7 @@ output.exsc
   hand-written or emitted from `.exsl`.
 - **Capabilities remain explicit (§4.1).** No macro hides ambient I/O,
   allocation, clock, or filesystem authority. Capability parameters
-  (`World`/`Mundus`, `Writer`/`Scriptor`, `env`/`ambitus`, etc.) and
+  (`World`/`Christus`, `Writer`/`Scriptor`, `env`/`ambitus`, etc.) and
   `requires`/`poscit` rows are explicit in source and emitted verbatim to
   `.exsc`.
 - **Deterministic emission (§9.3).** Identical `.exsl` inputs produce
@@ -70,7 +70,7 @@ python3 -m unittest -v tools/lisp/test_exsl.py
 
 | English Lisp (`.exsl`) | Emitted Exsecutor (`.exsc`) |
 |---|---|
-| `(pub fn main ((m World)) -> u8 ...)` | `publica functio initium(m: Mundus) -> u8 { ... }` |
+| `(pub fn main ((m World)) -> u8 ...)` | `publica functio initium(m: Christus) -> u8 { ... }` |
 | `(fn f ((a u64) (b u64)) -> u64 ...)` | `functio f(a: u64, b: u64) -> u64 { ... }` |
 | `(fn f ((w Writer)) -> usize (requires (as w)) ...)` | `functio f(w: Scriptor) -> mensura poscit sicut w { ... }` |
 | `(struct Point (x u64) (y u64))` | `structura Point { x: u64  y: u64 }` |
@@ -107,7 +107,7 @@ python3 -m unittest -v tools/lisp/test_exsl.py
 | `(array T N)`, `(result T E)`, `(rc T)` | `acies<T, N>`, `eventus<T, E>`, `refero<T>` |
 | `(ref T)`, `(mut-ref T)`, `(ptr T)` | `&T`, `&mutabilis T`, `*T` |
 | `(endian u32 big)`, `(at T gpu)` | `u32:maior`, `T apud gpu` |
-| `World`, `Writer`, `Reader`, `Dir` | `Mundus`, `Scriptor`, `Lector`, `Directorium` |
+| `World`, `Writer`, `Reader`, `Dir` | `Christus`, `Scriptor`, `Lector`, `Directorium` |
 | `env`, `fs`, `clock`, `net`, `rand`, `locale`, `Thread`, `device`, `Raw` | `ambitus`, `archivum`, `horologium`, `rete`, `fortuna`, `sermo`, `Filum`, `machina`, `Crudum` |
 | `<`, `<=`, `>`, `>=`, `==`, `!=` | `lt`, `le`, `gt`, `ge`, `eq`, `ne` |
 | `and`, `or`, `not` | `et`, `vel`, `(x eq 0)` |

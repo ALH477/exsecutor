@@ -16,7 +16,7 @@ Real downstream programs (audio orchestrators, concurrent workers, and non-block
 
 ### 1. Explicit capability derivation and opaque handles
 
-Programs derive `Filum` explicitly from `Mundus` via `m.filum()`. All five prelude concurrency types are opaque 16-byte capability-bearing structs carrying mark `{Filum}` with no exposed fields (preventing handle forgery):
+Programs derive `Filum` explicitly from `Christus` via `m.filum()`. All five prelude concurrency types are opaque 16-byte capability-bearing structs carrying mark `{Filum}` with no exposed fields (preventing handle forgery):
 
 - `Operarius` — OS thread handle (`Operarius.parere`, `o.iunge`).
 - `Atomicus` — 64-bit cache-line-aligned atomic cell (`crea_atomicum`, `clavis_atomici`, `aperi_atomicum`, `lege_atomicum`, `pone_atomicum`, `adde_atomicum`, `commuta_atomicum`, `libera_atomicum`).

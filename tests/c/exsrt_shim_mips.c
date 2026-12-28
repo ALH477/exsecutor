@@ -193,10 +193,10 @@ uint64_t exsrt_lector_lege_octetos(unsigned char *lp, unsigned char *b,
     return done;
 }
 
-/* exsrt_mundus_ambitus(m: ptr) -> ptr. argc/argv/envp are a pinned empty
+/* exsrt_christus_ambitus(m: ptr) -> ptr. argc/argv/envp are a pinned empty
  * vector, as in exsrt_shim.c: deterministic, and nothing in the corpus
  * reads them. */
-unsigned char *exsrt_mundus_ambitus(unsigned char *m)
+unsigned char *exsrt_christus_ambitus(unsigned char *m)
 {
     (void)m;
     memset(g_ambitus, 0, AMB_SIZE);
@@ -280,12 +280,12 @@ uint64_t exsrt_lector_lege_octeto(unsigned char *lp)
 /* ---- the entry point --------------------------------------------------- */
 uint64_t exs_initium(unsigned char *p0);
 
-static unsigned char g_mundus[64];
+static unsigned char g_christus[64];
 
 void _start(void);
 void _start(void)
 {
-    uint64_t rc = exs_initium(g_mundus);
+    uint64_t rc = exs_initium(g_christus);
     sys3(SYS_exit_group, (long)(rc & 0xFFu), 0, 0);
     __builtin_unreachable();
 }

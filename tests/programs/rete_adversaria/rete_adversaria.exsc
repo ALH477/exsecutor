@@ -1,7 +1,7 @@
 // ADR 0023: runtime adversarial & boundary tests for `rete`.
 // Returns 0 if every check passes, else the failing check number.
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma r = m.rete();
     sub rete = r;
     firma loopback: u32 = 2130706433; // 127.0.0.1

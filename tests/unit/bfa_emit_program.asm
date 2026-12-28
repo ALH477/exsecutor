@@ -23,7 +23,7 @@
 ; `bfa_emit_program`: the whole of `OUT` for the hello world, compared to an
 ; exact expected text. docs/design/runtime.md section 5's three IR functions,
 ; hand-written (no lowering exists), through program.inc, with the capability
-; closure {Mundus, ambitus} and the `ad_parem`/`conservata` MXCSR image
+; closure {Christus, ambitus} and the `ad_parem`/`conservata` MXCSR image
 ; 0x1F80.
 ;
 ; THE EXPECTED TEXT IS NOT ALL TYPED OUT. The two prelude blobs are ~31 KB
@@ -44,7 +44,7 @@
 ;
 ;     tests/unit/bfa_emit_program dump > OUT
 ;     INCLUDE=vendor/fasmg-x86 fasmg OUT BIN && ./BIN | cmp - examples/saluta.expected
-;     tools/syscall-audit.sh --potestates Mundus,ambitus BIN
+;     tools/syscall-audit.sh --potestates Christus,ambitus BIN
 ;
 ; was performed by hand. That run is in the agent's report, verbatim. With no
 ; argument -- how tests/run.sh invokes it -- it compares and exits 0 or 12.
@@ -89,7 +89,7 @@ segment readable executable
 
 	mov	rdi, [pgmod]
 	lea	rsi, [pgar]
-	mov	rdx, BFA_POTESTAS_MUNDUS or BFA_POTESTAS_AMBITUS
+	mov	rdx, BFA_POTESTAS_CHRISTUS or BFA_POTESTAS_AMBITUS
 	mov	rcx, BFA_MXCSR_AD_PAREM
 	call	bfa_emit_program
 	mov	[pgoutp], rax
@@ -140,7 +140,7 @@ segment readable writeable
   pgsrc:
   db "data $0 101 1 4176652c206d756e6475732e0a0a45782073696c656e74696f2073757267697420666f726d612e0a4578207369676e6f206e6173636974757220766f782e0a457820636f6469636520666974206c756d656e2e0a0a486f64696520696e636970696d75732e", 10
   db "", 10
-  db "functio @exsrt_mundus_ambitus (ptr) -> ptr numeri ad_parem vetita explicita conservata externus sysv_amd64 {", 10
+  db "functio @exsrt_christus_ambitus (ptr) -> ptr numeri ad_parem vetita explicita conservata externus sysv_amd64 {", 10
   db "b0:", 10
   db "%0 = param ptr 0", 10
   db "ret %0", 10
@@ -178,7 +178,7 @@ segment readable writeable
   db "functio @initium (ptr) -> u8 numeri ad_parem vetita explicita conservata {", 10
   db "b0:", 10
   db "%0 = param ptr 0", 10
-  db "%1 = call ptr @exsrt_mundus_ambitus %0", 10
+  db "%1 = call ptr @exsrt_christus_ambitus %0", 10
   db "%2 = slot 16 8", 10
   db "call void @exsrt_scriptor_ad_exitum %2 %1", 10
   db "%3 = slot 16 8", 10
@@ -195,7 +195,7 @@ segment readable writeable
   db "include 'format/format.inc'", 10
   db "format ELF64 executable 3", 10
   db "entry exsrt_start", 10
-  db "EXS_POTESTAS_MUNDUS     = 1", 10
+  db "EXS_POTESTAS_CHRISTUS   = 1", 10
   db "EXS_POTESTAS_ALLOC      = 0", 10
   db "EXS_POTESTAS_SERMO      = 0", 10
   db "EXS_POTESTAS_HOROLOGIUM = 0", 10
@@ -251,7 +251,7 @@ segment readable writeable
   db "bfausr_initium_b1:", 10
   db "	mov	qword [rbp-8], rdi", 10
   db "	mov	rdi, [rbp-8]", 10
-  db "	call	bfausr_exsrt_mundus_ambitus", 10
+  db "	call	bfausr_exsrt_christus_ambitus", 10
   db "	mov	qword [rbp-16], rax", 10
   db "	lea	rax, [rbp-96]", 10
   db "	mov	qword [rbp-24], rax", 10

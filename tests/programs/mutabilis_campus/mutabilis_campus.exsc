@@ -41,7 +41,7 @@ functio duplex(p: &mutabilis Par) -> u8 {
     redde 1;
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma s = Scriptor.ad_exitum(m.ambitus());
     mutabilis p = Par { n: 5, k: 3, x: 1.5, v: [4, 6, 0, 0] };
     // Direct binding: p.n, p.k, p.x, p.v[0]

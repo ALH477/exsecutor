@@ -93,7 +93,7 @@ functio retinet() -> mensura {
     redde 0;
 }
 
-publica functio initium(mm: Mundus) -> u8 {
+publica functio initium(mm: Christus) -> u8 {
     si valor(ordinata) ne 1 { redde 1; }
     si valor(arborea(123456789)) ne 123456789 { redde 2; }
     si valor(par(7, 65535)) ne 765535 { redde 3; }

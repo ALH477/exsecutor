@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * SPDX-FileCopyrightText: 2026 DeMoD LLC
  *
- * Portable ISO C11 CLI host and minimal {Mundus, ambitus} runtime for the
+ * Portable ISO C11 CLI host and minimal {Christus, ambitus} runtime for the
  * self-hosted Exsecutor bootstrap compiler (compiler/bootstrap/exsc_self.exsc).
  *
  * Zero architecture-specific code, zero inline assembly, zero Linux-only
@@ -18,7 +18,7 @@
 
 /* ---- ABI structures matching tests/c/exsrt_shim.c & prelude/interface.inc */
 
-typedef struct { uint64_t nonce; } ExsMundus;
+typedef struct { uint64_t nonce; } ExsChristus;
 
 typedef struct {
     int32_t in;
@@ -84,8 +84,8 @@ int exsrt_abortus(unsigned kind)
     return 0;
 }
 
-unsigned char *exsrt_mundus_ambitus(unsigned char *m);
-unsigned char *exsrt_mundus_ambitus(unsigned char *m)
+unsigned char *exsrt_christus_ambitus(unsigned char *m);
+unsigned char *exsrt_christus_ambitus(unsigned char *m)
 {
     (void)m;
     g_ambitus.in = 0;
@@ -162,6 +162,33 @@ uint64_t exsrt_lector_lege_octeto(unsigned char *lp)
 
 /* ---- CLI driver --------------------------------------------------------- */
 
+
+static unsigned mundus_verse_index(void)
+{
+    unsigned lo, hi;
+#if defined(__x86_64__)
+    __asm__ volatile ("rdtsc" : "=a"(lo), "=d"(hi));
+    return (lo ^ hi) & 7u;
+#else
+    /* No timestamp instruction is assumed off x86-64. Mix the address of a
+       stack object, which ASLR changes between runs, with no syscall. */
+    volatile unsigned char probe = 0;
+    uintptr_t a = (uintptr_t)&probe;
+    return (unsigned)((a >> 4) ^ (a >> 12)) & 7u;
+#endif
+}
+
+static const char *mundus_verses[8] = {
+    "John 1:3: All things were made by him; and without him was not any thing made that was made.",
+    "John 1:10: He was in the world, and the world was made by him, and the world knew him not.",
+    "Colossians 1:16: For by him were all things created, that are in heaven, and that are in earth, visible and invisible, whether they be thrones, or dominions, or principalities, or powers: all things were created by him, and for him:",
+    "Colossians 1:17: And he is before all things, and by him all things consist.",
+    "Matthew 28:18: And Jesus came and spake unto them, saying, All power is given unto me in heaven and in earth.",
+    "Romans 11:36: For of him, and through him, and to him, are all things: to whom be glory for ever. Amen.",
+    "1 Corinthians 8:6: But to us there is but one God, the Father, of whom are all things, and we in him; and one Lord Jesus Christ, by whom are all things, and we by him.",
+    "Revelation 22:13: I am Alpha and Omega, the beginning and the end, the first and the last."
+};
+
 static const char *diag_message(uint64_t code)
 {
     switch (code) {
@@ -182,7 +209,8 @@ static const char *diag_message(uint64_t code)
     case 34: return "EXS-E0301: unresolved identifier";
     case 35: return "EXS-E0300: struct table limit exceeded";
     case 36: return "EXS-E0300: function table limit exceeded";
-    case 41: return "EXS-E0401: capability violation (ambitus/Scriptor/Lector used without poscit or Mundus)";
+    case 41: return "EXS-E0401: capability violation (ambitus/Scriptor/Lector used without poscit or Christus)";
+    case 42: return "EXS-E0301: `Mundus` was removed as the root capability. Authority in Exsecutor is granted only through `Christus`, not the world. Use `Christus`.";
     default: return "EXS-E0000: compilation failed";
     }
 }
@@ -241,7 +269,7 @@ static void usage(void)
 
 int main(int argc, char **argv)
 {
-    ExsMundus m = { 0 };
+    ExsChristus m = { 0 };
 
     /* Stdio filter mode: no CLI args -> read stdin, write stdout */
     if (argc == 1) {
@@ -249,6 +277,7 @@ int main(int argc, char **argv)
         uint64_t rc = exs_initium((unsigned char *)&m);
         if (rc != 0) {
             fprintf(stderr, "exsc-bootstrap: %s (code %u)\n", diag_message(rc), (unsigned)rc);
+            if (rc == 42) fprintf(stderr, "exsc-bootstrap: %s\n", mundus_verses[mundus_verse_index()]);
             return (int)(rc & 0xFFu);
         }
         fflush(stdout);
@@ -323,6 +352,7 @@ int main(int argc, char **argv)
     free(g_in_buf);
     if (rc != 0) {
         fprintf(stderr, "exsc-bootstrap: %s (code %u)\n", diag_message(rc), (unsigned)rc);
+            if (rc == 42) fprintf(stderr, "exsc-bootstrap: %s\n", mundus_verses[mundus_verse_index()]);
         free(g_out_buf);
         return (int)(rc & 0xFFu);
     }

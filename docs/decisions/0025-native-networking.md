@@ -12,13 +12,13 @@ socket-family syscall is admitted in any compiled binary unless `rete` is in
 its capability closure, while `exsc` itself stays strictly on its closed
 nine-syscall allowlist (§9.3).
 
-Until now `rete` had no derivation method on `Mundus`, no prelude handle
+Until now `rete` had no derivation method on `Christus`, no prelude handle
 types, and no runtime routines in either the fasmg x86-64 backend or the C11
 differential shim.
 
 ## Decision
 
-1. **Derivation on `Mundus`.** `m.rete() -> rete` is total (matching
+1. **Derivation on `Christus`.** `m.rete() -> rete` is total (matching
    `m.ambitus()` and `m.archivum()` in §4.7), returning an opaque carrier
    token. Every network operation that creates a socket takes an explicit
    `r: rete` parameter and returns `eventus<Handle, erratum>` so runtime

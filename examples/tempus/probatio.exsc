@@ -1,5 +1,5 @@
 // examples/tempus/probatio.exsc -- the driver for tempus.exsc, and the only
-// file of the unit that names `Mundus` or `Scriptor`. It reads nothing; it
+// file of the unit that names `Christus` or `Scriptor`. It reads nothing; it
 // runs a fixed scenario through the register and writes what it answered,
 // raw, to standard output.
 //
@@ -206,7 +206,7 @@ functio imum32(x: u64) -> u64 {
     redde (x sursum 32) deorsum 32;
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma s = Scriptor.ad_exitum(m.ambitus());
     firma v = sectio_certa(s);
     firma a = sectio_registri(s);

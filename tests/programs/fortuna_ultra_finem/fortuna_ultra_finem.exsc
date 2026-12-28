@@ -1,6 +1,6 @@
 // Negative test (ADR 0023): passing a literal length exceeding the buffer
 // extent to f.imple_octetos must fail at compile time with EXS-E0312.
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma f: fortuna = m.fortuna();
     mutabilis buf: acies<u8, 16> = [0; 16];
     discerne f.imple_octetos(buf, 17) {

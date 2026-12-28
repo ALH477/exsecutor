@@ -1,2 +1,2 @@
 # ADR 0023 red-team audit: double-join, invalid handles, and ABA/UAF rejection.
-TEST: expect-exit=0 potestates=Mundus,ambitus,Filum
+TEST: expect-exit=0 potestates=Christus,ambitus,Filum

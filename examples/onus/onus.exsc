@@ -1,7 +1,7 @@
 // examples/onus/onus.exsc -- "Onus Oligarchiae" as a Standard MIDI File on
 // standard output: format 1, six tracks (the conductor, then ostinatum, aes,
 // scurra, fagottus, tympanum), 96 ticks a quarter. partitura.exsc is the
-// score; this file is the engraver, and the only one that names `Mundus`.
+// score; this file is the engraver, and the only one that names `Christus`.
 //
 // What it writes is examples/onus/onus_oligarchiae.mid, 7,897 bytes, byte
 // for byte (tests/programs/onus_oligarchiae/). That file was written by
@@ -384,7 +384,7 @@ functio opus(s: Scriptor, c: &mutabilis Calamus) -> mensura {
     redde n;
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma a = m.ambitus();
     sub ambitus = a;
     firma s = Scriptor.ad_exitum(a);

@@ -165,7 +165,7 @@ drv_m_egotot db 'totalis: ',0
 drv_m_egocrudum db 'Crudum (=> ALL)',10,0
 drv_m_egonl db 10,0
 drv_m_egosp db ' ',0
-drv_ego_n0 db 'Mundus'
+drv_ego_n0 db 'Christus'
 drv_ego_l0 = $ - drv_ego_n0
 drv_ego_n1 db 'alloc'
 drv_ego_l1 = $ - drv_ego_n1
@@ -544,7 +544,7 @@ endp
 
 ; __drv_potestates(drp_t) -> rax = the thirteen-bit capability mask
 ; `bfa_emit_program` wants, bit `k-1` set for spec 4.6 ordinal `k`. That is the
-; SAME bit order as `BFA_POTESTAS_MUNDUS`..`BFA_POTESTAS_CRUDUM`
+; SAME bit order as `BFA_POTESTAS_CHRISTUS`..`BFA_POTESTAS_CRUDUM`
 ; (backend_fasmg/program.inc) and as `chk_row_atoms`'s own mask
 ; (checker/rows/intern.inc), and the three agreeing is not a coincidence: all
 ; three are spec 4.6's list, in spec 4.6's order.
@@ -568,7 +568,7 @@ endp
 ;     only the draws NO FRAME PROVIDED (`CHK_USE_DRAW`/`CHK_USE_CAPTURE`,
 ;     resolve.inc). The hello world's `sub ambitus = a;` provides `ambitus` in
 ;     `initium`'s own frame, so the draw it satisfies is not in the list, and
-;     the list is empty for exactly the program whose closure is `{Mundus,
+;     the list is empty for exactly the program whose closure is `{Christus,
 ;     ambitus}`. It is the wrong list: it exists so pass 3 can raise
 ;     `EXS-E0421`, not so anyone can enumerate authority.
 ;   - Pass 3 DOES compute a per-function atom mask -- `ChkRowWork.wrat` -- and
@@ -582,7 +582,7 @@ endp
 ;     One `__chk_row_g4(wrat, declid)` behind a `proc`, plus somewhere for the
 ;     vector to live past `chk_rows` -- the tree's arena, as `__chk_fix_text`
 ;     already does for the same reason. With it, this whole routine becomes
-;     `chk_row_of_decl(chk, ChkCtx.mainid) or BFA_POTESTAS_MUNDUS`, and the
+;     `chk_row_of_decl(chk, ChkCtx.mainid) or BFA_POTESTAS_CHRISTUS`, and the
 ;     over-approximation below goes away. checker/ is another agent's tree
 ;     (CLAUDE.md, Scope); REPORTED, not done.
 ;
@@ -592,8 +592,8 @@ endp
 ; interned by content and an entry exists only because something in this
 ; module has that type, so an atom reaches this mask iff some value, some
 ; parameter, some field or some function row in the module is of that atom's
-; capability type. For `examples/`'s hello world that is exactly `{Mundus,
-; ambitus}`: `m: Mundus`, `firma a = m.ambitus()`, `sub ambitus = a`, and
+; capability type. For `examples/`'s hello world that is exactly `{Christus,
+; ambitus}`: `m: Christus`, `firma a = m.ambitus()`, `sub ambitus = a`, and
 ; `Scriptor.a : ambitus`.
 ;
 ; It is an over-approximation in one direction and one direction only, which
@@ -720,7 +720,7 @@ endp
 
 ; __drv_potestates(drp_t) -> rax = the thirteen-bit capability mask
 ; `bfa_emit_program` wants, bit `k-1` set for spec 4.6 ordinal `k`. That is the
-; SAME bit order as `BFA_POTESTAS_MUNDUS`..`BFA_POTESTAS_CRUDUM`
+; SAME bit order as `BFA_POTESTAS_CHRISTUS`..`BFA_POTESTAS_CRUDUM`
 ; (backend_fasmg/program.inc) and as `chk_row_atoms`'s mask
 ; (checker/rows/intern.inc), and the three agreeing is not a coincidence: all
 ; three are §4.6's list in §4.6's order.
@@ -745,7 +745,7 @@ endp
 ;     checker/resolve/resolve.inc). The hello world's `sub ambitus = a;`
 ;     provides `ambitus` in `initium`'s own frame, so the draw it satisfies is
 ;     not in the list -- the list is empty for exactly the program whose
-;     closure is `{Mundus, ambitus}`. It is the wrong list: it exists so pass 3
+;     closure is `{Christus, ambitus}`. It is the wrong list: it exists so pass 3
 ;     can raise `EXS-E0421`, not so anyone can enumerate authority.
 ;   - Pass 3 DOES compute the closure -- a per-function atom mask, by the
 ;     transitive fixpoint §4.1 rule 5 asks for, in `ChkRowWork.wrat`. It lives
@@ -758,7 +758,7 @@ endp
 ;     One `__chk_row_g4(wrat, declid)` behind a `proc`, plus somewhere for that
 ;     vector to outlive `chk_rows` -- the tree's arena, which
 ;     `__chk_fix_text` already uses for the same reason. With it this routine
-;     becomes `chk_row_of_decl(chk, ChkCtx.mainid) or BFA_POTESTAS_MUNDUS` and
+;     becomes `chk_row_of_decl(chk, ChkCtx.mainid) or BFA_POTESTAS_CHRISTUS` and
 ;     the over-approximation below goes away. checker/ is another agent's tree
 ;     (CLAUDE.md, Scope): REPORTED, not done.
 ;
@@ -767,8 +767,8 @@ endp
 ; both filled by Stage 2 pass 2 -- plus the row of every `fn`/`dyn` type
 ; either of them carries. An atom therefore reaches this mask iff some value,
 ; parameter, binding, field or function row IN THIS MODULE is of that atom's
-; capability type. For the hello world that is exactly `{Mundus, ambitus}`:
-; `m: Mundus`, `firma a = m.ambitus()`, `sub ambitus = a`, and the `Scriptor`
+; capability type. For the hello world that is exactly `{Christus, ambitus}`:
+; `m: Christus`, `firma a = m.ambitus()`, `sub ambitus = a`, and the `Scriptor`
 ; whose row is `{ambitus}`.
 ;
 ; THE ELEVEN ATOM DECLARATIONS THEMSELVES ARE SKIPPED, and that is not
@@ -800,7 +800,7 @@ proc __drv_potestates, drp_t
 	mov	qword [drpmask], 0
 	mov	rbx, [drp_t]
 	mov	rdi, rbx
-	call	ast_cap_base		; `Mundus`'s declaration id; atom `k` is
+	call	ast_cap_base		; `Christus`'s declaration id; atom `k` is
 					; `base + k - 1` (ast/build.inc)
 	mov	[drpbase], rax
 	test	rax, rax

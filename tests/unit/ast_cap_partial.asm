@@ -54,7 +54,7 @@ segment readable executable
 	call	intern_init
 	lea	rdi, [fx_names]
 	lea	rsi, [fx_t_m]
-	mov	rdx, 6
+	mov	rdx, 8
 	call	intern_id
 	mov	[fx_nm], rax
 	lea	rdi, [fx_tree]
@@ -96,7 +96,7 @@ segment readable
   include '../../compiler/shared/unicode/tables/tables.inc'
 
 segment readable writeable
-  fx_t_m:	db 'Mundus'
+  fx_t_m:	db 'Christus'
   fx_nm:	rq 1
   fx_arena:	rb sizeof.Arena
   fx_names:	rb sizeof.Interner

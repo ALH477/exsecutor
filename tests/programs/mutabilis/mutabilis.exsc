@@ -39,7 +39,7 @@ publica functio lege(v: &acies<u8, 4>) -> u8 {
     redde (*v)[0];
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma s = Scriptor.ad_exitum(m.ambitus());
 
     mutabilis b: acies<u8, 4> = [48; 4];

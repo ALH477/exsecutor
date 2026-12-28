@@ -150,7 +150,7 @@
 ; checker.md` section 9 raised four findings against this tree; three needed
 ; code and are done, one needed nothing:
 ;
-;  F1. NO TYPE KIND FOR A CAPABILITY. `m: Mundus`, `sock: rete` (spec §4.3)
+;  F1. NO TYPE KIND FOR A CAPABILITY. `m: Christus`, `sock: rete` (spec §4.3)
 ;      and a `sub`'s `Decl.ty` had no `AstType` kind at all. Added:
 ;      `AST_TY_CAP`, `a` = the atom's declaration (ast/kinds.inc, ast/
 ;      types.inc), verified per entry by ast/verify.inc's `__ast_v_types`.

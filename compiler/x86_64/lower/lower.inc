@@ -208,7 +208,7 @@ endp
 
 ; __lwr_pre_declare(st, lwrk) -- one bodiless `externus` declaration for
 ; prelude row `lwrk`, named by its PRELUDE SYMBOL (`ambitus` ->
-; `exsrt_mundus_ambitus`), with the IR signature `interface.inc` records --
+; `exsrt_christus_ambitus`), with the IR signature `interface.inc` records --
 ; which already spells an aggregate return as the hidden leading `ptr` IR 2.9
 ; passes.
 ;

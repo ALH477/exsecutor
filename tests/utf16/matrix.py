@@ -16,7 +16,7 @@ For each library examples/utf16/<name>.exsc:
      clang at -O0 and -O2 under UBSan, linked with tests/c/exsrt_shim.c, exactly
      as tests/run.sh's differential phase builds it, and run on the same corpora.
   4. With --audit, tools/syscall-audit.sh checks each binary's syscall sites
-     against what {Mundus, ambitus} admit: no socket, nothing off the closed set.
+     against what {Christus, ambitus} admit: no socket, nothing off the closed set.
   5. With --mutants N, N literal mutations of each library are built and run on
      the fixture, and a mutant the fixture does not kill is reported. A corpus
      that cannot tell a broken library from a sound one is not a test.
@@ -235,7 +235,7 @@ def check(binp, c):
 
 def audit(binp):
     script = os.path.join(REPO, 'tools', 'syscall-audit.sh')
-    r = run([script, '--potestates', 'Mundus,ambitus', binp])
+    r = run([script, '--potestates', 'Christus,ambitus', binp])
     return r.returncode == 0, (r.stdout + r.stderr).decode(errors='replace')[-400:]
 
 

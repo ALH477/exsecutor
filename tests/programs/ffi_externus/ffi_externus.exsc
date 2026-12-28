@@ -27,7 +27,7 @@ externus("C", abi: sysv_amd64) {
     functio triplicare(x: u64) -> u64
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma r = triplicare(14);
     si r eq 42 {
         redde 42;

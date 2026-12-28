@@ -37,7 +37,7 @@ functio min64() -> i64 {
     redde -9223372036854775808;
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     mutabilis n: u8 = 0;
     si (min8() sicut u8) eq 128 {
         n = n +% 1;

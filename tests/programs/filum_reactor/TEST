@@ -1,3 +1,3 @@
 # ADR 0023: explicit Reactor + Signum non-blocking event loop, cooperative tasks,
 # cross-thread wakeup, deregistration, and closed-FD/double-close edge cases.
-TEST: expect-exit=0 potestates=Mundus,ambitus,Filum
+TEST: expect-exit=0 potestates=Christus,ambitus,Filum

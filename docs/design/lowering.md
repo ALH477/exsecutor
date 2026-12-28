@@ -536,7 +536,7 @@ the tree has no slot for one and the walk costs eleven words per frame.
 
 **Names.** `@name` is the callee decl's interned name. A prelude decl
 (RT 2.2's pre-seeded table) has an Exsecutor name (`ambitus`, `scribe`)
-and an IR symbol (`exsrt_mundus_ambitus`, `exsrt_scriptor_scribe`) that
+and an IR symbol (`exsrt_christus_ambitus`, `exsrt_scriptor_scribe`) that
 differ; `interface.inc` must carry the symbol per decl, and the lowering
 reads it (section 8, finding 8). User functions: the plain name, ASCII
 today; mangling for non-ASCII and for impl members (`Type.m` is not a
@@ -635,7 +635,7 @@ return `ptr` iff the result is non-scalar, `ptr` per generic parameter,
 of section 2.2 (aggregates as `ptr`); `bfa_sig_new` — which does not exist
 as a proc, though `ir.inc`'s comment names it (section 5); `numeri`; `b0`;
 one `param` per position; then the body block. `initium` under spec §4.7
-declares one parameter `m: Mundus` of type `cap` and has an empty row, so
+declares one parameter `m: Christus` of type `cap` and has an empty row, so
 its signature is `(ptr) -> u8` by step 4, not step 3 — the same bytes RT 5
 prints, though not the comment RT 5 attaches (section 8, finding 15).
 
@@ -734,12 +734,12 @@ decl with a value receiver, so `scribe(s, t)`; `scribe`'s own row is empty
 — the two aggregate arguments are the parameters' own `ptr`s, no copy.
 `ret %2`.
 
-**`initium`** — `m: Mundus` (`cap` → `ptr`), result `u8`, empty row:
+**`initium`** — `m: Christus` (`cap` → `ptr`), result `u8`, empty row:
 `(ptr) -> u8`; `%0 = param ptr 0`. Statement 1, `firma a = m.ambitus();`:
 `a` is `cap`-typed, scalar, SSA; the initializer is a method call with
 receiver `m`, callee the prelude decl whose symbol is
-`exsrt_mundus_ambitus`, result `cap` → `ptr`:
-`%1 = call ptr @exsrt_mundus_ambitus %0`; `writeVariable(a, b0, %1)`.
+`exsrt_christus_ambitus`, result `cap` → `ptr`:
+`%1 = call ptr @exsrt_christus_ambitus %0`; `writeVariable(a, b0, %1)`.
 Statement 2, `sub ambitus = a;`: `writeVariable(sub, b0, %1)`, frame
 `cap[ambitus] = sub` — no instruction. Statement 3,
 `firma s = Scriptor.ad_exitum(a);`: `s` is a struct, memory-resident:
@@ -921,7 +921,7 @@ Numbered; each names the section and the sentence. Not edited here.
    needed, not chosen here.
 8. **RT 2.2's prelude interface** gives each pre-seeded decl an Exsecutor
    name and a prelude symbol, and `AstDecl` has one `name`. The lowering
-   needs the symbol per decl (`ambitus` → `exsrt_mundus_ambitus`); the
+   needs the symbol per decl (`ambitus` → `exsrt_christus_ambitus`); the
    `interface.inc` table must carry it, and the prelude agent owns that
    column.
 9. **Spec §4.1 rule 4 / §4.2 say what a captured *capability* is and
@@ -957,7 +957,7 @@ Numbered; each names the section and the sentence. Not edited here.
     "escapes undecoded"), so the first sentence names a mechanism that
     does not exist. Section 2.8 emits backslashes verbatim; the spec
     should mark escapes `[OPEN]` explicitly.
-15. **RT 5's comment on `initium`, "`m: Mundus` — the one carrier (IR 2.9
+15. **RT 5's comment on `initium`, "`m: Christus` — the one carrier (IR 2.9
     group 3; no declared params)."** Spec §4.7 says `initium`'s root is
     "received as a parameter — rule 4's second path", and CHK 2.5 gives
     `PARAM` decls of atom type; `m` is a declared parameter of type `cap`

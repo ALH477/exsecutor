@@ -124,9 +124,9 @@ exsrt_filum_ev_u64:
 	ret
 
 ; =============================================================================
-; 1. Mundus.filum(m: Mundus) -> Filum
+; 1. Christus.filum(m: Christus) -> Filum
 ; =============================================================================
-bfausr_exsrt_mundus_filum:
+bfausr_exsrt_christus_filum:
 	lea	rax, [exsrt_filum]
 	ret
 

@@ -39,7 +39,7 @@ functio sine_rete() -> u8 {
         casus adversum(e) { redde 1; }
     }
 }
-publica functio initium(m: Mundus) -> u8 { redde sine_rete(); }'
+publica functio initium(m: Christus) -> u8 { redde sine_rete(); }'
 
 check_reject "02_sicut_handle_cannot_mint_rete" "EXS-E0421" '
 functio furta(l: Auscultator) -> u8 poscit sicut l {
@@ -48,24 +48,24 @@ functio furta(l: Auscultator) -> u8 poscit sicut l {
         casus adversum(e) { redde 1; }
     }
 }
-publica functio initium(m: Mundus) -> u8 { redde 0; }'
+publica functio initium(m: Christus) -> u8 { redde 0; }'
 
 check_reject "03_sub_rete_from_handle" "EXS-E0303" '
 functio furta(l: Auscultator) -> u8 poscit sicut l {
     sub rete = l;
     redde 0;
 }
-publica functio initium(m: Mundus) -> u8 { redde 0; }'
+publica functio initium(m: Christus) -> u8 { redde 0; }'
 
 check_reject "04_sub_rete_from_int" "EXS-E0303" '
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma x: u32 = 0;
     sub rete = x;
     redde 0;
 }'
 
 check_reject "05_cast_int_to_rete" "EXS-E0305" '
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma r = 0 sicut rete;
     redde 0;
 }'
@@ -75,26 +75,26 @@ functio furta(l: Auscultator) -> u8 poscit sicut l {
     firma p = &l sicut &rete;
     redde 0;
 }
-publica functio initium(m: Mundus) -> u8 { redde 0; }'
+publica functio initium(m: Christus) -> u8 { redde 0; }'
 
 check_reject "07_hidden_field_auscultator_descriptor" "EXS-E0305" '
 functio furta(l: Auscultator) -> i32 poscit sicut l {
     redde l.descriptor;
 }
-publica functio initium(m: Mundus) -> u8 { redde 0; }'
+publica functio initium(m: Christus) -> u8 { redde 0; }'
 
 check_reject "08_hidden_field_connexio_r" "EXS-E0305" '
 functio furta(c: Connexio) -> u8 poscit sicut c {
     firma r = c.r;
     redde 0;
 }
-publica functio initium(m: Mundus) -> u8 { redde 0; }'
+publica functio initium(m: Christus) -> u8 { redde 0; }'
 
 check_reject "09_hidden_field_datagramma_descriptor" "EXS-E0305" '
 functio furta(u: Datagramma) -> i32 poscit sicut u {
     redde u.descriptor;
 }
-publica functio initium(m: Mundus) -> u8 { redde 0; }'
+publica functio initium(m: Christus) -> u8 { redde 0; }'
 
 check_reject "10_type_confusion_auscultator_as_connexio" "EXS-E0305" '
 functio furta(l: Auscultator) -> u8 poscit sicut l {
@@ -104,7 +104,7 @@ functio furta(l: Auscultator) -> u8 poscit sicut l {
         casus adversum(e) { redde 1; }
     }
 }
-publica functio initium(m: Mundus) -> u8 { redde 0; }'
+publica functio initium(m: Christus) -> u8 { redde 0; }'
 
 check_reject "11_oversized_mitte_bounds" "EXS-E0312" '
 functio furta(c: Connexio) -> u8 poscit sicut c {
@@ -114,7 +114,7 @@ functio furta(c: Connexio) -> u8 poscit sicut c {
         casus adversum(e) { redde 1; }
     }
 }
-publica functio initium(m: Mundus) -> u8 { redde 0; }'
+publica functio initium(m: Christus) -> u8 { redde 0; }'
 
 check_reject "12_oversized_recipe_bounds" "EXS-E0312" '
 functio furta(c: Connexio) -> u8 poscit sicut c {
@@ -124,7 +124,7 @@ functio furta(c: Connexio) -> u8 poscit sicut c {
         casus adversum(e) { redde 1; }
     }
 }
-publica functio initium(m: Mundus) -> u8 { redde 0; }'
+publica functio initium(m: Christus) -> u8 { redde 0; }'
 
 check_reject "13_oversized_mitte_ad_bounds" "EXS-E0312" '
 functio furta(u: Datagramma) -> u8 poscit sicut u {
@@ -134,7 +134,7 @@ functio furta(u: Datagramma) -> u8 poscit sicut u {
         casus adversum(e) { redde 1; }
     }
 }
-publica functio initium(m: Mundus) -> u8 { redde 0; }'
+publica functio initium(m: Christus) -> u8 { redde 0; }'
 
 check_reject "14_immutable_buf_to_recipe" "EXS-E0306" '
 functio furta(c: Connexio) -> u8 poscit sicut c {
@@ -144,7 +144,7 @@ functio furta(c: Connexio) -> u8 poscit sicut c {
         casus adversum(e) { redde 1; }
     }
 }
-publica functio initium(m: Mundus) -> u8 { redde 0; }'
+publica functio initium(m: Christus) -> u8 { redde 0; }'
 
 # Syscall audit checks
 "$ROOT/tools/syscall-audit.sh" "$EXSC" >/dev/null
@@ -156,13 +156,13 @@ if grep -q "bfausr_exsrt_auscultator_ausculta" "$TMP/nonnet.asm"; then
   exit 1
 fi
 "$FASMG" "$TMP/nonnet.asm" "$TMP/nonnet.bin" >/dev/null
-"$ROOT/tools/syscall-audit.sh" --potestates Mundus,ambitus "$TMP/nonnet.bin" >/dev/null
+"$ROOT/tools/syscall-audit.sh" --potestates Christus,ambitus "$TMP/nonnet.bin" >/dev/null
 echo "PASS [no_leak]: non-network binary has zero rete.asm routines and zero socket syscalls"
 
 "$EXSC" aedifica --hospes x86_64-linux "$ROOT/tests/programs/rete_loopback/rete_loopback.exsc" -o "$TMP/net.asm" 2>/dev/null
 "$FASMG" "$TMP/net.asm" "$TMP/net.bin" >/dev/null
-"$ROOT/tools/syscall-audit.sh" --potestates Mundus,rete "$TMP/net.bin" >/dev/null
-if "$ROOT/tools/syscall-audit.sh" --potestates Mundus,ambitus "$TMP/net.bin" >/dev/null 2>&1; then
+"$ROOT/tools/syscall-audit.sh" --potestates Christus,rete "$TMP/net.bin" >/dev/null
+if "$ROOT/tools/syscall-audit.sh" --potestates Christus,ambitus "$TMP/net.bin" >/dev/null 2>&1; then
   echo "FAIL [audit_iff]: network binary passed audit without rete!"
   exit 1
 fi

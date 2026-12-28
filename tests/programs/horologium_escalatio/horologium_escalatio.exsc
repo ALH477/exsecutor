@@ -5,7 +5,7 @@ functio furare(c: Horologium) -> u64 poscit sicut c {
     redde w.epocha_ns();
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma h = m.horologium();
     sub horologium = h;
     firma c = Horologium.monotonicum(h);

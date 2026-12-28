@@ -71,8 +71,8 @@ include 'format/format.inc'
 format ELF64 executable 3
 entry exsrt_start
 
-; {Mundus, ambitus}: the closure a program that writes to stdout has.
-EXS_POTESTAS_MUNDUS	= 1
+; {Christus, ambitus}: the closure a program that writes to stdout has.
+EXS_POTESTAS_CHRISTUS	= 1
 EXS_POTESTAS_ALLOC	= 0
 EXS_POTESTAS_SERMO	= 0
 EXS_POTESTAS_HOROLOGIUM	= 0
@@ -111,7 +111,7 @@ bfausr_initium:
 	mov	rbx, EXSFX_SENTINEL_B
 	mov	r15, EXSFX_SENTINEL_F
 
-	call	bfausr_exsrt_mundus_ambitus	; rdi is already the Mundus carrier
+	call	bfausr_exsrt_christus_ambitus	; rdi is already the Christus carrier
 	mov	r13, rax			; a
 	lea	rdi, [rbp - 64]
 	mov	rsi, r13

@@ -431,14 +431,14 @@ EXS_EVENTUS_PAYLOAD		= 1
 EXS_EVENTUS_PROSPERUM		= 0
 EXS_EVENTUS_ADVERSUM		= 1
 
-; bfausr_exsrt_mundus_archivum(m: ptr) -> ptr
+; bfausr_exsrt_christus_archivum(m: ptr) -> ptr
 ;   `m.archivum()`. Total (spec 4.7). The carrier is opaque: nothing in the
 ;   prelude dereferences an `archivum`, because holding the atom lets a
 ;   program DERIVE a root and nothing else (ADR 0017 decision 1) -- the root
 ;   itself is a descriptor in the `Directorium`. So the carrier is the
-;   Mundus record's own address, a non-null token that needs no storage of
+;   Christus record's own address, a non-null token that needs no storage of
 ;   its own: prelude_data.asm, which travels into every OUT, is unchanged.
-bfausr_exsrt_mundus_archivum:
+bfausr_exsrt_christus_archivum:
 	mov	rax, rdi
 	ret
 

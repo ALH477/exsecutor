@@ -21,7 +21,7 @@ structura Magna {
     a: acies<i64, 18000>
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     // The literal: 144,000 bytes, built once and copied into `g`.
     mutabilis g = Magna { a: [-7; 18000] };
 

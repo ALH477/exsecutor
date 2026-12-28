@@ -1,5 +1,5 @@
 // examples/hydramodem/bicinium_loopback.exsc -- the duet driver, and the only
-// file of its unit that names `Mundus`: dcf_loopback's frame
+// file of its unit that names `Christus`: dcf_loopback's frame
 // d310123400a1ffffdeadbeef0a1b2ca961 on the melody voice and the zero word
 // (seventeen zero bytes) on the bass voice, in one burst. The zero word is there
 // for its last bass symbol, 1, where every valid frame so far ends on 0: the
@@ -9,7 +9,7 @@
 // byte for byte (tests/programs/bicinium_loopback/). Exit 0 when all 689,324
 // bytes were written, 1 otherwise.
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma a = m.ambitus();
     sub ambitus = a;
     firma s = Scriptor.ad_exitum(a);

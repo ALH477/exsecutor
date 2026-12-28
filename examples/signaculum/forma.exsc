@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 DeMoD LLC.
 // ---------------------------------------------------------------------------
-// The signaculum renderer's PURE CORE -- no poscit, no Mundus, no initium,
+// The signaculum renderer's PURE CORE -- no poscit, no Christus, no initium,
 // no Lector/Scriptor. Everything the stream program used to do between
 // "bytes arrived" and "framebuffer ready" lives here as a library function
 // an embedding engine can call with its own storage:

@@ -813,7 +813,7 @@ functio imple(l: Lector, fons: &mutabilis acies<u8, 4096>) -> mensura poscit sic
     redde n;
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma a = m.ambitus();
     sub ambitus = a;
     firma l = Lector.ab_introitu(a);

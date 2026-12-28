@@ -90,7 +90,7 @@ functio septem() -> u8 {
     redde 7 sicut u8;
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     si involve(200, 100) ne 44 {
         redde 1;
     }

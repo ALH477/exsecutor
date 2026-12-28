@@ -56,7 +56,7 @@ functio emitte(s: Scriptor, e: Exitus, scopus: acies<u16, 4096>, ordo: u8) -> me
     redde w;
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma a = m.ambitus();
     sub ambitus = a;
     firma l = Lector.ab_introitu(a);

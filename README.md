@@ -82,7 +82,7 @@ dictionary passing (§7); byte order and layout in the type at wire boundaries
 inherited from a compiler flag (§5.4). Authority is object-capability style
 (§4): a function that touches the filesystem, the clock, the network, the
 process environment, or human-language text says so in a `poscit` clause, and
-the program's whole authority enters once, as the `Mundus` parameter of
+the program's whole authority enters once, as the `Christus` parameter of
 `initium` (§4.7). Everything else is derived from that value, explicitly. The
 same rule applied to the compiler makes the build a pure function of its
 inputs, which is what "Nix-native" means here (§9).
@@ -157,7 +157,7 @@ leading whitespace, exactly the ambient-state class §1 exists to remove.)
 declared -- `imprime_gutenbergio(s: Scriptor, t: textus) -> mensura poscit
 sicut s`, which requires exactly what its writer requires and nothing more
 (§4.2: rows travel with a value's type). `examples/initium.exsc` is the entry
-point: `publica functio initium(m: Mundus) -> u8`, deriving the standard
+point: `publica functio initium(m: Christus) -> u8`, deriving the standard
 streams from `m` as `ambitus` (§4.6) and handing `saluta()` to
 `imprime_gutenbergio`.
 <!-- truth:claim
@@ -199,7 +199,7 @@ equals: 3
 `exsc` compiles the three files together (`examples/*.exsc` is exactly
 `saluta.exsc`, `imprime.exsc` and `initium.exsc`, three), `fasmg`
 assembles the emitted text, the result runs, writes exactly those bytes,
-reproducibly, with its syscall surface inside `{Mundus, ambitus}` and every
+reproducibly, with its syscall surface inside `{Christus, ambitus}` and every
 other check green.
 <!-- truth:end -->
 Whether that is true today is in the status block below.
@@ -487,7 +487,7 @@ BYTES MATCH
 
 101 bytes, no trailing newline. Its syscall surface is `write(1)`,
 `exit_group`, and a `read(0)` it never issues — audited against
-`{Mundus, ambitus}`, the capabilities the program actually has, with the
+`{Christus, ambitus}`, the capabilities the program actually has, with the
 socket family a hard failure because `rete` is not among them. The `read` is
 there because the runtime prelude gates its routines per capability *atom*,
 not per call: a binary whose closure holds `ambitus` carries the standard
@@ -776,7 +776,7 @@ pattern: DIAG_CODE_COUNT = 52
   told. Nobody had to remember.)
 <!-- truth:end -->
   `tools/syscall-audit.sh --self-test`: PASS, including the prelude's own
-  reader binary accepted under `Mundus,ambitus` and rejected under `Mundus`.
+  reader binary accepted under `Christus,ambitus` and rejected under `Christus`.
   `nix flake check`: green (run by the gate).
 
 **What does not run yet.** Most of the language beyond what these programs use

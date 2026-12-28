@@ -17,7 +17,7 @@
 // which also cover a write, an address, a call result and a nested struct.
 // The differential phase holds `--emitte c` to the same status.
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma a = m.ambitus();
     firma s = Scriptor.ad_exitum(a);
     firma x = s.a;

@@ -1,6 +1,6 @@
 // examples/hydramodem/basis.exsc -- the certificate driver: milestone M2
 // of docs/design/modem.md, and the only file of its unit that names
-// `Mundus`. It writes no WAV. For each of 137 words it writes the tone of
+// `Christus`. It writes no WAV. For each of 137 words it writes the tone of
 // each of the frame's 356 symbols as modulator.exsc's `tonus` decides it,
 // one byte a symbol, 0 or 1: 137 x 356 = 48,772 bytes on standard output,
 // which tests/programs/hydramodem_basis/ compares byte for byte with
@@ -66,7 +66,7 @@ functio ambula(s: Scriptor, nihil: acies<u8, 17>) -> mensura {
     redde n;
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma a = m.ambitus();
     sub ambitus = a;
     firma s = Scriptor.ad_exitum(a);

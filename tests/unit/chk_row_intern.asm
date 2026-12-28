@@ -108,7 +108,7 @@ segment readable executable
 
 	lea	rdi, [fx_tree]
 	call	ast_cap_push
-	mov	[fx_base], rax			; `Mundus`'s declaration id
+	mov	[fx_base], rax			; `Christus`'s declaration id
 
 	; ---- 1: Stage 1 fills no rows ----
 	lea	rdi, [fx_tree]

@@ -124,7 +124,7 @@ tests/run.sh                                          # the repo's own harness; 
 compares its standard output byte for byte with `tests/utf16/oracle.py`.
 `--c` also emits C (`--emitte c`) and builds it with gcc and clang at `-O0` and
 `-O2` under UBSan against `tests/c/exsrt_shim.c`; `--audit` runs
-`tools/syscall-audit.sh --potestates Mundus,ambitus` on each binary.
+`tools/syscall-audit.sh --potestates Christus,ambitus` on each binary.
 
 `tests/programs/utf16_<name>/` runs each library through `tests/run.sh`'s
 program phase (a `TEST` file and nothing else: the unit, the input and the golden

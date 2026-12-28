@@ -75,7 +75,7 @@ Attack candidates for `bad_*.exsc` (one rule violation each):
   coverage still leaves this open — see below for why that matters.
 - A capability literal, cast, or default — forging a capability value
   directly, which §4.1 rule 1 says is impossible by construction.
-- A capability derived from something other than `Mundus`, or derived
+- A capability derived from something other than `Christus`, or derived
   implicitly rather than "explicitly and fallibly" (§4.1 rule 2).
 - Module-level mutable state holding a capability without declaring it —
   `EXS-E0501` (§4.1 rule 7).

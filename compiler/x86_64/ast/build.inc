@@ -453,7 +453,7 @@ endp
 ; usefully be. Zero is also what makes two dumps of the same module compare
 ; equal regardless of which file id the module happened to get.
 ;
-; rax = the declaration id of `Mundus`, so atom `k` is `rax + k - 1`.
+; rax = the declaration id of `Christus`, so atom `k` is `rax + k - 1`.
 proc ast_cap_push, tree
 	uses	rbx, r12, r13, r14
 	locals
@@ -473,7 +473,7 @@ proc ast_cap_push, tree
 
 	mov	rax, [rbx + Ast.decls.len]
 	inc	rax
-	mov	[cp_base], rax		; `Mundus`'s id, `N + 1`
+	mov	[cp_base], rax		; `Christus`'s id, `N + 1`
 	mov	r12, 1
   .atom:
 	mov	rcx, AST_CAP_COUNT
@@ -511,7 +511,7 @@ proc ast_cap_push, tree
 	return
 endp
 
-; rax = the declaration id of `Mundus`, or 0 if this tree has no atoms.
+; rax = the declaration id of `Christus`, or 0 if this tree has no atoms.
 ; The atoms are always the LAST eleven declarations (`ast_cap_push` runs
 ; after the walk and nothing pushes a declaration afterwards), so this is
 ; one bounds check and one kind test, not a scan -- and `ast_verify` is what

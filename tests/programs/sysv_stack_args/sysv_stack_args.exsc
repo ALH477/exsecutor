@@ -38,7 +38,7 @@ functio fac_par(a: u64, b: u64, c: u64, d: u64, e: u64, f: u64) -> Par {
     redde Par { a: a + b + c, b: d + e + f * 10 };
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma s = Scriptor.ad_exitum(m.ambitus());
 
     // sum7(1..7) = 1+4+9+16+25+36+49 = 140

@@ -1,0 +1,3 @@
+# The former root spelling `Mundus` is not a capability atom. `Christus` is the only root.
+# This is the hello world with initium written `initium(m: Mundus)`; exsc must reject it.
+TEST: exsc-exit=1 sources=examples/saluta.exsc,examples/imprime.exsc,tests/programs/radix_mundus_reiectus/initium.exsc

@@ -11,7 +11,7 @@
 // Exit = the number of the checks that held (6 when all do); each `si` that
 // disagrees between backends makes the differential phase's byte compare fail.
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma one: f64 = 1.0;
     firma zero: f64 = 0.0;
     firma inf: f64 = one / zero;            // +inf

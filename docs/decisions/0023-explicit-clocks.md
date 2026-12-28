@@ -17,9 +17,9 @@ not declare `horologium`.
 
 ## Decision
 
-1. **Atom derivation on `Mundus`.** `m.horologium() -> horologium` (prelude
-   symbol `exsrt_mundus_horologium`, total under §4.7) derives the `horologium`
-   atom from `Mundus` at `initium`.
+1. **Atom derivation on `Christus`.** `m.horologium() -> horologium` (prelude
+   symbol `exsrt_christus_horologium`, total under §4.7) derives the `horologium`
+   atom from `Christus` at `initium`.
 
 2. **Two distinct opaque capability-bearing types (mark `{horologium}`).**
    Monotonic and wall/UTC clocks are separate nominal types with NO visible

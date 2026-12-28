@@ -456,7 +456,7 @@
       #
       #   lib.buildExsecutorGuard {
       #     pname, version, src, sources,
-      #     potestates ? [ "Mundus" "ambitus" ],
+      #     potestates ? [ "Christus" "ambitus" ],
       #     installCheck ? "",   # shell run against $out/bin/<pname>
       #     meta ? { },
       #   }
@@ -470,14 +470,14 @@
       #   1. tools/syscall-audit.sh --potestates <atoms> passes on it.
       #   2. The pass saw something: at least one syscall site is in its table.
       #   3. The declared set is MINIMAL: for every declared atom other than
-      #      Mundus, the audit with that atom dropped must FAIL (exit 1, not
+      #      Christus, the audit with that atom dropped must FAIL (exit 1, not
       #      2 -- a usage error is not a refusal). The audit's admitted set is
       #      a union over atoms, so it is monotone, and "every one-smaller set
       #      fails" implies "every strictly smaller set fails". This is a
       #      build-time check, not a test beside the package, because it is
       #      what makes passthru.systemCallFilter honest: every atom in it is
       #      one the binary was shown to need. (examples/custos/proba_c.sh
-      #      does the {Mundus} case of this by hand for filtrum.)
+      #      does the {Christus} case of this by hand for filtrum.)
       #
       # The audit's tools (python3, binutils) are build inputs of this
       # derivation only. `allowedReferences = [ ]` makes "they are not on the
@@ -491,11 +491,11 @@
       #   - `rete`: the audit admits the socket family wholesale for it, so
       #     there is no closed list to derive a filter from, and a guard that
       #     can open a socket is not the thing this helper is for;
-      #   - an atom other than Mundus whose row in the audit's table is empty
+      #   - an atom other than Christus whose row in the audit's table is empty
       #     today (sermo, horologium, archivum, fortuna, Filum, machina,
       #     Crudum): it admits nothing, so check 3 could never pass for it,
       #     and declaring it would put an atom in passthru that nothing
-      #     measured. Mundus is exempt because it is the root every
+      #     measured. Christus is exempt because it is the root every
       #     `initium` receives; it admits nothing by design.
       #
       # guardTable is a transcription of tools/syscall-audit.sh's
@@ -506,7 +506,7 @@
       # in the dict, so a seccomp filter that omitted write would kill a
       # trapping guard with SIGSYS instead of letting it report the trap.
       guardAtoms = [
-        "Mundus" "alloc" "sermo" "horologium" "archivum" "rete"
+        "Christus" "alloc" "sermo" "horologium" "archivum" "rete"
         "fortuna" "ambitus" "Filum" "machina" "Crudum"
       ];
       guardSyscallName = {
@@ -530,7 +530,7 @@
       guardCore = [ 231 ];
       guardCoreAbortWrite = 1;
       guardTable = {
-        Mundus = [ ];
+        Christus = [ ];
         alloc = [ 9 11 ];
         sermo = [ ];
         horologium = [ 35 228 ];
@@ -548,18 +548,18 @@
         , version
         , src
         , sources
-        , potestates ? [ "Mundus" "ambitus" ]
+        , potestates ? [ "Christus" "ambitus" ]
         , installCheck ? ""
         , meta ? { }
         }:
         let
           unknown = builtins.filter (a: !(builtins.elem a guardAtoms)) potestates;
-          empty = builtins.filter (a: a != "Mundus" && a != "rete" && guardTable.${a} == [ ])
+          empty = builtins.filter (a: a != "Christus" && a != "rete" && guardTable.${a} == [ ])
             (builtins.filter (a: builtins.elem a guardAtoms) potestates);
-          dropped = builtins.filter (a: a != "Mundus") potestates;
+          dropped = builtins.filter (a: a != "Christus") potestates;
           reduced = a:
             let rest = builtins.filter (b: b != a) potestates;
-            in if rest == [ ] then [ "Mundus" ] else rest;
+            in if rest == [ ] then [ "Christus" ] else rest;
           numbers = nixpkgsLib.sort builtins.lessThan (nixpkgsLib.unique
             (guardCore ++ [ guardCoreAbortWrite ]
               ++ builtins.concatMap (a: guardTable.${a}) potestates));
@@ -567,7 +567,7 @@
           csv = nixpkgsLib.concatStringsSep "," potestates;
           checked =
             if potestates == [ ] then
-              throw "buildExsecutorGuard ${pname}: potestates is empty; name the atoms the program derives (at least Mundus)"
+              throw "buildExsecutorGuard ${pname}: potestates is empty; name the atoms the program derives (at least Christus)"
             else if unknown != [ ] then
               throw "buildExsecutorGuard ${pname}: not one of spec §4.6's eleven atom spellings: ${toString unknown}"
             else if nixpkgsLib.unique potestates != potestates then
@@ -652,7 +652,7 @@
             runHook postInstallCheck
           '';
           passthru = (old.passthru or { }) // {
-            inherit potestates syscalls;
+            potestates = potestates; syscalls;
             # The allow-list line for a systemd unit (docs/design/guards.md):
             # the audited set plus execve, which the launcher needs because
             # the filter is installed before it execs the binary. systemd adds
@@ -684,7 +684,7 @@
           "examples/custos/custos.exsc"
           "examples/custos/filtrum.exsc"
         ];
-        potestates = [ "Mundus" "ambitus" ];
+        potestates = [ "Christus" "ambitus" ];
         # proba_c.sh's two runtime checks, on the installed binary: a filler
         # frame (0), a filler SuperPack (0), a bad-CRC frame (3), a 200-byte
         # record (6); then a record cut off mid-way exits 2 with no verdict.

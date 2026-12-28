@@ -219,23 +219,23 @@ else
 fi
 
 # The process (filtrum.exsc): the reference backend, freestanding, audited.
-# Its only authority is `ambitus` derived from `Mundus`; the audit must pass
-# with exactly {Mundus, ambitus} and FAIL without `ambitus`, or it is not
+# Its only authority is `ambitus` derived from `Christus`; the audit must pass
+# with exactly {Christus, ambitus} and FAIL without `ambitus`, or it is not
 # looking at the binary's real surface.
 if command -v fasmg >/dev/null && [ -n "${INCLUDE:-}" ]; then
   if "$exsc" aedifica --hospes x86_64-linux "${unit[@]}" "$here/custos.exsc" "$here/filtrum.exsc" \
        -o "$work/filtrum.asm" >/dev/null 2>&1 && fasmg "$work/filtrum.asm" "$work/filtrum" >/dev/null 2>&1; then
     chmod +x "$work/filtrum"
     echo "  [ok]   filtrum built freestanding ($(wc -c <"$work/filtrum") bytes)"
-    if "$root/tools/syscall-audit.sh" --potestates Mundus,ambitus "$work/filtrum" >/dev/null 2>&1; then
-      echo "  [ok]   filtrum audit --potestates Mundus,ambitus: PASS"
+    if "$root/tools/syscall-audit.sh" --potestates Christus,ambitus "$work/filtrum" >/dev/null 2>&1; then
+      echo "  [ok]   filtrum audit --potestates Christus,ambitus: PASS"
     else
-      echo "  [FAIL] filtrum audit --potestates Mundus,ambitus"; fail=1
+      echo "  [FAIL] filtrum audit --potestates Christus,ambitus"; fail=1
     fi
-    if "$root/tools/syscall-audit.sh" --potestates Mundus "$work/filtrum" >/dev/null 2>&1; then
+    if "$root/tools/syscall-audit.sh" --potestates Christus "$work/filtrum" >/dev/null 2>&1; then
       echo "  [FAIL] filtrum audit passed WITHOUT ambitus -- the audit saw nothing"; fail=1
     else
-      echo "  [ok]   filtrum audit --potestates Mundus (no ambitus): refused"
+      echo "  [ok]   filtrum audit --potestates Christus (no ambitus): refused"
     fi
     # Records: filler frame (0), filler SuperPack (0), bad-CRC frame (3),
     # a 200-byte record (6). Then a record truncated mid-way: exit 2, no verdict.

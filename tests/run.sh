@@ -19,7 +19,7 @@
 #   3. run_ir_tests: tests/ir/*.ir, SSA IR text fed through tests/ir/
 #      emit_ir.asm (parse -> VERIFY -> bfa_emit_program), the fasmg program
 #      it prints assembled, RUN, and its exit status / abort / stdout
-#      checked, then audited with --potestates Mundus,ambitus.
+#      checked, then audited with --potestates Christus,ambitus.
 #   4. run_program_tests: tests/programs/<name>/, Exsecutor sources compiled
 #      by exsc, assembled, run and audited the same way.
 #   5. run_differential_tests: ADR 0012's differential test -- the SAME
@@ -1266,7 +1266,7 @@ reference_entry() {
 #   2. the unit -- the fixture, then SOURCES in order -- compiles, assembles
 #      and runs: exit 0 (probatio's own count of 2,502 one-byte writes), no
 #      stderr.
-#   3. the syscall audit with `--potestates Mundus,ambitus` passes, AND the
+#   3. the syscall audit with `--potestates Christus,ambitus` passes, AND the
 #      syscall sites it finds are `read`, `write` and `exit_group` and
 #      nothing else. `read` is in that set without this program calling it:
 #      the prelude gates by ATOM, not by use (runtime.md 2.6), so a binary
@@ -1359,7 +1359,7 @@ cert_entry23() {
 
   # 1. purity
   local code; code="$(sed 's://.*$::' "$codex")"
-  local impure='poscit|initium|sub|Scriptor|Mundus|alloc|sermo|horologium|archivum|rete|fortuna|ambitus|Filum|machina|Crudum'
+  local impure='poscit|initium|sub|Scriptor|Christus|alloc|sermo|horologium|archivum|rete|fortuna|ambitus|Filum|machina|Crudum'
   if grep -qwE "$impure" <<<"$code"; then
     bad "$name: entry 23: $cname is meant to be pure, and names one of $impure:"
     grep -nwE "$impure" <<<"$code" | sed 's/^/         /'; rc=1
@@ -1382,19 +1382,19 @@ cert_entry23() {
   fi
   ok "$name: entry 23: fixture + ${rel[*]} compile, assemble and run: exit 0, $(wc -c <"$p.stdout" | tr -d ' ') bytes on stdout"
 
-  # 3. the syscall surface: within {Mundus, ambitus}, and write + exit_group only
-  if "$AUDIT" --potestates Mundus,ambitus "$p.bin" >"$p.audit" 2>&1; then
+  # 3. the syscall surface: within {Christus, ambitus}, and write + exit_group only
+  if "$AUDIT" --potestates Christus,ambitus "$p.bin" >"$p.audit" 2>&1; then
     local kinds
     kinds="$(grep -E '^0x[0-9a-f]+[[:space:]]+[0-9]+[[:space:]]' "$p.audit" |
              awk '{print $3}' | LC_ALL=C sort -u | tr '\n' ' ')"
     if [[ "$kinds" == "exit_group read write " ]]; then
-      ok "$name: entry 23: syscall audit (--potestates Mundus,ambitus) passes; the binary's syscalls are read, write and exit_group, nothing else (the read is the ambitus atom's, carried by the gate rather than called -- see this function's header)"
+      ok "$name: entry 23: syscall audit (--potestates Christus,ambitus) passes; the binary's syscalls are read, write and exit_group, nothing else (the read is the ambitus atom's, carried by the gate rather than called -- see this function's header)"
     else
       bad "$name: entry 23: syscall kinds found are '$kinds', expected exactly exit_group, read and write"
       sed 's/^/         /' "$p.audit"; rc=1
     fi
   else
-    bad "$name: entry 23: syscall surface exceeds {Mundus, ambitus}"
+    bad "$name: entry 23: syscall surface exceeds {Christus, ambitus}"
     sed 's/^/         /' "$p.audit"; rc=1
   fi
 
@@ -1495,7 +1495,7 @@ cert_entry23() {
 #                   file rather than against a copy of it.
 #   potestates=A,B  the atoms the binary's syscall audit admits (spec 10.3,
 #                   tools/syscall-audit.sh --potestates). Absent:
-#                   Mundus,ambitus, the publish gate's own invocation. A
+#                   Christus,ambitus, the publish gate's own invocation. A
 #                   closed set -- spec 4.6's eleven names -- so a typo fails
 #                   the fixture instead of auditing against nothing.
 #   radix=yes       a FILESYSTEM ROOT the program may derive (ADR 0017; a
@@ -1524,7 +1524,7 @@ cert_entry23() {
 # environment, and a 20-second limit (a hang -- a loop the emitter got wrong -- is a failure,
 # not a stuck suite). python3 runs it because bash cannot tell a signal from
 # an exit status >= 128; python3 is already required by tools/syscall-audit.sh.
-# Every binary is then audited with `--potestates Mundus,ambitus`, the
+# Every binary is then audited with `--potestates Christus,ambitus`, the
 # publish gate's own invocation for the hello world.
 # ===========================================================================
 
@@ -1644,7 +1644,7 @@ check_run() {
   fi
 
   if [[ "$doaudit" == "audit" ]]; then
-    local pot="${CHECK_POTESTATES:-Mundus,ambitus}"
+    local pot="${CHECK_POTESTATES:-Christus,ambitus}"
     if "$AUDIT" --potestates "$pot" "$bin" >"$work.auditlog" 2>&1; then
       ok "$label: syscall surface within {${pot//,/, }}"
     else
@@ -1676,7 +1676,7 @@ parse_run_keys() {
   # parity with success even where emit-exit= says the reference refuses.
   k_c_emit_exit=""; k_c_exsc_exit=""; k_c_differentia=""; k_cross=""; k_device=""
   k_externus_host=""
-  k_radix=""; CHECK_RADIX=""; CHECK_POTESTATES="Mundus,ambitus"
+  k_radix=""; CHECK_RADIX=""; CHECK_POTESTATES="Christus,ambitus"
   local kv
   for kv in "$@"; do
     case "$kv" in
@@ -1743,7 +1743,7 @@ parse_run_keys() {
   local atom
   for atom in ${CHECK_POTESTATES//,/ }; do
     case "$atom" in
-      Mundus|alloc|sermo|horologium|archivum|rete|fortuna|ambitus|Filum|machina|Crudum) ;;
+      Christus|alloc|sermo|horologium|archivum|rete|fortuna|ambitus|Filum|machina|Crudum) ;;
       *) bad "$label: potestates= names '$atom', which is not a spec 4.6 atom"; return 1 ;;
     esac
   done
@@ -2717,6 +2717,7 @@ SILENT_BY_DESIGN=(
   fortuna_ficta                    # exsc-exit=1, refusal path (ADR 0024)
   fortuna_propagatio               # exsc-exit=1, refusal path (ADR 0024)
   fortuna_sine_facultate           # exsc-exit=1, refusal path (ADR 0024)
+  radix_mundus_reiectus            # exsc-exit=1, former root spelling `Mundus` is rejected
   fortuna_ultra_finem              # exsc-exit=1, refusal path (ADR 0024)
   horologium                       # expect-exit=0, ADR 0023 clocks (no ambitus/stdout)
   horologium_campus_occultus       # exsc-exit=1, refusal path
@@ -2896,6 +2897,14 @@ run_program_tests() {
       fi
       if [[ "$crc" == "$k_exsc_exit" ]]; then
         ok "$name: exsc refuses it, exit=$crc (expected $k_exsc_exit)"
+        if [[ "$name" == "radix_mundus_reiectus" ]]; then
+          if grep -q 'EXS-E0301]: `Mundus` was removed as the root capability' "$w.exsclog" && grep -q 'granted only through `Christus`' "$w.exsclog"; then
+            ok "$name: diagnostic calls out Mundus and names Christus as the only root"
+          else
+            bad "$name: expected the dedicated Mundus callout diagnostic"
+            sed 's/^/         /' "$w.exsclog"
+          fi
+        fi
       else
         bad "$name: exsc exit=$crc, expected $k_exsc_exit"
         sed 's/^/         /' "$w.exsclog"

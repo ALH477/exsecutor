@@ -165,7 +165,7 @@ class EmitterTests(unittest.TestCase):
         b = compile_exsl_source(src, filename="det.exsl", line_comments=True)
         self.assertEqual(a, b)
         self.assertIn("// exsl:det.exsl:1", a)
-        self.assertIn("publica functio initium(m: Mundus) -> u8 {", a)
+        self.assertIn("publica functio initium(m: Christus) -> u8 {", a)
 
     def test_expand_only_mode(self) -> None:
         src = "(fn f ((x u64)) -> u64 (when (== x 0) (return 1)) (return x))\n"
@@ -258,7 +258,7 @@ class DifferentialBackendTests(unittest.TestCase):
 
             if audit_binary and os.path.isfile(self.audit_script):
                 r_aud = subprocess.run(
-                    [self.audit_script, "--potestates", "Mundus,ambitus", fasmg_bin],
+                    [self.audit_script, "--potestates", "Christus,ambitus", fasmg_bin],
                     capture_output=True,
                     text=True,
                 )

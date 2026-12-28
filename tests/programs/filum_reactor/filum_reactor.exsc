@@ -13,7 +13,7 @@ functio opifex_signator(f: Filum, ks: u64) -> u64 {
     }
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma f = m.filum();
     firma amb = m.ambitus();
     firma out = Scriptor.ad_exitum(amb);

@@ -21,14 +21,14 @@
 ; see Exception A in LICENSE.EXCEPTION.
 ; -----------------------------------------------------------------------------
 ; ast fixture for spec §4.6's ELEVEN CAPABILITY ATOMS as declarations, and for
-; `AST_TY_CAP`, the type an annotation like `m: Mundus` or a `sub`'s
+; `AST_TY_CAP`, the type an annotation like `m: Christus` or a `sub`'s
 ; `Decl.ty` interns to (docs/design/checker.md section 9, findings 1 and 2).
 ;
 ; THE ELEVEN SPELLINGS BELOW ARE WRITTEN OUT AGAIN, HERE, ON PURPOSE. Reading
 ; them out of `ast_cap_names` would make this fixture agree with any
 ; permutation of that pool -- the two sides would move together and the test
 ; would assert nothing. `fx_cap_tab` is an independent copy of §4.6's sentence
-; ("`Mundus` (root), `alloc`, `sermo` (human language), `horologium` (clock),
+; ("`Christus` (root), `alloc`, `sermo` (human language), `horologium` (clock),
 ; `archivum` (filesystem), `rete` (network), `fortuna` (randomness), `ambitus`
 ; (process environment), `Filum` (threads), `machina` ..., `Crudum` ..."), in
 ; that order, so swapping two entries in ast/kinds.inc fails check 3 naming
@@ -111,7 +111,7 @@ segment readable executable
 	lea	rdi, [fx_tree]
 	call	ast_cap_push
 	mov	r13, rax
-	cmp	rax, 2			; N = 1, so `Mundus` is declaration 2
+	cmp	rax, 2			; N = 1, so `Christus` is declaration 2
 	jne	.fail2
 	lea	rdi, [fx_tree]
 	call	ast_decl_count
@@ -286,7 +286,7 @@ segment readable
   ; UCD blobs -- emitted exactly once, in a segment the consumer chooses.
   include '../../compiler/shared/unicode/tables/tables.inc'
 
-  fx_c_mundus	db 'Mundus'
+  fx_c_christus	db 'Christus'
   fx_c_alloc	db 'alloc'
   fx_c_sermo	db 'sermo'
   fx_c_horol	db 'horologium'
@@ -300,7 +300,7 @@ segment readable
   fx_c_nucleus	db 'nucleus'
   fx_c_guardia	db 'guardia'
 fx_cap_tab:
-	dq fx_c_mundus,  6
+	dq fx_c_christus,  8
 	dq fx_c_alloc,   5
 	dq fx_c_sermo,   5
 	dq fx_c_horol,  10

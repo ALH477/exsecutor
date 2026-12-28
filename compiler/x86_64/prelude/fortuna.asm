@@ -48,11 +48,11 @@ EXS_FORTUNA_PAYLOAD	= 1
 EXS_FORTUNA_PROSPERUM	= 0
 EXS_FORTUNA_ADVERSUM	= 1
 
-; bfausr_exsrt_mundus_fortuna(m: ptr) -> ptr
-;   `m.fortuna()`. Total on `Mundus` (spec §4.7), idempotent. The carrier is
+; bfausr_exsrt_christus_fortuna(m: ptr) -> ptr
+;   `m.fortuna()`. Total on `Christus` (spec §4.7), idempotent. The carrier is
 ;   opaque: holding the `fortuna` token authorizes CSPRNG draws and needs no
 ;   mutable storage in prelude_data.asm.
-bfausr_exsrt_mundus_fortuna:
+bfausr_exsrt_christus_fortuna:
 	mov	rax, rdi
 	ret
 

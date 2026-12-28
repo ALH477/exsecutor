@@ -46,11 +46,11 @@ TRAP = """functio addit(a: u8) -> u8 {
     redde a + 200;
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     redde addit(100);
 }
 """
-FIVE = """publica functio initium(m: Mundus) -> u8 {
+FIVE = """publica functio initium(m: Christus) -> u8 {
     redde 5;
 }
 """
@@ -65,11 +65,11 @@ GCD = """functio mcd(a: u64, b: u64) -> u64 {
     redde x;
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     redde mcd(48, 18) sicut u8;
 }
 """
-HELLO = """publica functio initium(m: Mundus) -> u8 {
+HELLO = """publica functio initium(m: Christus) -> u8 {
     firma a = m.ambitus();
     sub ambitus = a;
     firma s = Scriptor.ad_exitum(a);

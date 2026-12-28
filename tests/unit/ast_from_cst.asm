@@ -175,7 +175,7 @@ segment readable executable
 	lea	rdi, [fx_ast]
 	call	ast_cap_base
 	cmp	rax, 3			; N = 2 source declarations, so
-	jne	.fail3			; `Mundus` is declaration 3
+	jne	.fail3			; `Christus` is declaration 3
 	mov	rax, [fx_root]
 	cmp	rax, 10
 	jne	.fail3

@@ -3,7 +3,7 @@
 // no /etc to derive a root from. Exit 2: root derived, open refused.
 // The checker accepts this program: the capability is the spec's own §4.6
 // design. Only the runner keeps it from the host's filesystem.
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma a = m.archivum();
     sub archivum = a;
     discerne Directorium.ad_radicem(a, "/etc") {

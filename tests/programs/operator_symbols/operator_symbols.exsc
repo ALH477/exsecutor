@@ -20,7 +20,7 @@ functio nested_generic(v: u8) -> eventus<u8, acies<u8, 2>> {
     redde prosperum(v);
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma s = Scriptor.ad_exitum(m.ambitus());
     mutabilis arr: acies<u8, 2> = [3, 15];
     // 15 & 12 = 12; 12 | 3 = 15

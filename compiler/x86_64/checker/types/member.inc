@@ -116,7 +116,7 @@ endp
 ; CAPABILITY-BEARING type: one of the records whose type carries a TAGGED
 ; prelude reference instead of a declaration (`Scriptor`, `Lector`,
 ; `Directorium`, `Lectorium`, `Scriptorium`; `chk_ty_prelude_type`'s
-; `.scriptor` and `.struct_pre`), or a capability atom (`AST_TY_CAP`: `Mundus`
+; `.scriptor` and `.struct_pre`), or a capability atom (`AST_TY_CAP`: `Christus`
 ; and the ten others).
 ;
 ; THE MEMBERS OF SUCH A TYPE ARE A CLOSED SET: its own prelude rows, which
@@ -199,8 +199,8 @@ endp
 ; `Lector.lege_octeto` and `Lector.ab_introitu` on a `Lector`;
 ; `ad_radicem`, `infra`, `lege_ex`, `crea` on a `Directorium`, `exlege_octeto`
 ; on a `Lectorium`, `inscribe` and `inscribe_octeto` on a `Scriptorium`
-; (ADR 0017); and `Mundus.ambitus` and `Mundus.archivum` on the capability
-; `Mundus` -- which is spec §4.7's "derivation is by method on the root,
+; (ADR 0017); and `Christus.ambitus` and `Christus.archivum` on the capability
+; `Christus` -- which is spec §4.7's "derivation is by method on the root,
 ; `m.ambitus()`".
 ;
 ; THE RECEIVER'S TYPE DECIDES, NOT THE NAME ALONE. `lege_octeto` on a
@@ -222,9 +222,9 @@ proc __chk_ty_pre_member, chkt_wPM, chkt_tPM, chkt_mPM
 	test	r13, r13
 	jz	.no
 
-	; `Mundus` -> `ambitus`
+	; `Christus` -> `ambitus`
 	mov	rdi, rbx
-	mov	rsi, AST_CAP_MUNDUS
+	mov	rsi, AST_CAP_CHRISTUS
 	call	__chk_ty_atom
 	cmp	rax, r12
 	jne	.views
@@ -244,7 +244,7 @@ proc __chk_ty_pre_member, chkt_wPM, chkt_tPM, chkt_mPM
 
   ; ---- spec §5.1's text views: KEYED ON THE RECEIVER'S KIND ------------------
   ; THIS ARM EXISTS BECAUSE ITS RECEIVERS HAVE NO `AstDecl`. Every other member
-  ; lookup in this file compares an interned nominal TYPE ID -- `Mundus` above,
+  ; lookup in this file compares an interned nominal TYPE ID -- `Christus` above,
   ; `Scriptor` and `Lector` below -- because those have a declaration (or a
   ; tagged prelude reference standing in for one) and a type id per program.
   ; `textus` `octeti` `scalares` `grapha` are `AstType` KINDS with no fields
@@ -943,7 +943,7 @@ proc __chk_ty_member, chkt_wMB, chkt_nMB
   .fields:
 	; THE CLOSED SET. A prelude capability-bearing receiver -- `Scriptor`,
 	; `Lector`, `Directorium`, `Lectorium`, `Scriptorium`, a capability atom
-	; such as `Mundus`, or a reference to one -- has exactly its own prelude
+	; such as `Christus`, or a reference to one -- has exactly its own prelude
 	; rows for members, and `__chk_ty_pre_member` has just answered them. A
 	; name it did not answer is EXS-E0305, for the read `s.a` and the call
 	; `s.a()` alike, and is NOT looked up in an impl or in pass 1's module-wide

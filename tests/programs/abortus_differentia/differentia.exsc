@@ -8,7 +8,7 @@ functio differentia(a: u64, b: u64) -> u64 {
     redde a - b;
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     si differentia(3, 5) lt 10 {
         redde 9;
     } aliter {

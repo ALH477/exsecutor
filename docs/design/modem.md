@@ -486,11 +486,11 @@ frames, `tests/programs/hydramodem_{loopback,exemplum,vacuum}/`).
 ### D7 Output: the WAV on stdout, one byte per call; the modulator is pure
 
 `Scriptor.scribe_octeto` (WC D7), 38,060 calls, no new prelude call and no
-new syscall. Only the `initium` driver names `Mundus` and binds `sub
+new syscall. Only the `initium` driver names `Christus` and binds `sub
 ambitus`; `modulator.exsc` has no `poscit` and takes no capability-bearing
 value, so every function in it is pure in spec §4.1 rule 6's sense, and
 the binary's audit must show `write` and `exit_group` only — the harness's
-`--potestates Mundus,ambitus` audit already checks this for every program.
+`--potestates Christus,ambitus` audit already checks this for every program.
 
 **Cost, measured:** 38,060 one-byte writes take 31 ms wall on this host
 (section 11, probe `p6`), against a 20-second harness limit. Not a reason
@@ -638,7 +638,7 @@ Four files, compiled as one unit in this order (spec §12):
 | `examples/hydramodem/quantum.exsc` | `DeModFrame` (§5.2's declaration verbatim) and `redundantia` — the same two things `tests/programs/forma/` declares | none |
 | `examples/hydramodem/modulator.exsc` | `sinus`, `datum`, `codificatum`, `praeambulum`, `synchronia`, `tonus`, `Exemplum`, `Caput`, `caput()` | none — **pure**, no `poscit`, no `initium` |
 | `examples/hydramodem/emitte.exsc` | `scribe_exemplum`, `scribe_caput`, `modula` — the byte emitters, `poscit sicut s` on the writer | `ambitus` through `s` |
-| `examples/hydramodem/<driver>.exsc` | `initium`: the frame as a literal, `modula(s, f sicut acies<u8, 17>)` | `Mundus` → `ambitus` |
+| `examples/hydramodem/<driver>.exsc` | `initium`: the frame as a literal, `modula(s, f sicut acies<u8, 17>)` | `Christus` → `ambitus` |
 
 The functions and their contracts (names per spec §3 as far as the
 lexicon pass, which is not enabled, would judge them; provisional):
@@ -894,7 +894,7 @@ functio modula(s: Scriptor, f: acies<u8, 17>) -> mensura poscit sicut s {
 // The frame is a DeModFrame, not seventeen bytes: the type says what the
 // modem carries. `cursus` is the frame's own CRC, as sealed upstream.
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma a = m.ambitus();
     sub ambitus = a;
     firma s = Scriptor.ad_exitum(a);
@@ -1245,7 +1245,7 @@ runs it, and compares its stdout with `cmp` against
     hydramodem_basis: stdout byte-identical to vendor/hydramodem-tx/symbola_basis.bin
 
 **137/137 basis words**, all 356 symbols of each: 48,772 bytes. Exit 0;
-the binary (7,671 bytes) is within `{Mundus, ambitus}` and its syscall
+the binary (7,671 bytes) is within `{Christus, ambitus}` and its syscall
 sites are `exit_group` and three `write`s, nothing else; 98–107 ms wall a
 run (three runs, this host). `quantum.exsc` and `modulator.exsc` check as a
 unit on their own, and outside comments name no capability, `Scriptor`,

@@ -26,7 +26,7 @@ with the constraint that forces it. Nothing here is written into
 `docs/spec/`; section 9 lists what should be.
 
 `docs/design/checker.md` existed when this was written and its section 2.8
-is what section 2.2 below designs against: `Mundus` is the `ptr` passed to
+is what section 2.2 below designs against: `Christus` is the `ptr` passed to
 `initium`, `ambitus` a `ptr` derived from it, the standard streams under
 `ambitus` (spec §4.6), every other atom `[OPEN]`.
 
@@ -50,7 +50,7 @@ is what section 2.2 below designs against: `Mundus` is the `ptr` passed to
 4. **`saluta` has an empty row** (`examples/saluta.exsc`). It returns a
    `textus` and may not allocate, so a literal cannot be a heap object and
    `textus` cannot require a refcount (section 2.3).
-5. **Spec §4.7 and CHK 2.8**: `initium(m: Mundus) -> u8`, one hidden `ptr`
+5. **Spec §4.7 and CHK 2.8**: `initium(m: Christus) -> u8`, one hidden `ptr`
    per carrier under IR 2.9, the result is the exit status. The entry stub
    is fixed by these three sentences (section 2.2).
 6. **Spec §5.4 only the reference backend can honour** (ADR 0012, problem
@@ -102,7 +102,7 @@ verbatim, content-addressed thing.
 include 'format/format.inc'                          ; the one external include (spec §18.1's vendored package)
 format ELF64 executable 3
 entry exsrt_start
-EXS_POTESTAS_MUNDUS     = 1                          ; eleven constants, spec §4.6 order, 0 or 1,
+EXS_POTESTAS_CHRISTUS     = 1                          ; eleven constants, spec §4.6 order, 0 or 1,
 EXS_POTESTAS_ALLOC      = 0                          ; from the checker's computed closure of initium
 EXS_POTESTAS_SERMO      = 0                          ; (spec §10.3); the ego reader does not exist yet
 EXS_POTESTAS_HOROLOGIUM = 0                          ; and the gate runs with no ego at all -- section 9, 8
@@ -130,7 +130,7 @@ segment readable                                     ; ---- data: string literal
 bfausr_g0:                                           ; `data $0 101 1 …` -> label, then bytes
         db      0x41,0x76,0x65,0x2C,…                ; hex bytes only, never a quoted string
 segment readable writeable                           ; ---- the prelude's mutable state: the second blob,
-        …exsrt_mundus, exsrt_ambitus, exsrt_arena…   ;      verbatim (see below)
+        …exsrt_christus, exsrt_ambitus, exsrt_arena…   ;      verbatim (see below)
 ```
 
 Two points in that outline are decisions, not accidents.
@@ -163,10 +163,10 @@ literals is a property the MMU enforces, not one the checker promises.
 ```
 exsrt_start:
         mov     rax, rsp                        ; initial stack: [rsp]=argc, argv…, 0, envp…, 0, auxv
-        mov     [exsrt_mundus + 0], rax         ; ExsMundus.rsp0 -- recorded, not read (spec §11)
+        mov     [exsrt_christus + 0], rax         ; ExsChristus.rsp0 -- recorded, not read (spec §11)
         mov     dword [rsp - 4], EXS_MXCSR      ; section 2.7: set, never assumed
         ldmxcsr dword [rsp - 4]
-        lea     rdi, [exsrt_mundus]             ; the one carrier: Mundus, as a ptr (CHK 2.8)
+        lea     rdi, [exsrt_christus]             ; the one carrier: Christus, as a ptr (CHK 2.8)
         call    bfausr_initium                  ; IR 2.9: carriers first; initium has one and no declared params
         movzx   edi, al                         ; u8 result -> exit status (spec §4.7)
         mov     eax, 231                        ; exit_group -- immediate load, audit-resolvable
@@ -187,8 +187,8 @@ and this fixes the pointee:
 
 | carrier | points at | who fills it |
 |---|---|---|
-| `Mundus` | `ExsMundus { rsp0 ptr @0 }` — one static record in `prelude_data.asm` | the entry stub |
-| `ambitus` | `ExsAmbitus { in i32 @0, out i32 @4, err i32 @8, argc u64 @16, argv ptr @24, envp ptr @32 }`, static | `exsrt_mundus_ambitus`, on first derivation, from `rsp0`; descriptors 0/1/2 |
+| `Christus` | `ExsChristus { rsp0 ptr @0 }` — one static record in `prelude_data.asm` | the entry stub |
+| `ambitus` | `ExsAmbitus { in i32 @0, out i32 @4, err i32 @8, argc u64 @16, argv ptr @24, envp ptr @32 }`, static | `exsrt_christus_ambitus`, on first derivation, from `rsp0`; descriptors 0/1/2 |
 | `alloc` | `ExsArena { base ptr @0, cur ptr @8, limit ptr @16 }`, one per `m.alloc(n)` | section 2.6 |
 | the other eight | `[OPEN]` — a pointer to a record the prelude defines when the atom gets a routine; `Crudum` is a never-dereferenced token (CHK 2.8) | — |
 
@@ -198,7 +198,7 @@ holding `Crudum` can fabricate any of these, which spec §10.3 already
 prices as `Crudum (⇒ ALL)`.
 
 **Derivation is a call, not an intrinsic.** `m.ambitus()` lowers to
-`%a = call ptr @exsrt_mundus_ambitus %m`. The rule that decides this — and
+`%a = call ptr @exsrt_christus_ambitus %m`. The rule that decides this — and
 that resolves AST 2.7's `[OPEN]` on `summa_ordinata` the same way — is:
 
 > **A name is an intrinsic iff its lowering has no `call` form. Everything
@@ -209,7 +209,7 @@ that resolves AST 2.7's `[OPEN]` on `summa_ordinata` the same way — is:
 there is no function they could be. `m.ambitus()`, `Scriptor.ad_exitum`,
 `s.scribe`, `retain`/`release`'s targets, arena creation — all have a
 `call` form, so they are prelude routines with a `bfausr_`-callable name.
-Reasons: the emitter then knows **no runtime layout** — not the `Mundus`
+Reasons: the emitter then knows **no runtime layout** — not the `Christus`
 record, not the object header, not `Scriptor`'s fields — so the blob can
 change without touching `emit.inc` and is content-addressed on its own;
 and the naive backend needs `call` anyway for `imprime_gutenbergio`, so
@@ -234,7 +234,7 @@ in the blob carries the prefix.
 
 **The prelude interface** is what the checker resolves these names
 against. No source form exists for it — spec §8.6 has no receiver
-syntax, no `Self`, no method declaration, and no way to declare `Mundus`
+syntax, no `Self`, no method declaration, and no way to declare `Christus`
 (CHK finding 6; section 9, 1) — so it is a **table** the checker includes,
 `compiler/x86_64/prelude/interface.inc`, owned by the prelude agent and
 consumed by `checker/resolve/` as a set of pre-seeded `Decl`s. For the
@@ -242,12 +242,12 @@ hello world it is exactly:
 
 | Exsecutor signature (first parameter is the receiver, CHK 2.7) | prelude symbol | IR signature |
 |---|---|---|
-| `functio ambitus(m: Mundus) -> ambitus` | `exsrt_mundus_ambitus` | `(ptr) -> ptr` |
+| `functio ambitus(m: Christus) -> ambitus` | `exsrt_christus_ambitus` | `(ptr) -> ptr` |
 | `structura Scriptor { a: ambitus, descriptor: i32 }` — capability-bearing, mark `{ambitus}` (spec §4.3) | — | 16 bytes, align 8 |
 | `functio ad_exitum(a: ambitus) -> Scriptor` (on `Scriptor`) | `exsrt_scriptor_ad_exitum` | `(ptr ptr) -> void` — hidden return `ptr` first (IR 2.9), then `a` |
 | `functio scribe(s: Scriptor, t: textus) -> mensura` | `exsrt_scriptor_scribe` | `(ptr ptr) -> u64` — both aggregates by `ptr` |
 | `retain`/`release` (IR instructions, not names) | `exsrt_retain` `exsrt_release` `exsrt_retain_c` `exsrt_release_c` | `(ptr) -> void` |
-| `functio alloc(m: Mundus, n: mensura) -> alloc` `[OPEN]` name | `exsrt_alloc_novum` | `(ptr u64) -> ptr` |
+| `functio alloc(m: Christus, n: mensura) -> alloc` `[OPEN]` name | `exsrt_alloc_novum` | `(ptr u64) -> ptr` |
 
 `sub ambitus = a;` lowers to nothing: it binds a scope-level carrier the
 checker already resolved (spec §4.5), and the carrier is the `%a` the
@@ -397,7 +397,7 @@ finding 5). `Scriptor`'s two field rows stay in the table as layout facts --
 `chk_row_pre_marks`, `chk_ty_prelude_type`, the offset asserts -- but they are
 not members of a source program, and neither is any other name that a
 prelude capability receiver (`Scriptor`, `Lector`, the three ADR 0017 roots, a
-capability atom such as `Mundus`, or a reference to one) has no row for:
+capability atom such as `Christus`, or a reference to one) has no row for:
 `__chk_ty_member` asks `__chk_ty_closed_recv` once the prelude rows have
 answered, and a closed receiver is `EXS-E0305` for the read `s.a` and the call
 `s.a()` alike, as `d.a` is for a `Directorium` (ADR 0017 R3). It does NOT fall
@@ -671,7 +671,7 @@ around each call, so a binary whose closure holds `ambitus` carries the
 reader beside the writers. (This sentence said "`write` and `exit_group`
 and nothing else" from decc0f0 until the reader landed; `tests/run.sh`
 asserts the three-syscall set on entry 23 and on every program it runs,
-and the publish gate audits the hello world against `{Mundus, ambitus}`.)
+and the publish gate audits the hello world against `{Christus, ambitus}`.)
 An emitted program could in principle be gated per routine actually
 called — the emitter knows which `exsrt_` labels the module references —
 and that is `[OPEN]`; what the audit claims is a property of the *closure*,
@@ -708,10 +708,10 @@ built (2026-10-02)**: the surface (`m.archivum()`, `Directorium.ad_radicem`,
 `backend_fasmg/program.inc` carries both blobs into `OUT` -- but only when
 the program's mask holds `archivum`, so every other `OUT` is unchanged
 (`docs/design/archivum-beneath.md` section 10). The carrier `m.archivum()`
-returns is the Mundus record's address and is never dereferenced: the
+returns is the Christus record's address and is never dereferenced: the
 atom's authority is to derive a root, and a root is a descriptor in the
 `Directorium`. `tests/programs/archivum_*/` run under `--potestates
-Mundus,archivum`. The audit also refuses the i386 gates `int 0x80` and `sysenter`
+Christus,archivum`. The audit also refuses the i386 gates `int 0x80` and `sysenter`
 everywhere, in both modes: the i386 ABI numbers syscalls from another
 table, so no row here could judge one.
 
@@ -845,8 +845,8 @@ b0:
 
 functio @initium (ptr) -> u8 numeri ad_parem vetita explicita conservata {
 b0:
-  %0 = param ptr 0                 ; m: Mundus -- the one carrier (IR 2.9 group 3; no declared params)
-  %1 = call ptr @exsrt_mundus_ambitus %0      ; firma a = m.ambitus();  sub ambitus = a; -> nothing
+  %0 = param ptr 0                 ; m: Christus -- the one carrier (IR 2.9 group 3; no declared params)
+  %1 = call ptr @exsrt_christus_ambitus %0      ; firma a = m.ambitus();  sub ambitus = a; -> nothing
   %2 = slot 16 8                   ; firma s: Scriptor
   call void @exsrt_scriptor_ad_exitum %2 %1
   %3 = slot 16 8                   ; temporary for saluta()
@@ -866,10 +866,10 @@ inside that argument — here, in `Scriptor.a`. The substituted row
 
 1. banner, `include 'format/format.inc'`, `format ELF64 executable 3`,
    `entry exsrt_start`;
-2. `EXS_POTESTAS_MUNDUS = 1`, `EXS_POTESTAS_AMBITUS = 1`, nine zeros,
+2. `EXS_POTESTAS_CHRISTUS = 1`, `EXS_POTESTAS_AMBITUS = 1`, nine zeros,
    `EXS_MXCSR = 0x1F80`;
 3. `segment readable executable`; the blob: `exsrt_start` (section 2.2's
-   stub), `exsrt_mundus_ambitus`, `exsrt_scriptor_ad_exitum`,
+   stub), `exsrt_christus_ambitus`, `exsrt_scriptor_ad_exitum`,
    `exsrt_scriptor_scribe`, the four ARC routines, `exsrt_abort`; every
    `alloc`/`archivum`/… routine present as text and assembled to nothing;
 4. `bfausr_saluta` (frame 3 slots, two stores through `[rbp-8]`),
@@ -882,7 +882,7 @@ inside that argument — here, in `Scriptor.a`. The substituted row
 
 **`fasmg OUT BIN && ./BIN`**, byte for byte: the kernel maps three
 segments and jumps to `exsrt_start`; `rsp0` is recorded; `ldmxcsr 0x1F80`;
-`bfausr_initium(&exsrt_mundus)`; `exsrt_mundus_ambitus` fills
+`bfausr_initium(&exsrt_christus)`; `exsrt_christus_ambitus` fills
 `ExsAmbitus` with `{0, 1, 2, argc, argv, envp}` and returns its address;
 `ad_exitum` writes `{&exsrt_ambitus, 1}` into `s`; `saluta` writes
 `{&bfausr_g0, 101}` into the temporary; `imprime_gutenbergio` →
@@ -977,7 +977,7 @@ should exist at all.
 Numbered; each names the section and the sentence. Not edited here.
 
 1. **§4.7 "Derivation is by method on the root — `m.ambitus()`,
-   `m.archivum()`."** No declaration site for `Mundus`, `ambitus` or a
+   `m.archivum()`."** No declaration site for `Christus`, `ambitus` or a
    method exists in §8.6 (no receiver, no `Self`, no member declaration —
    CHK finding 6), so the prelude's interface cannot be written in
    Exsecutor and is a checker-side table (section 2.2). The spec should

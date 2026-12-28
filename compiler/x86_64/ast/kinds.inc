@@ -350,7 +350,7 @@ AST_TY_BRAND	= 21
 AST_TY_RED	= 22
 AST_TY_UNIT	= 23
 AST_TY_CAP	= 24	; `a` = the atom's declaration (AST_D_CAPATOM). NOT in
-			; typed-ast.md section 2.5's table: `m: Mundus` and
+			; typed-ast.md section 2.5's table: `m: Christus` and
 			; `sock: rete` (spec §4.3) are ordinary type
 			; annotations and had no kind at all, and a `sub`'s
 			; `Decl.ty` needs one too. docs/design/checker.md
@@ -688,7 +688,7 @@ AST_TKIND_NAMES_LEN = $ - ast_tkind_names
 ; reserved words: nothing in lexer/keywords.inc knows them, `rete` is a legal
 ; variable name, and the only thing that makes one an atom is a declaration
 ; of kind AST_D_CAPATOM whose `name` interns to the bytes below. Three are
-; capitalised -- `Mundus`, `Filum`, `Crudum` -- exactly as §4.6 writes them;
+; capitalised -- `Christus`, `Filum`, `Crudum` -- exactly as §4.6 writes them;
 ; §8.1's NFC rule makes byte comparison the whole of identity here.
 ;
 ; A new atom is a spec amendment to §4.6, not an edit to this table: §4.6
@@ -696,7 +696,7 @@ AST_TKIND_NAMES_LEN = $ - ast_tkind_names
 ; spending a root on a twelfth atom". ADR 0021 added `nucleus` (ordinal 12,
 ; the kernel host) and `guardia` (ordinal 13, LSM authority) on 2026-10-11;
 ; the existing eleven keep their ordinals.
-AST_CAP_MUNDUS		= 1
+AST_CAP_CHRISTUS		= 1
 AST_CAP_ALLOC		= 2
 AST_CAP_SERMO		= 3
 AST_CAP_HOROLOGIUM	= 4
@@ -712,7 +712,7 @@ AST_CAP_GUARDIA		= 13
 AST_CAP_COUNT		= 13
 
 ast_cap_names:
-	db 6,'Mundus'
+	db 8,'Christus'
 	db 5,'alloc'
 	db 5,'sermo'
 	db 10,'horologium'

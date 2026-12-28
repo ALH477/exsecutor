@@ -132,7 +132,7 @@ functio proba_udp(u1: Datagramma, u2: Datagramma) -> u8 poscit sicut u1, sicut u
     redde 0;
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma r = m.rete();
     sub rete = r;
     // 127.0.0.1 = 0x7F000001 = 2130706433

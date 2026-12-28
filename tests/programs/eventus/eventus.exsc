@@ -66,7 +66,7 @@ functio transmitte(r: eventus<mensura, erratum>) -> mensura {
     redde valor(s);
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     si valor(divide(84, 2)) ne 42 { redde 1; }
     si valor(divide(7, 0)) ne 1000033 { redde 2; }
     si est_error(divide(0, 5)) ne 0 { redde 3; }

@@ -18,7 +18,7 @@ functio traha_clavis(f: fortuna, buf: &mutabilis acies<u8, 32>) -> mensura {
     }
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma f: fortuna = m.fortuna();
     sub fortuna = f;
     firma a: ambitus = m.ambitus();

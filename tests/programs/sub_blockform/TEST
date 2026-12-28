@@ -8,7 +8,7 @@
 # to remove.
 #
 # No `sources=`: the directory's own sub_blockform.exsc is the unit. The
-# program phase audits every binary with --potestates Mundus,ambitus; the atom
+# program phase audits every binary with --potestates Christus,ambitus; the atom
 # here is `ambitus`, so the binary's closure stays within that default -- the
 # atom is immaterial to the lexical-scope rule under test, and the archivum
 # surface is audited in archivum_{radix,profundum,refusa}/.

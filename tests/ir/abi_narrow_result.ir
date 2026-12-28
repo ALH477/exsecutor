@@ -9,7 +9,7 @@
 ; a canonical slot.
 ;
 ; No prelude routine returns a narrow value today, so this fixture makes one
-; out of a wide one: it declares the prelude's `exsrt_mundus_ambitus` --
+; out of a wide one: it declares the prelude's `exsrt_christus_ambitus` --
 ; which returns a POINTER, an address with bits far above bit 7 -- as
 ; `-> u8`. That is exactly a foreign callee whose upper bits are garbage.
 ; After the normalisation the result is below 256; `zext u64` of a
@@ -18,12 +18,12 @@
 ;
 ; Mutation (run): the normalisation after an externus call dropped -> exit 1.
 
-functio @exsrt_mundus_ambitus (ptr) -> u8 numeri ad_parem vetita explicita conservata externus sysv_amd64 {
+functio @exsrt_christus_ambitus (ptr) -> u8 numeri ad_parem vetita explicita conservata externus sysv_amd64 {
 }
 functio @initium (ptr) -> u8 numeri ad_parem vetita explicita conservata {
 b0:
 %0 = param ptr 0
-%1 = call u8 @exsrt_mundus_ambitus %0
+%1 = call u8 @exsrt_christus_ambitus %0
 %2 = zext u64 %1
 %3 = iconst u64 256
 %4 = cmp.lt u64 %2 %3

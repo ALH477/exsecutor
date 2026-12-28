@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 DeMoD LLC.
 // ---------------------------------------------------------------------------
-// The entry point, and the only file of the unit that names Mundus. Reads
+// The entry point, and the only file of the unit that names Christus. Reads
 // the fixed-point mesh stream on stdin, writes the 512x512 P6 on stdout;
 // the byte count is the self-check (15 header bytes + 786432 pixels, so a
 // parse that fell off the stream and returned 0 is an exit-1, not an
@@ -10,7 +10,7 @@
 // (forma.exsc's header); the constant changed with it, not the check.
 // ---------------------------------------------------------------------------
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma a = m.ambitus();
     sub ambitus = a;
     firma l = Lector.ab_introitu(a);

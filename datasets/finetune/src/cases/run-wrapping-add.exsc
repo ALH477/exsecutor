@@ -8,6 +8,6 @@ functio circum(a: u8) -> u8 {
     redde a +% 200;
 }
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     redde circum(100);
 }

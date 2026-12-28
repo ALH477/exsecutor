@@ -147,7 +147,7 @@ calls):
    stdin, parses it, **verifies** every function (ssa-ir.md section 3 —
    the driver never calls the verifier; this harness does), and prints the
    whole fasmg program `bfa_emit_program` makes of it, with the hello
-   world's closure `{Mundus, ambitus}` and MXCSR `0x1F80`. The phase
+   world's closure `{Christus, ambitus}` and MXCSR `0x1F80`. The phase
    assembles that, runs it, and checks the exit status or abort and stdout.
    49 fixtures (`IR_FIXTURE_FLOOR`); the newest, `copy_magna.ir`, moves
    100,003 bytes through the emitter's loop form of `copy` (above 128 bytes)
@@ -261,7 +261,7 @@ Phases 3, 4, 6 and 7 are the first in this script to execute code a compiler
 text — it cannot `execve` — and the running half was done by hand and
 reported (`bfa_emit_tier1.asm`'s header says so). Every binary either phase
 runs is also audited with `tools/syscall-audit.sh --potestates
-Mundus,ambitus`, the publish gate's own invocation; `emit_ir` itself is
+Christus,ambitus`, the publish gate's own invocation; `emit_ir` itself is
 audited against the compiler's closed nine, since it is built from the
 compiler's modules and everything phase 3 reports is trusted through it.
 `make audit` still audits `build/exsc` alone: `emit_ir` is test tooling, not
@@ -390,7 +390,7 @@ directive's style):
 | `abort=N` | spec §6.6's one abort shape: killed by `SIGILL`, with a stderr line ending `abortus N`. Not shell status 132, which `redde 132;` also produces — the runner tells a signal from an exit status |
 | `stdout=PATH` | stdout byte-identical to `PATH`, relative to the repo root. Absent: stdout must be empty |
 | `stdin=PATH` | the program's stdin is that file, repo-root-relative exactly as `stdout=` is. Absent: `/dev/null`, which is what every fixture written before a reader existed assumed |
-| `potestates=A,B` | the atoms the binary's syscall audit admits (`tools/syscall-audit.sh --potestates`). Absent: `Mundus,ambitus`. A closed set -- spec §4.6's eleven names -- so a typo fails the fixture |
+| `potestates=A,B` | the atoms the binary's syscall audit admits (`tools/syscall-audit.sh --potestates`). Absent: `Christus,ambitus`. A closed set -- spec §4.6's eleven names -- so a typo fails the fixture |
 | `radix=yes` | (programs only; not with `cross=` or `device=`) a filesystem root for ADR 0017's `Directorium`: under an exclusive lock on `/tmp/exsecutor-radix.lock`, the runner re-creates `/tmp/exsecutor-radix` as a copy of the directory's own `radix/` tree (empty without one), runs the binary -- the reference's and each C build alike -- and removes it. A fixed path, because a program names its root as a literal and a relative root is refused by design |
 
 Exactly one of `expect-exit=` / `abort=` is required for anything that

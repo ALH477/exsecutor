@@ -10,9 +10,9 @@ spec §4.6, §9.1, §10.3, §13; `compiler/x86_64/ast/kinds.inc`;
 ## Context
 
 K2 item 6 (Oligarchy's kernel roadmap B.4) names the gap: the atom set is
-`Mundus alloc sermo horologium archivum rete fortuna ambitus Filum machina
+`Christus alloc sermo horologium archivum rete fortuna ambitus Filum machina
 Crudum` — all process-level. None models a `struct file *`, an LSM hook's
-credentials, or an RCU read-side section. A "kernel `Mundus`" is therefore an
+credentials, or an RCU read-side section. A "kernel `Christus`" is therefore an
 amendment to the capability section of the specification plus new diagnostic
 codes, under that project's ADR and root-coinage process. The roadmap's own
 words: "which forbids inventing a code without amending the spec first."
@@ -49,7 +49,7 @@ to expose. Two atoms.
 Spec §4.6's list becomes thirteen atoms, in this order:
 
 ```
-Mundus alloc sermo horologium archivum rete fortuna ambitus Filum machina Crudum nucleus guardia
+Christus alloc sermo horologium archivum rete fortuna ambitus Filum machina Crudum nucleus guardia
 ```
 
 The existing eleven keep their ordinals 1–11. `nucleus` is ordinal 12,
@@ -62,7 +62,7 @@ The names are Latin, per §3.1's rule that identifiers are Latin:
 
 - **`nucleus`** — the kernel, the core, the host environment. A program that
   holds `nucleus` is declaring "I am a kernel host." It is the kernel-side
-  analogue of `Mundus` (the process root): `Mundus` says "I am a process
+  analogue of `Christus` (the process root): `Christus` says "I am a process
   with a world"; `nucleus` says "I am the world a process runs in."
 - **`guardia`** — the guardian, the watcher. A program that holds `guardia`
   is declaring "I hold LSM authority: I may say no to an operation." It is

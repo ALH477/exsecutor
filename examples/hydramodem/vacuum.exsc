@@ -5,7 +5,7 @@
 // output, byte for byte (tests/programs/hydramodem_vacuum/).
 // loopback.exsc's header says the rest; only the frame differs.
 
-publica functio initium(m: Mundus) -> u8 {
+publica functio initium(m: Christus) -> u8 {
     firma a = m.ambitus();
     sub ambitus = a;
     firma s = Scriptor.ad_exitum(a);

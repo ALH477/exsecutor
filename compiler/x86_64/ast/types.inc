@@ -197,7 +197,7 @@ endp
 ; the host; `struct` `alias` `iface` `param` `brand` `cap` take `a` = a
 ; DECLARATION id (nominal identity) and `width` 0 -- for `cap` that
 ; declaration is one of spec §4.6's eleven atoms (AST_D_CAPATOM), so
-; `m: Mundus` and a `sub`'s `Decl.ty` intern to one id per atom and
+; `m: Christus` and a `sub`'s `Decl.ty` intern to one id per atom and
 ; capability types compare by id like every other type.
 proc ast_type_una, tree, kind, a, width
 	locals
