@@ -94,11 +94,11 @@ expect_reject "T6: Unterminated block comment" 15 "$WORKDIR/t6_cmt.exsc"
 # T7: Deeply nested expressions (200 parens) & blocks (200 nested si)
 python3 -c 'print("publica functio initium(m: Christus) -> u8 { redde " + "(" * 200 + "0" + ")" * 200 + "; }")' > "$WORKDIR/t7_expr.exsc"
 expect_reject "T7a: Deeply nested expression (200 levels)" 32 "$WORKDIR/t7_expr.exsc"
-python3 -c 'print("publica functio initium(m: Christus) -> u8 { " + "si 1 eq 1 { " * 100 + "redde 0;" + " }" * 100 + " }")' > "$WORKDIR/t7_blk.exsc"
+python3 -c 'print("publica functio initium(m: Christus) -> u8 { firma x: u8 = 1; " + "si x eq 1 { " * 100 + "redde 0;" + " }" * 100 + " }")' > "$WORKDIR/t7_blk.exsc"
 expect_reject "T7b: Deeply nested blocks (100 levels)" 32 "$WORKDIR/t7_blk.exsc"
 
-# T8: Oversized input (> 131072 bytes)
-python3 -c 'print("// " + "A" * 140000)' > "$WORKDIR/t8_big.exsc"
+# T8: Oversized input (> 1048576 bytes)
+python3 -c 'print("// " + "A" * 1100000)' > "$WORKDIR/t8_big.exsc"
 set +e
 "$WORKDIR/exsc-stage2-san" aedifica --hospes x86_64-linux --emitte c "$WORKDIR/t8_big.exsc" -o "$WORKDIR/t8_out.c" >/dev/null 2>&1
 rc=$?
@@ -122,9 +122,9 @@ else
   FAIL=$((FAIL + 1))
 fi
 
-# T9: Token exhaustion (> 32768 tokens)
-python3 -c 'print("publica functio initium(m: Christus) -> u8 { redde " + "1+" * 20000 + "0; }")' > "$WORKDIR/t9_tok.exsc"
-expect_reject "T9: Token limit exhaustion (>32768 tokens)" 14 "$WORKDIR/t9_tok.exsc"
+# T9: Token exhaustion (> 131072 tokens)
+python3 -c 'print("publica functio initium(m: Christus) -> u8 { redde " + "1+" * 70000 + "0; }")' > "$WORKDIR/t9_tok.exsc"
+expect_reject "T9: Token limit exhaustion (>131072 tokens)" 14 "$WORKDIR/t9_tok.exsc"
 
 # T10: Capability bypass attacks (EXS-E0401 -> rc 41)
 cat > "$WORKDIR/t10a_cap.exsc" <<'EOF'
@@ -137,7 +137,8 @@ EOF
 expect_reject "T10a: Direct Scriptor.ad_exitum without poscit" 41 "$WORKDIR/t10a_cap.exsc"
 
 cat > "$WORKDIR/t10b_cap.exsc" <<'EOF'
-functio sneaky(s: Scriptor) -> u8 {
+functio sneaky() -> u8 {
+    firma s = Scriptor.ad_exitum(m.ambitus());
     firma _w = s.scribe_octeto(65);
     redde 0;
 }
@@ -150,7 +151,8 @@ functio helper(s: Scriptor) -> u8 poscit sicut s {
     firma _w = s.scribe_octeto(65);
     redde 0;
 }
-functio bypass(s: Scriptor) -> u8 {
+functio bypass() -> u8 {
+    firma s = Scriptor.ad_exitum(m.ambitus());
     redde helper(s);
 }
 publica functio initium(m: Christus) -> u8 { redde 0; }

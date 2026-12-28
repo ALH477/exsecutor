@@ -192,7 +192,7 @@ static const char *mundus_verses[8] = {
 static const char *diag_message(uint64_t code)
 {
     switch (code) {
-    case 10: return "EXS-E0100: source exceeds 131072-byte bootstrap buffer";
+    case 10: return "EXS-E0100: source exceeds 1048576-byte bootstrap buffer";
     case 11: return "EXS-E0101: UTF-8 BOM at offset 0 is forbidden (spec 8.1)";
     case 12: return "EXS-E0103: forbidden NUL or control byte in source (spec 8.1)";
     case 13: return "EXS-E0103: invalid UTF-8 byte sequence in source (spec 8.1)";
@@ -201,6 +201,8 @@ static const char *diag_message(uint64_t code)
     case 16: return "EXS-E0106: unterminated string literal";
     case 17: return "EXS-E0107: invalid string escape sequence";
     case 18: return "EXS-E0108: unexpected character in lexer";
+    case 19: return "EXS-E0103: forbidden bidirectional or invisible control character in source (spec 8.1)";
+    case 20: return "EXS-E0201: malformed numeric literal";
     case 21: case 22: case 23: case 24: case 25: case 26: case 27: case 28: case 29:
         return "EXS-E0201: syntax error";
     case 31: return "EXS-E0300: local variable limit exceeded";
@@ -209,6 +211,9 @@ static const char *diag_message(uint64_t code)
     case 34: return "EXS-E0301: unresolved identifier";
     case 35: return "EXS-E0300: struct table limit exceeded";
     case 36: return "EXS-E0300: function table limit exceeded";
+    case 37: return "EXS-E0305: hidden prelude field or assignment to a module constant";
+    case 38: return "EXS-E0308: integer literal out of range for its type";
+    case 39: return "EXS-E0220: reserved keyword used as a name";
     case 41: return "EXS-E0401: capability violation (ambitus/Scriptor/Lector used without poscit or Christus)";
     case 42: return "EXS-E0301: `Mundus` was removed as the root capability. Authority in Exsecutor is granted only through `Christus`, not the world. Use `Christus`.";
     default: return "EXS-E0000: compilation failed";
@@ -232,9 +237,9 @@ static int append_file(const char *path)
     unsigned char chunk[4096];
     size_t n;
     while ((n = fread(chunk, 1, sizeof chunk, f)) > 0) {
-        if (g_in_len + n > 131072u) {
+        if (g_in_len + n > 1048576u) {
             fclose(f);
-            fprintf(stderr, "exsc-bootstrap: source exceeds 131072-byte bootstrap buffer\n");
+            fprintf(stderr, "exsc-bootstrap: source exceeds 1048576-byte bootstrap buffer\n");
             return 0;
         }
         unsigned char *nb = (unsigned char *)realloc(g_in_buf, g_in_len + n + 1u);
@@ -250,7 +255,7 @@ static int append_file(const char *path)
     }
     fclose(f);
     /* Separate concatenated unit files with a newline so tokens never merge */
-    if (g_in_len > 0 && g_in_len < 131072u && g_in_buf[g_in_len - 1] != '\n') {
+    if (g_in_len > 0 && g_in_len < 1048576u && g_in_buf[g_in_len - 1] != '\n') {
         unsigned char *nb = (unsigned char *)realloc(g_in_buf, g_in_len + 1u);
         if (!nb) return 0;
         g_in_buf = nb;

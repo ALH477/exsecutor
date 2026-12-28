@@ -13,12 +13,12 @@
 // No heap allocation, no ambient state, no network, no filesystem access.
 
 structura State {
-    src: acies<u8, 131072>
+    src: acies<u8, 1048576>
     src_len: mensura
-    tok_kind: acies<u8, 32768>
-    tok_start: acies<u32, 32768>
-    tok_len: acies<u32, 32768>
-    tok_line: acies<u32, 32768>
+    tok_kind: acies<u8, 131072>
+    tok_start: acies<u32, 131072>
+    tok_len: acies<u32, 131072>
+    tok_line: acies<u32, 131072>
     ntok: mensura
     cur: mensura
     err: u8
@@ -40,6 +40,21 @@ structura State {
     nloc: mensura
     fn_has_ambitus: u8
     in_initium: u8
+    loc_ity: acies<u8, 128>
+    gc_name_start: acies<u32, 256>
+    gc_name_len: acies<u32, 256>
+    gc_val_start: acies<u32, 256>
+    gc_val_len: acies<u32, 256>
+    gc_ity: acies<u8, 256>
+    ngc: mensura
+    cur_ret_ity: u8
+    lit_val: u64
+    lit_bad: u8
+    shape_ok: u8
+    shape_num: u8
+    shape_bad: u8
+    shape_ty: u8
+    loop_seq: u32
 }
 
 // ---- Output helpers --------------------------------------------------------
@@ -61,7 +76,7 @@ functio emit_span(c: &mutabilis State, s: Scriptor, start: u32, len: u32) -> u8 
     mutabilis i: u32 = 0;
     dum i lt len {
         firma idx: mensura = (start + i) sicut mensura;
-        si idx lt 131072 {
+        si idx lt 1048576 {
             firma _w = s.scribe_octeto((*c).src[idx]);
         }
         i = i + 1;
@@ -123,7 +138,7 @@ functio span_eq_str(c: &mutabilis State, start: u32, len: u32, t: textus) -> u1 
     mutabilis i: mensura = 0;
     dum i lt v.numerus() {
         firma idx: mensura = (start sicut mensura) + i;
-        si idx ge 131072 { redde 0; }
+        si idx ge 1048576 { redde 0; }
         si (*c).src[idx] ne v[i] {
             redde 0;
         }
@@ -138,7 +153,7 @@ functio span_eq_span(c: &mutabilis State, s1: u32, l1: u32, s2: u32, l2: u32) ->
     dum i lt l1 {
         firma i1: mensura = (s1 + i) sicut mensura;
         firma i2: mensura = (s2 + i) sicut mensura;
-        si i1 ge 131072 vel i2 ge 131072 { redde 0; }
+        si i1 ge 1048576 vel i2 ge 1048576 { redde 0; }
         si (*c).src[i1] ne (*c).src[i2] { redde 0; }
         i = i + 1;
     }
@@ -200,8 +215,11 @@ functio validate_source(c: &mutabilis State) -> u8 {
         si b eq 10 {
             line = line + 1;
             i = i + 1;
-        } aliter si b eq 9 vel b eq 13 {
+        } aliter si b eq 9 {
             i = i + 1;
+        } aliter si b eq 13 {
+            // CR (lone or CRLF) is not admissible source (spec 8.1, EXS-E0106).
+            redde set_err(c, 12, line);
         } aliter si b lt 32 vel b eq 127 {
             // Reject NUL and C0/DEL control bytes.
             redde set_err(c, 12, line);
@@ -212,6 +230,8 @@ functio validate_source(c: &mutabilis State) -> u8 {
             si i + 1 ge n { redde set_err(c, 13, line); }
             firma b1: u8 = (*c).src[i + 1];
             si (b1 & 192) ne 128 { redde set_err(c, 13, line); }
+            // U+061C ARABIC LETTER MARK
+            si b eq 216 et b1 eq 156 { redde set_err(c, 19, line); }
             i = i + 2;
         } aliter si b ge 224 et b le 239 {
             // 3-byte UTF-8 (reject overlong and surrogates U+D800..U+DFFF)
@@ -221,6 +241,12 @@ functio validate_source(c: &mutabilis State) -> u8 {
             si (b1 & 192) ne 128 vel (b2 & 192) ne 128 { redde set_err(c, 13, line); }
             si b eq 224 et b1 lt 160 { redde set_err(c, 13, line); }
             si b eq 237 et b1 ge 160 { redde set_err(c, 13, line); }
+            // Bidi and invisible controls (spec 8.1, EXS-E0103), anywhere in
+            // the source including comments and string literals:
+            // U+200B..U+200F, U+202A..U+202E, U+2066..U+2069.
+            si b eq 226 et b1 eq 128 et b2 ge 139 et b2 le 143 { redde set_err(c, 19, line); }
+            si b eq 226 et b1 eq 128 et b2 ge 170 et b2 le 174 { redde set_err(c, 19, line); }
+            si b eq 226 et b1 eq 129 et b2 ge 166 et b2 le 169 { redde set_err(c, 19, line); }
             i = i + 3;
         } aliter si b ge 240 et b le 244 {
             // 4-byte UTF-8
@@ -265,7 +291,7 @@ functio is_hex_digit(b: u8) -> u1 {
 }
 
 functio push_tok(c: &mutabilis State, kind: u8, start: u32, len: u32, line: u32) -> u8 {
-    si (*c).ntok ge 32767 {
+    si (*c).ntok ge 131071 {
         redde set_err(c, 14, line);
     }
     firma idx: mensura = (*c).ntok;
@@ -339,13 +365,56 @@ functio lex_all(c: &mutabilis State) -> u8 {
             }
         } aliter si b ge 48 et b le 57 {
             firma st: u32 = i sicut u32;
-            i = i + 1;
-            dum i lt n {
-                firma ch: u8 = (*c).src[i];
-                si is_hex_digit(ch) vel ch eq 120 vel ch eq 88 vel ch eq 98 vel ch eq 66 vel ch eq 95 {
+            mutabilis is_hex: u8 = 0;
+            // Hexadecimal: `0x` followed by at least one hex digit (D6).
+            si b eq 48 et i + 2 lt n {
+                si (*c).src[i + 1] eq 120 et is_hex_digit((*c).src[i + 2]) {
+                    is_hex = 1;
+                }
+            }
+            si is_hex ne 0 {
+                i = i + 3;
+                dum i lt n et is_hex_digit((*c).src[i]) {
                     i = i + 1;
-                } aliter {
-                    rumpe;
+                }
+            } aliter {
+                i = i + 1;
+                dum i lt n et (*c).src[i] ge 48 et (*c).src[i] le 57 {
+                    i = i + 1;
+                }
+                // Decimal float: DIGITS '.' DIGITS, DIGITS 'e' Exp, or both.
+                si i + 1 lt n et (*c).src[i] eq 46 et (*c).src[i + 1] ge 48 et (*c).src[i + 1] le 57 {
+                    i = i + 2;
+                    dum i lt n et (*c).src[i] ge 48 et (*c).src[i] le 57 {
+                        i = i + 1;
+                    }
+                }
+                si i lt n et (*c).src[i] eq 101 {
+                    mutabilis j: mensura = i + 1;
+                    si j lt n et ((*c).src[j] eq 43 vel (*c).src[j] eq 45) { j = j + 1; }
+                    mutabilis nd: u32 = 0;
+                    dum j lt n et (*c).src[j] ge 48 et (*c).src[j] le 57 {
+                        j = j + 1;
+                        nd = nd + 1;
+                    }
+                    si nd eq 0 vel nd gt 3 { redde set_err(c, 20, line); }
+                    i = j;
+                }
+            }
+            // A numeric literal must end cleanly: no identifier character,
+            // digit of another base, or `_` separator may follow.
+            si i lt n {
+                si is_ident_cont((*c).src[i]) { redde set_err(c, 20, line); }
+            }
+            // Floating-point literals are outside the bootstrap subset: refuse
+            // them rather than emit them as integer constants.
+            si is_hex eq 0 {
+                mutabilis q: u32 = st;
+                dum q lt (i sicut u32) {
+                    si (*c).src[q sicut mensura] eq 46 vel (*c).src[q sicut mensura] eq 101 {
+                        redde set_err(c, 27, line);
+                    }
+                    q = q + 1;
                 }
             }
             si push_tok(c, 2, st, (i sicut u32) - st, line) ne 0 { redde 1; }
@@ -432,6 +501,344 @@ functio lex_all(c: &mutabilis State) -> u8 {
         }
     }
     si push_tok(c, 0, n sicut u32, 0, line) ne 0 { redde 1; }
+    redde 0;
+}
+
+// ---- Literal, keyword & type classification helpers ------------------------
+// Integer type ids: 0 = not an integer type (or unknown), 1 u1, 2 u8, 3 u16,
+// 4 u32, 5 u64, 6 mensura, 7 i8, 8 i16, 9 i32, 10 i64.
+
+functio int_type_id(c: &mutabilis State, start: u32, len: u32) -> u8 {
+    si span_eq_str(c, start, len, "u1") { redde 1; }
+    si span_eq_str(c, start, len, "u8") { redde 2; }
+    si span_eq_str(c, start, len, "u16") { redde 3; }
+    si span_eq_str(c, start, len, "u32") { redde 4; }
+    si span_eq_str(c, start, len, "u64") { redde 5; }
+    si span_eq_str(c, start, len, "mensura") { redde 6; }
+    si span_eq_str(c, start, len, "i8") { redde 7; }
+    si span_eq_str(c, start, len, "i16") { redde 8; }
+    si span_eq_str(c, start, len, "i32") { redde 9; }
+    si span_eq_str(c, start, len, "i64") { redde 10; }
+    redde 0;
+}
+
+// Largest admissible magnitude of an integer literal of type t, negated or not.
+functio lit_limit(t: u8, neg: u8) -> u64 {
+    si t eq 1 { redde 1; }
+    si t eq 2 { redde 255; }
+    si t eq 3 { redde 65535; }
+    si t eq 4 { redde 4294967295; }
+    si t eq 5 vel t eq 6 { redde 18446744073709551615; }
+    si t eq 7 {
+        si neg ne 0 { redde 128; }
+        redde 127;
+    }
+    si t eq 8 {
+        si neg ne 0 { redde 32768; }
+        redde 32767;
+    }
+    si t eq 9 {
+        si neg ne 0 { redde 2147483648; }
+        redde 2147483647;
+    }
+    si t eq 10 {
+        si neg ne 0 { redde 9223372036854775808; }
+        redde 9223372036854775807;
+    }
+    redde 18446744073709551615;
+}
+
+// Decode integer token span into (*c).lit_val; (*c).lit_bad = 1 if it exceeds u64.
+functio lit_decode(c: &mutabilis State, start: u32, len: u32) -> u8 {
+    mutabilis v: u64 = 0;
+    mutabilis i: u32 = 0;
+    (*c).lit_bad = 0;
+    si len gt 2 {
+        si (*c).src[start sicut mensura] eq 48 et (*c).src[(start + 1) sicut mensura] eq 120 {
+            i = 2;
+            dum i lt len {
+                firma d: u64 = hex_val((*c).src[(start + i) sicut mensura]) sicut u64;
+                si v gt 1152921504606846975 { (*c).lit_bad = 1; }
+                v = (v << 4) | d;
+                i = i + 1;
+            }
+            (*c).lit_val = v;
+            redde 0;
+        }
+    }
+    dum i lt len {
+        firma d: u64 = ((*c).src[(start + i) sicut mensura] - 48) sicut u64;
+        si v gt 1844674407370955161 { (*c).lit_bad = 1; }
+        aliter si v eq 1844674407370955161 et d gt 5 { (*c).lit_bad = 1; }
+        aliter { v = v * 10 + d; }
+        i = i + 1;
+    }
+    (*c).lit_val = v;
+    redde 0;
+}
+
+// Is the '-' at token index k a unary minus?
+functio minus_is_unary(c: &mutabilis State, k: mensura) -> u1 {
+    si k eq 0 { redde 1; }
+    firma pk: u8 = (*c).tok_kind[k - 1];
+    si pk eq 2 vel pk eq 3 vel pk eq 11 vel pk eq 15 { redde 0; }
+    si pk eq 1 {
+        // A name, `verum` or `falsum` ends an operand (binary minus);
+        // a keyword such as `redde`, `si`, `et`, `vel` does not.
+        si span_is_reserved(c, (*c).tok_start[k - 1], (*c).tok_len[k - 1]) { redde 1; }
+        si span_eq_str(c, (*c).tok_start[k - 1], (*c).tok_len[k - 1], "et") { redde 1; }
+        si span_eq_str(c, (*c).tok_start[k - 1], (*c).tok_len[k - 1], "vel") { redde 1; }
+        si span_eq_str(c, (*c).tok_start[k - 1], (*c).tok_len[k - 1], "non") { redde 1; }
+        redde 0;
+    }
+    redde 1;
+}
+
+// Check every integer literal in token range [from, to) against integer type t.
+functio check_lits_range(c: &mutabilis State, from: mensura, to: mensura, t: u8) -> u8 {
+    // Bracket roles, innermost last: 1 = array literal elements (checked
+    // against t), 2 = repeat count or index (mensura), 3 = array type length.
+    mutabilis roles: acies<u8, 64> = [0; 64];
+    mutabilis nbr: mensura = 0;
+    mutabilis k: mensura = from;
+    dum k lt to {
+        firma kk: u8 = (*c).tok_kind[k];
+        si kk eq 14 {
+            mutabilis role: u8 = 1;
+            si k gt from {
+                firma pk: u8 = (*c).tok_kind[k - 1];
+                si pk eq 1 {
+                    si span_eq_str(c, (*c).tok_start[k - 1], (*c).tok_len[k - 1], "acies") {
+                        role = 3;
+                    } aliter {
+                        role = 2;
+                    }
+                } aliter si pk eq 2 vel pk eq 3 vel pk eq 11 vel pk eq 15 {
+                    role = 2;
+                }
+            }
+            si nbr lt 64 { roles[nbr] = role; }
+            nbr = nbr + 1;
+        } aliter si kk eq 15 {
+            si nbr gt 0 { nbr = nbr - 1; }
+        } aliter si kk eq 17 {
+            si nbr gt 0 et nbr le 64 {
+                si roles[nbr - 1] eq 1 { roles[nbr - 1] = 2; }
+            }
+        }
+        si kk eq 2 {
+            mutabilis eff: u8 = t;
+            si nbr gt 0 et nbr le 64 {
+                si roles[nbr - 1] eq 2 { eff = 6; }
+                aliter si roles[nbr - 1] eq 3 { eff = 6; }
+            }
+            mutabilis neg: u8 = 0;
+            mutabilis pk2: mensura = k;
+            dum pk2 gt from et (*c).tok_kind[pk2 - 1] eq 10 {
+                pk2 = pk2 - 1;
+            }
+            si pk2 gt from et pk2 lt k + 1 {
+                si pk2 gt 0 et (*c).tok_kind[pk2 - 1] eq 23 et minus_is_unary(c, pk2 - 1) { neg = 1; }
+            }
+            // A literal that is the operand of `sicut` is checked against the
+            // cast's target type instead of the surrounding type.
+            mutabilis ct: u8 = 0;
+            si k + 2 lt (*c).ntok et k + 1 lt to {
+                si (*c).tok_kind[k + 1] eq 1 et span_eq_str(c, (*c).tok_start[k + 1], (*c).tok_len[k + 1], "sicut") {
+                    si (*c).tok_kind[k + 2] eq 1 {
+                        ct = int_type_id(c, (*c).tok_start[k + 2], (*c).tok_len[k + 2]);
+                    }
+                }
+            }
+            firma _d = lit_decode(c, (*c).tok_start[k], (*c).tok_len[k]);
+            si (*c).lit_bad ne 0 { redde set_err(c, 38, (*c).tok_line[k]); }
+            si ct ne 0 { eff = ct; }
+            si eff ne 0 {
+                si (*c).lit_val gt lit_limit(eff, neg) { redde set_err(c, 38, (*c).tok_line[k]); }
+            }
+        }
+        k = k + 1;
+    }
+    redde 0;
+}
+
+// Classify token range [from, to) as an initializer: sets shape_num if it
+// contains an integer literal, shape_ok if every token is literal-only
+// (integer literals, operators, parentheses, brackets, commas, semicolons),
+// shape_bad if any integer literal exceeds u64.
+functio scan_shape(c: &mutabilis State, from: mensura, to: mensura) -> u8 {
+    (*c).shape_ok = 1;
+    (*c).shape_num = 0;
+    (*c).shape_bad = 0;
+    mutabilis k: mensura = from;
+    dum k lt to {
+        firma kk: u8 = (*c).tok_kind[k];
+        si kk eq 2 {
+            (*c).shape_num = 1;
+            firma _d = lit_decode(c, (*c).tok_start[k], (*c).tok_len[k]);
+            si (*c).lit_bad ne 0 { (*c).shape_bad = 1; }
+        } aliter si kk eq 1 {
+            // `sicut` gives a literal a type; anything else is a name.
+            si span_eq_str(c, (*c).tok_start[k], (*c).tok_len[k], "sicut") eq 0 {
+                (*c).shape_ok = 0;
+            }
+        } aliter si kk eq 3 {
+            (*c).shape_ok = 0;
+        }
+        k = k + 1;
+    }
+    redde 0;
+}
+
+// Reserved words (spec 8.4). A reserved word is never an identifier.
+functio span_is_reserved(c: &mutabilis State, start: u32, len: u32) -> u1 {
+    si span_eq_str(c, start, len, "publica") { redde 1; }
+    si span_eq_str(c, start, len, "functio") { redde 1; }
+    si span_eq_str(c, start, len, "structura") { redde 1; }
+    si span_eq_str(c, start, len, "typus") { redde 1; }
+    si span_eq_str(c, start, len, "interfacies") { redde 1; }
+    si span_eq_str(c, start, len, "potestas") { redde 1; }
+    si span_eq_str(c, start, len, "externus") { redde 1; }
+    si span_eq_str(c, start, len, "firma") { redde 1; }
+    si span_eq_str(c, start, len, "mutabilis") { redde 1; }
+    si span_eq_str(c, start, len, "poscit") { redde 1; }
+    si span_eq_str(c, start, len, "sub") { redde 1; }
+    si span_eq_str(c, start, len, "sicut") { redde 1; }
+    si span_eq_str(c, start, len, "dyn") { redde 1; }
+    si span_eq_str(c, start, len, "redde") { redde 1; }
+    si span_eq_str(c, start, len, "apud") { redde 1; }
+    si span_eq_str(c, start, len, "refero") { redde 1; }
+    si span_eq_str(c, start, len, "si") { redde 1; }
+    si span_eq_str(c, start, len, "sin") { redde 1; }
+    si span_eq_str(c, start, len, "aliter") { redde 1; }
+    si span_eq_str(c, start, len, "dum") { redde 1; }
+    si span_eq_str(c, start, len, "per") { redde 1; }
+    si span_eq_str(c, start, len, "quisque") { redde 1; }
+    si span_eq_str(c, start, len, "in") { redde 1; }
+    si span_eq_str(c, start, len, "terminus") { redde 1; }
+    si span_eq_str(c, start, len, "contrahe") { redde 1; }
+    si span_eq_str(c, start, len, "forma") { redde 1; }
+    si span_eq_str(c, start, len, "discerne") { redde 1; }
+    si span_eq_str(c, start, len, "casus") { redde 1; }
+    si span_eq_str(c, start, len, "rumpe") { redde 1; }
+    si span_eq_str(c, start, len, "perge") { redde 1; }
+    si span_eq_str(c, start, len, "radix_quadrata") { redde 1; }
+    redde 0;
+}
+
+functio find_global(c: &mutabilis State, start: u32, len: u32) -> u32 {
+    mutabilis i: mensura = 0;
+    dum i lt (*c).ngc {
+        si span_eq_span(c, (*c).gc_name_start[i], (*c).gc_name_len[i], start, len) {
+            redde (i sicut u32) + 1;
+        }
+        i = i + 1;
+    }
+    redde 0;
+}
+
+// Integer type id of the declaration type at the current token (0 if none).
+// For `acies<T, N>` this is the element type T.
+functio peek_decl_ity(c: &mutabilis State) -> u8 {
+    mutabilis k: mensura = (*c).cur;
+    si k lt (*c).ntok et (*c).tok_kind[k] eq 27 {
+        k = k + 1;
+        si k lt (*c).ntok et (*c).tok_kind[k] eq 1 et span_eq_str(c, (*c).tok_start[k], (*c).tok_len[k], "mutabilis") {
+            k = k + 1;
+        }
+    }
+    si k ge (*c).ntok vel (*c).tok_kind[k] ne 1 { redde 0; }
+    si span_eq_str(c, (*c).tok_start[k], (*c).tok_len[k], "acies") {
+        si k + 2 lt (*c).ntok et (*c).tok_kind[k + 2] eq 1 {
+            redde int_type_id(c, (*c).tok_start[k + 2], (*c).tok_len[k + 2]);
+        }
+        redde 0;
+    }
+    redde int_type_id(c, (*c).tok_start[k], (*c).tok_len[k]);
+}
+
+// Integer type of a bare local or module constant token, else 0.
+functio tok_name_ity(c: &mutabilis State, k: mensura) -> u8 {
+    si k ge (*c).ntok vel (*c).tok_kind[k] ne 1 { redde 0; }
+    firma st: u32 = (*c).tok_start[k];
+    firma ln: u32 = (*c).tok_len[k];
+    firma lhit: u32 = find_local(c, st, ln);
+    si lhit gt 0 { redde (*c).loc_ity[(lhit - 1) sicut mensura]; }
+    firma ghit: u32 = find_global(c, st, ln);
+    si ghit gt 0 { redde (*c).gc_ity[(ghit - 1) sicut mensura]; }
+    redde 0;
+}
+
+// `eq`, `ne`, `lt`, `le`, `gt`, `ge`
+functio tok_is_cmp(c: &mutabilis State, k: mensura) -> u1 {
+    si k ge (*c).ntok vel (*c).tok_kind[k] ne 1 { redde 0; }
+    firma st: u32 = (*c).tok_start[k];
+    firma ln: u32 = (*c).tok_len[k];
+    si span_eq_str(c, st, ln, "eq") { redde 1; }
+    si span_eq_str(c, st, ln, "ne") { redde 1; }
+    si span_eq_str(c, st, ln, "lt") { redde 1; }
+    si span_eq_str(c, st, ln, "le") { redde 1; }
+    si span_eq_str(c, st, ln, "gt") { redde 1; }
+    si span_eq_str(c, st, ln, "ge") { redde 1; }
+    redde 0;
+}
+
+// Literal typing in comparisons inside [from, to):
+//  - two bare integer literals compared: neither has a type (EXS-E0308);
+//  - a bare literal compared with a named integer local/constant takes its type.
+functio check_cmp_lits(c: &mutabilis State, from: mensura, to: mensura) -> u8 {
+    mutabilis k: mensura = from;
+    dum k lt to {
+        si tok_is_cmp(c, k) et k gt from et k + 1 lt to {
+            firma lk: u8 = (*c).tok_kind[k - 1];
+            firma rk: u8 = (*c).tok_kind[k + 1];
+            mutabilis lbare: u1 = 0;
+            mutabilis rbare: u1 = 0;
+            si lk eq 2 {
+                lbare = 1;
+                si k - 1 gt from et (*c).tok_kind[k - 2] eq 23 et minus_is_unary(c, k - 2) {
+                    si k - 2 eq from { } aliter {
+                        firma pp: u8 = (*c).tok_kind[k - 3];
+                        si pp ne 10 et pp ne 16 et pp ne 21 { lbare = 0; }
+                    }
+                } aliter si k - 1 gt from {
+                    firma pp: u8 = (*c).tok_kind[k - 2];
+                    si pp ne 10 et pp ne 16 et pp ne 21 et tok_is_cmp(c, k - 2) eq 0 {
+                        si span_eq_str(c, (*c).tok_start[k - 2], (*c).tok_len[k - 2], "et") eq 0 et span_eq_str(c, (*c).tok_start[k - 2], (*c).tok_len[k - 2], "vel") eq 0 {
+                            lbare = 0;
+                        }
+                    }
+                }
+            }
+            si rk eq 2 { rbare = 1; }
+            si rk eq 23 et k + 2 lt to et (*c).tok_kind[k + 2] eq 2 { rbare = 1; }
+            si lbare et rbare { redde set_err(c, 38, (*c).tok_line[k]); }
+            si rbare {
+                firma lt: u8 = tok_name_ity(c, k - 1);
+                si lt ne 0 {
+                    mutabilis rstart: mensura = k + 1;
+                    si check_lits_range(c, rstart, k + 3, lt) ne 0 { redde 1; }
+                }
+            }
+            si lbare {
+                firma rt: u8 = tok_name_ity(c, k + 1);
+                si rt ne 0 {
+                    si check_lits_range(c, k - 2, k, rt) ne 0 { redde 1; }
+                }
+            }
+        }
+        k = k + 1;
+    }
+    redde 0;
+}
+
+
+// Shift operator at the cursor: 30 = `<<`/`sursum`, 31 = `>>`/`deorsum`, 0 = none.
+functio cur_shift_op(c: &mutabilis State) -> u8 {
+    si cur_kind(c) eq 30 { redde 30; }
+    si cur_kind(c) eq 31 { redde 31; }
+    si cur_is_kw(c, "sursum") { redde 30; }
+    si cur_is_kw(c, "deorsum") { redde 31; }
     redde 0;
 }
 
@@ -607,6 +1014,7 @@ functio parse_and_emit_decl(c: &mutabilis State, s: Scriptor, name_st: u32, name
     firma tidx: mensura = (*c).cur;
     firma tst: u32 = (*c).tok_start[tidx];
     firma tln: u32 = (*c).tok_len[tidx];
+    si span_is_reserved(c, tst, tln) { firma _rk = set_err(c, 39, cur_line(c)); redde 0; }
     (*c).cur = (*c).cur + 1;
 
     si span_eq_str(c, tst, tln, "acies") {
@@ -615,6 +1023,7 @@ functio parse_and_emit_decl(c: &mutabilis State, s: Scriptor, name_st: u32, name
         firma eidx: mensura = (*c).cur;
         firma est: u32 = (*c).tok_start[eidx];
         firma eln: u32 = (*c).tok_len[eidx];
+        si span_is_reserved(c, est, eln) { firma _rk = set_err(c, 39, cur_line(c)); redde 0; }
         (*c).cur = (*c).cur + 1;
         si expect_kind(c, 16) ne 0 { redde 0; }
         si cur_kind(c) ne 2 { firma _e = set_err(c, 23, cur_line(c)); redde 0; }
@@ -668,6 +1077,7 @@ functio parse_and_emit_type(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut
     firma tidx: mensura = (*c).cur;
     firma tst: u32 = (*c).tok_start[tidx];
     firma tln: u32 = (*c).tok_len[tidx];
+    si span_is_reserved(c, tst, tln) { firma _rk = set_err(c, 39, cur_line(c)); redde 0; }
     (*c).cur = (*c).cur + 1;
     firma kind: u8 = emit_c_prim_type(c, s, tst, tln);
     si is_ref ne 0 {
@@ -731,7 +1141,7 @@ functio parse_cmp(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
 
 functio parse_bitor(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
     si parse_bitxor(c, s) ne 0 { redde 1; }
-    dum cur_kind(c) eq 28 {
+    dum cur_kind(c) eq 28 vel cur_is_kw(c, "sive") {
         (*c).cur = (*c).cur + 1;
         firma _w = emit_str(c, s, " | ");
         si parse_bitxor(c, s) ne 0 { redde 1; }
@@ -741,7 +1151,7 @@ functio parse_bitor(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
 
 functio parse_bitxor(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
     si parse_bitand(c, s) ne 0 { redde 1; }
-    dum cur_kind(c) eq 29 {
+    dum cur_kind(c) eq 29 vel cur_is_kw(c, "aut") {
         (*c).cur = (*c).cur + 1;
         firma _w = emit_str(c, s, " ^ ");
         si parse_bitand(c, s) ne 0 { redde 1; }
@@ -751,7 +1161,7 @@ functio parse_bitxor(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
 
 functio parse_bitand(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
     si parse_shift(c, s) ne 0 { redde 1; }
-    dum cur_kind(c) eq 27 {
+    dum cur_kind(c) eq 27 vel cur_is_kw(c, "atque") {
         (*c).cur = (*c).cur + 1;
         firma _w = emit_str(c, s, " & ");
         si parse_shift(c, s) ne 0 { redde 1; }
@@ -762,7 +1172,7 @@ functio parse_bitand(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
 functio parse_shift(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
     si (*c).emit_on eq 0 {
         si parse_add(c, s) ne 0 { redde 1; }
-        dum cur_kind(c) eq 30 vel cur_kind(c) eq 31 {
+        dum cur_shift_op(c) ne 0 {
             (*c).cur = (*c).cur + 1;
             si parse_add(c, s) ne 0 { redde 1; }
         }
@@ -776,12 +1186,12 @@ functio parse_shift(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
         (*c).emit_on = 1;
         redde 1;
     }
-    dum cur_kind(c) eq 30 vel cur_kind(c) eq 31 {
+    dum cur_shift_op(c) ne 0 {
         si nops ge 256 {
             (*c).emit_on = 1;
             redde set_err(c, 32, cur_line(c));
         }
-        ops[nops] = cur_kind(c);
+        ops[nops] = cur_shift_op(c);
         nops = nops + 1;
         (*c).cur = (*c).cur + 1;
         si parse_add(c, s) ne 0 {
@@ -867,7 +1277,7 @@ functio parse_add(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
 functio parse_mul(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
     si (*c).emit_on eq 0 {
         si parse_cast(c, s) ne 0 { redde 1; }
-        dum cur_kind(c) eq 24 vel cur_kind(c) eq 25 vel cur_kind(c) eq 26 vel cur_kind(c) eq 38 {
+        dum cur_kind(c) eq 24 vel cur_kind(c) eq 25 vel cur_kind(c) eq 26 vel cur_kind(c) eq 38 vel cur_is_kw(c, "residuum") {
             (*c).cur = (*c).cur + 1;
             si parse_cast(c, s) ne 0 { redde 1; }
         }
@@ -881,12 +1291,13 @@ functio parse_mul(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
         (*c).emit_on = 1;
         redde 1;
     }
-    dum cur_kind(c) eq 24 vel cur_kind(c) eq 25 vel cur_kind(c) eq 26 vel cur_kind(c) eq 38 {
+    dum cur_kind(c) eq 24 vel cur_kind(c) eq 25 vel cur_kind(c) eq 26 vel cur_kind(c) eq 38 vel cur_is_kw(c, "residuum") {
         si nops ge 256 {
             (*c).emit_on = 1;
             redde set_err(c, 32, cur_line(c));
         }
         ops[nops] = cur_kind(c);
+        si cur_is_kw(c, "residuum") { ops[nops] = 26; }
         nops = nops + 1;
         (*c).cur = (*c).cur + 1;
         si parse_cast(c, s) ne 0 {
@@ -1059,6 +1470,7 @@ functio parse_postfix(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
         firma mln: u32 = (*c).tok_len[midx];
 
         si span_eq_str(c, mst, mln, "ambitus") {
+            si find_local(c, rst, rln) eq 0 { redde set_err(c, 34, cur_line(c)); }
             si require_ambitus(c) ne 0 { redde 1; }
             (*c).cur = (*c).cur + 4;
             si expect_kind(c, 11) ne 0 { redde 1; }
@@ -1067,6 +1479,7 @@ functio parse_postfix(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
             firma _w3 = emit_str(c, s, ")");
             redde 0;
         } aliter si span_eq_str(c, mst, mln, "scribe") {
+            si find_local(c, rst, rln) eq 0 { redde set_err(c, 34, cur_line(c)); }
             si require_ambitus(c) ne 0 { redde 1; }
             (*c).cur = (*c).cur + 4;
             firma _w1 = emit_str(c, s, "exs_h_scribe(&exs_u_");
@@ -1077,6 +1490,7 @@ functio parse_postfix(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
             firma _w4 = emit_str(c, s, ")");
             redde 0;
         } aliter si span_eq_str(c, mst, mln, "scribe_octeto") {
+            si find_local(c, rst, rln) eq 0 { redde set_err(c, 34, cur_line(c)); }
             si require_ambitus(c) ne 0 { redde 1; }
             (*c).cur = (*c).cur + 4;
             firma _w1 = emit_str(c, s, "exs_h_scribe_octeto(&exs_u_");
@@ -1087,6 +1501,7 @@ functio parse_postfix(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
             firma _w4 = emit_str(c, s, "))");
             redde 0;
         } aliter si span_eq_str(c, mst, mln, "lege_octeto") {
+            si find_local(c, rst, rln) eq 0 { redde set_err(c, 34, cur_line(c)); }
             si require_ambitus(c) ne 0 { redde 1; }
             (*c).cur = (*c).cur + 4;
             si expect_kind(c, 11) ne 0 { redde 1; }
@@ -1137,6 +1552,8 @@ functio parse_postfix(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
     si cur_kind(c) eq 2 {
         // Integer literal
         firma idx: mensura = (*c).cur;
+        firma _ld = lit_decode(c, (*c).tok_start[idx], (*c).tok_len[idx]);
+        si (*c).lit_bad ne 0 { redde set_err(c, 38, cur_line(c)); }
         firma st: u32 = (*c).tok_start[idx];
         firma ln: u32 = (*c).tok_len[idx];
         (*c).cur = (*c).cur + 1;
@@ -1194,6 +1611,11 @@ functio parse_postfix(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
         firma idx: mensura = (*c).cur;
         firma st: u32 = (*c).tok_start[idx];
         firma ln: u32 = (*c).tok_len[idx];
+        // `radix_quadrata` is the one reserved word that is an expression
+        // (a builtin call); every other reserved word here is EXS-E0220/E0201.
+        si span_is_reserved(c, st, ln) {
+            si span_eq_str(c, st, ln, "radix_quadrata") eq 0 { redde set_err(c, 39, cur_line(c)); }
+        }
         (*c).cur = (*c).cur + 1;
 
         si cur_kind(c) eq 12 et find_struct(c, st, ln) gt 0 {
@@ -1213,6 +1635,7 @@ functio parse_postfix(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
                 firma fidx: mensura = (*c).cur;
                 firma fst: u32 = (*c).tok_start[fidx];
                 firma fln: u32 = (*c).tok_len[fidx];
+                si span_is_reserved(c, fst, fln) { redde set_err(c, 39, cur_line(c)); }
                 (*c).cur = (*c).cur + 1;
                 si expect_kind(c, 18) ne 0 { redde 1; }
                 firma _f1 = emit_str(c, s, ".exs_u_");
@@ -1240,10 +1663,22 @@ functio parse_postfix(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
             si emit_fn_args(c, s, (*c).fn_mutref_mask[fi]) ne 0 { redde 1; }
             firma _w4 = emit_str(c, s, ")");
         } aliter {
-            // Local variable
+            // Local variable, else module-level `firma` constant (inlined)
             firma lhit: u32 = find_local(c, st, ln);
             si lhit eq 0 {
-                redde set_err(c, 34, cur_line(c));
+                firma ghit: u32 = find_global(c, st, ln);
+                si ghit eq 0 {
+                    redde set_err(c, 34, cur_line(c));
+                }
+                firma gi: mensura = (ghit - 1) sicut mensura;
+                firma _gp = emit_str(c, s, "(");
+                mutabilis q: u32 = 0;
+                dum q lt (*c).gc_val_len[gi] {
+                    firma _gb = emit_byte(c, s, (*c).src[((*c).gc_val_start[gi] + q) sicut mensura]);
+                    q = q + 1;
+                }
+                firma _gu = emit_str(c, s, "ULL)");
+                redde 0;
             }
             base_kind = (*c).loc_kind[(lhit - 1) sicut mensura];
             // Check if this is octeti/textus indexing: v[i]
@@ -1264,14 +1699,18 @@ functio parse_postfix(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
         redde set_err(c, 26, cur_line(c));
     }
 
-    // Postfix chain: .field and [index]
-    dum cur_kind(c) eq 19 vel cur_kind(c) eq 14 {
+    // Postfix chain: .field and [index] (`..` starts a range, not a member)
+    dum (cur_kind(c) eq 19 et peek_kind(c, 1) ne 19) vel cur_kind(c) eq 14 {
         si cur_kind(c) eq 19 {
             (*c).cur = (*c).cur + 1;
             si cur_kind(c) ne 1 { redde set_err(c, 27, cur_line(c)); }
             firma fidx: mensura = (*c).cur;
             firma fst: u32 = (*c).tok_start[fidx];
             firma fln: u32 = (*c).tok_len[fidx];
+            si span_is_reserved(c, fst, fln) { redde set_err(c, 39, cur_line(c)); }
+            // Prelude capability records (Scriptor, Lector) expose no fields
+            // to a program: EXS-E0305.
+            si base_kind eq 2 vel base_kind eq 3 { redde set_err(c, 37, cur_line(c)); }
             (*c).cur = (*c).cur + 1;
             firma _w1 = emit_str(c, s, ".exs_u_");
             firma _w2 = emit_span(c, s, fst, fln);
@@ -1319,13 +1758,16 @@ functio parse_stmt(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
         firma nidx: mensura = (*c).cur;
         firma nst: u32 = (*c).tok_start[nidx];
         firma nln: u32 = (*c).tok_len[nidx];
+        si span_is_reserved(c, nst, nln) { redde set_err(c, 39, cur_line(c)); }
         (*c).cur = (*c).cur + 1;
 
         mutabilis lkind: u8 = 0;
+        mutabilis lity: u8 = 0;
         mutabilis is_ref: u8 = 0;
         si cur_kind(c) eq 18 {
             // Explicit type annotation
             (*c).cur = (*c).cur + 1;
+            lity = peek_decl_ity(c);
             firma packed: u16 = parse_and_emit_decl(c, s, nst, nln);
             lkind = (packed & 255) sicut u8;
             si (packed & 256) ne 0 { is_ref = 1; }
@@ -1370,22 +1812,36 @@ functio parse_stmt(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
                 firma _w2 = emit_span(c, s, nst, nln);
             }
             firma _eq = emit_str(c, s, " = ");
+            firma inf_from: mensura = (*c).cur;
             si parse_expr(c, s) ne 0 { redde 1; }
+            firma inf_to: mensura = (*c).cur;
+            // An integer literal needs a type from its context; a binding
+            // without an annotation gives a literal-only initializer none.
+            firma _sh = scan_shape(c, inf_from, inf_to);
+            si (*c).shape_bad ne 0 { redde set_err(c, 38, cur_line(c)); }
+            si (*c).shape_ok ne 0 et (*c).shape_num ne 0 { redde set_err(c, 38, cur_line(c)); }
+            si check_lits_range(c, inf_from, inf_to, 0) ne 0 { redde 1; }
             si expect_kind(c, 17) ne 0 { redde 1; }
             firma _sc = emit_str(c, s, "; (void)exs_u_");
             firma _vn = emit_span(c, s, nst, nln);
             firma _nl = emit_str(c, s, ";\n");
-            redde add_local(c, nst, nln, lkind, is_ref);
+            si add_local(c, nst, nln, lkind, is_ref) ne 0 { redde 1; }
+            (*c).loc_ity[(*c).nloc - 1] = 0;
+            redde 0;
         }
 
         si expect_kind(c, 21) ne 0 { redde 1; }
         firma _eq = emit_str(c, s, " = ");
+        firma ty_from: mensura = (*c).cur;
         si parse_expr(c, s) ne 0 { redde 1; }
+        si check_lits_range(c, ty_from, (*c).cur, lity) ne 0 { redde 1; }
         si expect_kind(c, 17) ne 0 { redde 1; }
         firma _sc = emit_str(c, s, "; (void)exs_u_");
         firma _vn = emit_span(c, s, nst, nln);
         firma _nl = emit_str(c, s, ";\n");
-        redde add_local(c, nst, nln, lkind, is_ref);
+        si add_local(c, nst, nln, lkind, is_ref) ne 0 { redde 1; }
+        (*c).loc_ity[(*c).nloc - 1] = lity;
+        redde 0;
     }
 
     si cur_is_kw(c, "sub") {
@@ -1403,15 +1859,22 @@ functio parse_stmt(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
     si cur_is_kw(c, "si") {
         (*c).cur = (*c).cur + 1;
         firma _w1 = emit_str(c, s, "if (");
+        firma cfrom1: mensura = (*c).cur;
         si parse_expr(c, s) ne 0 { redde 1; }
+        si check_cmp_lits(c, cfrom1, (*c).cur) ne 0 { redde 1; }
         firma _w2 = emit_str(c, s, ") ");
         si parse_block(c, s) ne 0 { redde 1; }
-        dum cur_is_kw(c, "aliter") {
+        dum cur_is_kw(c, "aliter") vel cur_is_kw(c, "sin") {
+            mutabilis is_sin: u8 = 0;
+            si cur_is_kw(c, "sin") { is_sin = 1; }
             (*c).cur = (*c).cur + 1;
-            si cur_is_kw(c, "si") {
-                (*c).cur = (*c).cur + 1;
+            // `sin` is else-if by itself; `aliter` is else-if only when `si` follows.
+            si is_sin ne 0 vel cur_is_kw(c, "si") {
+                si is_sin eq 0 { (*c).cur = (*c).cur + 1; }
                 firma _e1 = emit_str(c, s, "else if (");
+                firma cfrom2: mensura = (*c).cur;
                 si parse_expr(c, s) ne 0 { redde 1; }
+                si check_cmp_lits(c, cfrom2, (*c).cur) ne 0 { redde 1; }
                 firma _e2 = emit_str(c, s, ") ");
                 si parse_block(c, s) ne 0 { redde 1; }
             } aliter {
@@ -1423,10 +1886,53 @@ functio parse_stmt(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
         redde 0;
     }
 
+    si cur_is_kw(c, "per") {
+        // `per i in LO..HI { ... }`: i runs from LO inclusive to HI exclusive.
+        (*c).cur = (*c).cur + 1;
+        si cur_kind(c) ne 1 { redde set_err(c, 28, cur_line(c)); }
+        firma lst: u32 = (*c).tok_start[(*c).cur];
+        firma lln: u32 = (*c).tok_len[(*c).cur];
+        si span_is_reserved(c, lst, lln) { redde set_err(c, 39, cur_line(c)); }
+        (*c).cur = (*c).cur + 1;
+        si expect_kw(c, "in") ne 0 { redde 1; }
+        firma _o1 = emit_str(c, s, "{\n");
+        firma _o2 = emit_str(c, s, "uint64_t exs_u_");
+        firma _o3 = emit_span(c, s, lst, lln);
+        firma _o4 = emit_str(c, s, " = (uint64_t)(");
+        si parse_expr(c, s) ne 0 { redde 1; }
+        firma _o5 = emit_str(c, s, ");\n");
+        si expect_kind(c, 19) ne 0 { redde 1; }
+        si expect_kind(c, 19) ne 0 { redde 1; }
+        firma eid: u32 = (*c).loop_seq;
+        (*c).loop_seq = eid + 1;
+        firma _o6 = emit_str(c, s, "uint64_t exs_per_end_");
+        firma _o7 = emit_u64(c, s, eid sicut u64);
+        firma _o8 = emit_str(c, s, " = (uint64_t)(");
+        si parse_expr(c, s) ne 0 { redde 1; }
+        firma _o9 = emit_str(c, s, ");\nwhile (exs_u_");
+        firma _o10 = emit_span(c, s, lst, lln);
+        firma _o11 = emit_str(c, s, " < exs_per_end_");
+        firma _o12 = emit_u64(c, s, eid sicut u64);
+        firma _o13 = emit_str(c, s, ") {\n");
+        firma saved_nloc: mensura = (*c).nloc;
+        si add_local(c, lst, lln, 0, 0) ne 0 { redde 1; }
+        (*c).loc_ity[(*c).nloc - 1] = 6;
+        si parse_block(c, s) ne 0 { (*c).nloc = saved_nloc; redde 1; }
+        (*c).nloc = saved_nloc;
+        firma _o14 = emit_str(c, s, "exs_u_");
+        firma _o15 = emit_span(c, s, lst, lln);
+        firma _o16 = emit_str(c, s, " = exs_u_");
+        firma _o17 = emit_span(c, s, lst, lln);
+        firma _o18 = emit_str(c, s, " + 1;\n}\n}\n");
+        redde 0;
+    }
+
     si cur_is_kw(c, "dum") {
         (*c).cur = (*c).cur + 1;
         firma _w1 = emit_str(c, s, "while (");
+        firma cfrom3: mensura = (*c).cur;
         si parse_expr(c, s) ne 0 { redde 1; }
+        si check_cmp_lits(c, cfrom3, (*c).cur) ne 0 { redde 1; }
         firma _w2 = emit_str(c, s, ") ");
         redde parse_block(c, s);
     }
@@ -1440,13 +1946,19 @@ functio parse_stmt(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
         }
         si (*c).in_initium ne 0 {
             firma _w1 = emit_str(c, s, "return (uint64_t)(");
+            firma rfrom: mensura = (*c).cur;
             si parse_expr(c, s) ne 0 { redde 1; }
+            mutabilis rty: u8 = (*c).cur_ret_ity;
+            si rty eq 0 { rty = 2; }
+            si check_lits_range(c, rfrom, (*c).cur, rty) ne 0 { redde 1; }
             si expect_kind(c, 17) ne 0 { redde 1; }
             firma _w2 = emit_str(c, s, ");\n");
             redde 0;
         }
         firma _w1 = emit_str(c, s, "return ");
+        firma rfrom2: mensura = (*c).cur;
         si parse_expr(c, s) ne 0 { redde 1; }
+        si check_lits_range(c, rfrom2, (*c).cur, (*c).cur_ret_ity) ne 0 { redde 1; }
         si expect_kind(c, 17) ne 0 { redde 1; }
         firma _w2 = emit_str(c, s, ";\n");
         redde 0;
@@ -1467,11 +1979,24 @@ functio parse_stmt(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
     }
 
     // Assignment or expression statement
+    firma st_from: mensura = (*c).cur;
     si parse_expr(c, s) ne 0 { redde 1; }
+    si check_cmp_lits(c, st_from, (*c).cur) ne 0 { redde 1; }
     si cur_kind(c) eq 21 {
+        mutabilis aty: u8 = 0;
+        si (*c).cur eq st_from + 1 {
+            aty = tok_name_ity(c, st_from);
+            // A module-level `firma` constant is immutable.
+            si (*c).tok_kind[st_from] eq 1 et find_local(c, (*c).tok_start[st_from], (*c).tok_len[st_from]) eq 0 {
+                si find_global(c, (*c).tok_start[st_from], (*c).tok_len[st_from]) gt 0 { redde set_err(c, 37, cur_line(c)); }
+            }
+        }
         (*c).cur = (*c).cur + 1;
         firma _eq = emit_str(c, s, " = ");
+        firma as_from: mensura = (*c).cur;
         si parse_expr(c, s) ne 0 { redde 1; }
+        si check_lits_range(c, as_from, (*c).cur, aty) ne 0 { redde 1; }
+        si check_cmp_lits(c, as_from, (*c).cur) ne 0 { redde 1; }
     }
     si expect_kind(c, 17) ne 0 { redde 1; }
     firma _sc = emit_str(c, s, ";\n");
@@ -1480,13 +2005,63 @@ functio parse_stmt(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
 
 // ---- Top-level pre-scan & emission -----------------------------------------
 
+// Module-level constant: [publica] firma NAME : TYPE = LITERAL ;
+// Only scalar integer literals are in the bootstrap subset; anything else
+// (aggregates, floats, expressions) is refused as unsupported syntax.
+// `record` = 1 stores the constant (pre-scan); 0 only skips it.
+functio parse_module_const(c: &mutabilis State, record: u8) -> u8 {
+    si expect_kw(c, "firma") ne 0 { redde 1; }
+    si cur_kind(c) ne 1 { redde set_err(c, 29, cur_line(c)); }
+    firma nst: u32 = (*c).tok_start[(*c).cur];
+    firma nln: u32 = (*c).tok_len[(*c).cur];
+    si span_is_reserved(c, nst, nln) { redde set_err(c, 39, cur_line(c)); }
+    (*c).cur = (*c).cur + 1;
+    si expect_kind(c, 18) ne 0 { redde 1; }
+    si cur_kind(c) ne 1 { redde set_err(c, 23, cur_line(c)); }
+    firma ity: u8 = int_type_id(c, (*c).tok_start[(*c).cur], (*c).tok_len[(*c).cur]);
+    si ity eq 0 { redde set_err(c, 29, cur_line(c)); }
+    (*c).cur = (*c).cur + 1;
+    si expect_kind(c, 21) ne 0 { redde 1; }
+    mutabilis paren: u8 = 0;
+    si cur_kind(c) eq 10 {
+        paren = 1;
+        (*c).cur = (*c).cur + 1;
+    }
+    si cur_kind(c) ne 2 { redde set_err(c, 29, cur_line(c)); }
+    firma vst: u32 = (*c).tok_start[(*c).cur];
+    firma vln: u32 = (*c).tok_len[(*c).cur];
+    firma vline: u32 = cur_line(c);
+    (*c).cur = (*c).cur + 1;
+    si paren ne 0 {
+        si expect_kind(c, 11) ne 0 { redde 1; }
+    }
+    si expect_kind(c, 17) ne 0 { redde 1; }
+    firma _d = lit_decode(c, vst, vln);
+    si (*c).lit_bad ne 0 { redde set_err(c, 38, vline); }
+    si (*c).lit_val gt lit_limit(ity, 0) { redde set_err(c, 38, vline); }
+    si record ne 0 {
+        si find_global(c, nst, nln) gt 0 { redde set_err(c, 29, vline); }
+        si (*c).ngc ge 256 { redde set_err(c, 35, vline); }
+        firma gi: mensura = (*c).ngc;
+        (*c).gc_name_start[gi] = nst;
+        (*c).gc_name_len[gi] = nln;
+        (*c).gc_val_start[gi] = vst;
+        (*c).gc_val_len[gi] = vln;
+        (*c).gc_ity[gi] = ity;
+        (*c).ngc = gi + 1;
+    }
+    redde 0;
+}
+
 functio prescan_top(c: &mutabilis State) -> u8 {
     (*c).cur = 0;
     dum cur_kind(c) ne 0 {
         si cur_is_kw(c, "publica") {
             (*c).cur = (*c).cur + 1;
         }
-        si cur_is_kw(c, "structura") {
+        si cur_is_kw(c, "firma") {
+            si parse_module_const(c, 1) ne 0 { redde 1; }
+        } aliter si cur_is_kw(c, "structura") {
             (*c).cur = (*c).cur + 1;
             si cur_kind(c) ne 1 { redde set_err(c, 29, cur_line(c)); }
             si (*c).nst ge 64 { redde set_err(c, 35, cur_line(c)); }
@@ -1530,7 +2105,7 @@ functio prescan_top(c: &mutabilis State) -> u8 {
                     (*c).cur = (*c).cur + 1;
                     si cur_is_kw(c, "mutabilis") { (*c).cur = (*c).cur + 1; }
                 }
-                si cur_is_kw(c, "Christus") {
+                si cur_is_kw(c, "Christus") vel cur_is_kw(c, "Scriptor") vel cur_is_kw(c, "Lector") {
                     (*c).fn_cap[fidx] = 1;
                 }
                 // Skip type tokens until , or )
@@ -1635,6 +2210,7 @@ functio compile_struct(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
     firma sidx: mensura = (*c).cur;
     firma sst: u32 = (*c).tok_start[sidx];
     firma sln: u32 = (*c).tok_len[sidx];
+    si span_is_reserved(c, sst, sln) { redde set_err(c, 39, cur_line(c)); }
     (*c).cur = (*c).cur + 1;
     si expect_kind(c, 12) ne 0 { redde 1; }
     firma _h = emit_str(c, s, "typedef struct {\n");
@@ -1643,6 +2219,7 @@ functio compile_struct(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
         firma fidx: mensura = (*c).cur;
         firma fst: u32 = (*c).tok_start[fidx];
         firma fln: u32 = (*c).tok_len[fidx];
+        si span_is_reserved(c, fst, fln) { redde set_err(c, 39, cur_line(c)); }
         (*c).cur = (*c).cur + 1;
         si expect_kind(c, 18) ne 0 { redde 1; }
         firma _sp = emit_str(c, s, "    ");
@@ -1662,9 +2239,11 @@ functio compile_fn(c: &mutabilis State, s: Scriptor, proto_only: u8) -> u8 posci
     firma fidx: mensura = (*c).cur;
     firma fst: u32 = (*c).tok_start[fidx];
     firma fln: u32 = (*c).tok_len[fidx];
+    si span_is_reserved(c, fst, fln) { redde set_err(c, 39, cur_line(c)); }
     (*c).cur = (*c).cur + 1;
 
     firma is_init: u1 = span_eq_str(c, fst, fln, "initium");
+    (*c).cur_ret_ity = 0;
     si is_init { (*c).in_initium = 1; } aliter { (*c).in_initium = 0; }
 
     // Find return type by scanning past (...)
@@ -1682,6 +2261,7 @@ functio compile_fn(c: &mutabilis State, s: Scriptor, proto_only: u8) -> u8 posci
         firma _rt = emit_str(c, s, "uint64_t exs_initium(");
         si cur_kind(c) eq 20 {
             (*c).cur = (*c).cur + 1;
+            (*c).cur_ret_ity = peek_decl_ity(c);
             firma save_e: u8 = (*c).emit_on;
             (*c).emit_on = 0;
             firma _rk = parse_and_emit_type(c, s);
@@ -1690,6 +2270,7 @@ functio compile_fn(c: &mutabilis State, s: Scriptor, proto_only: u8) -> u8 posci
     } aliter {
         si cur_kind(c) eq 20 {
             (*c).cur = (*c).cur + 1;
+            (*c).cur_ret_ity = peek_decl_ity(c);
             firma _rk = parse_and_emit_type(c, s);
             firma _sp = emit_str(c, s, " ");
         } aliter {
@@ -1706,6 +2287,9 @@ functio compile_fn(c: &mutabilis State, s: Scriptor, proto_only: u8) -> u8 posci
         has_poscit = 1;
         (*c).cur = (*c).cur + 1;
         dum cur_kind(c) ne 12 et cur_kind(c) ne 0 {
+            si cur_kind(c) eq 1 et span_is_reserved(c, (*c).tok_start[(*c).cur], (*c).tok_len[(*c).cur]) {
+                si cur_is_kw(c, "sicut") eq 0 { redde set_err(c, 39, cur_line(c)); }
+            }
             (*c).cur = (*c).cur + 1;
         }
     }
@@ -1725,14 +2309,18 @@ functio compile_fn(c: &mutabilis State, s: Scriptor, proto_only: u8) -> u8 posci
         firma pidx: mensura = (*c).cur;
         firma pst: u32 = (*c).tok_start[pidx];
         firma pln: u32 = (*c).tok_len[pidx];
+        si span_is_reserved(c, pst, pln) { redde set_err(c, 39, cur_line(c)); }
         (*c).cur = (*c).cur + 1;
         si expect_kind(c, 18) ne 0 { redde 1; }
+        firma pity: u8 = peek_decl_ity(c);
         firma packed: u16 = parse_and_emit_decl(c, s, pst, pln);
         firma pkind: u8 = (packed & 255) sicut u8;
         mutabilis pref: u8 = 0;
         si (packed & 256) ne 0 { pref = 1; }
-        si pkind eq 5 { (*c).fn_has_ambitus = 1; }
+        // A Christus, Scriptor, or Lector parameter is itself the capability.
+        si pkind eq 5 vel pkind eq 2 vel pkind eq 3 { (*c).fn_has_ambitus = 1; }
         si add_local(c, pst, pln, pkind, pref) ne 0 { redde 1; }
+        (*c).loc_ity[(*c).nloc - 1] = pity;
         pi = pi + 1;
     }
     si pi eq 0 {
@@ -1782,7 +2370,9 @@ functio compile_unit(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
     (*c).cur = 0;
     dum cur_kind(c) ne 0 {
         si cur_is_kw(c, "publica") { (*c).cur = (*c).cur + 1; }
-        si cur_is_kw(c, "structura") {
+        si cur_is_kw(c, "firma") {
+            si parse_module_const(c, 0) ne 0 { redde 1; }
+        } aliter si cur_is_kw(c, "structura") {
             (*c).cur = (*c).cur + 1;
             si compile_struct(c, s) ne 0 { redde 1; }
         } aliter si cur_is_kw(c, "functio") {
@@ -1805,7 +2395,9 @@ functio compile_unit(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
     (*c).cur = 0;
     dum cur_kind(c) ne 0 {
         si cur_is_kw(c, "publica") { (*c).cur = (*c).cur + 1; }
-        si cur_is_kw(c, "structura") {
+        si cur_is_kw(c, "firma") {
+            si parse_module_const(c, 0) ne 0 { redde 1; }
+        } aliter si cur_is_kw(c, "structura") {
             (*c).cur = (*c).cur + 1;
             dum cur_kind(c) ne 12 et cur_kind(c) ne 0 { (*c).cur = (*c).cur + 1; }
             si expect_kind(c, 12) ne 0 { redde 1; }
@@ -1828,7 +2420,9 @@ functio compile_unit(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
     (*c).cur = 0;
     dum cur_kind(c) ne 0 {
         si cur_is_kw(c, "publica") { (*c).cur = (*c).cur + 1; }
-        si cur_is_kw(c, "structura") {
+        si cur_is_kw(c, "firma") {
+            si parse_module_const(c, 0) ne 0 { redde 1; }
+        } aliter si cur_is_kw(c, "structura") {
             (*c).cur = (*c).cur + 1;
             dum cur_kind(c) ne 12 et cur_kind(c) ne 0 { (*c).cur = (*c).cur + 1; }
             si expect_kind(c, 12) ne 0 { redde 1; }
@@ -1857,12 +2451,12 @@ publica functio initium(m: Christus) -> u8 {
     firma s = Scriptor.ad_exitum(a);
 
     mutabilis c = State {
-        src: [0; 131072],
+        src: [0; 1048576],
         src_len: 0,
-        tok_kind: [0; 32768],
-        tok_start: [0; 32768],
-        tok_len: [0; 32768],
-        tok_line: [0; 32768],
+        tok_kind: [0; 131072],
+        tok_start: [0; 131072],
+        tok_len: [0; 131072],
+        tok_line: [0; 131072],
         ntok: 0,
         cur: 0,
         err: 0,
@@ -1883,13 +2477,28 @@ publica functio initium(m: Christus) -> u8 {
         loc_is_mutref: [0; 128],
         nloc: 0,
         fn_has_ambitus: 0,
-        in_initium: 0
+        in_initium: 0,
+        loc_ity: [0; 128],
+        gc_name_start: [0; 256],
+        gc_name_len: [0; 256],
+        gc_val_start: [0; 256],
+        gc_val_len: [0; 256],
+        gc_ity: [0; 256],
+        ngc: 0,
+        cur_ret_ity: 0,
+        lit_val: 0,
+        lit_bad: 0,
+        shape_ok: 0,
+        shape_num: 0,
+        shape_bad: 0,
+        shape_ty: 0,
+        loop_seq: 0
     };
 
-    // Read stdin into src buffer (capped at 131072 bytes).
+    // Read stdin into src buffer (capped at 1048576 bytes).
     mutabilis ch: u16 = l.lege_octeto();
     dum ch ne 256 {
-        si c.src_len ge 131072 {
+        si c.src_len ge 1048576 {
             redde 10;
         }
         c.src[c.src_len] = ch sicut u8;
@@ -1917,6 +2526,13 @@ publica functio initium(m: Christus) -> u8 {
 
     // Pass 1: pre-scan & validate (emit_on = 0 -> zero output on error).
     si prescan_top(c) ne 0 { redde c.err; }
+    // A module constant may not share its name with a function or struct.
+    mutabilis gi: mensura = 0;
+    dum gi lt c.ngc {
+        si find_fn(c, c.gc_name_start[gi], c.gc_name_len[gi]) gt 0 { redde 29; }
+        si find_struct(c, c.gc_name_start[gi], c.gc_name_len[gi]) gt 0 { redde 29; }
+        gi = gi + 1;
+    }
     c.emit_on = 0;
     si compile_unit(c, s) ne 0 { redde c.err; }
     si c.err ne 0 { redde c.err; }
