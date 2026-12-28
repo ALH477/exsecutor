@@ -22,7 +22,7 @@ export INCLUDE
 SRC     = compiler/x86_64/exsc.asm
 OUT     = build/exsc
 
-.PHONY: all clean test test-device test-lisp fmt fmt-check lint test-fmt audit reproduce smoke spec-check map-order-probe bootstrap bootstrap-redteam bootstrap-corpus mesh-cross-arch check
+.PHONY: all clean test test-device test-lisp test-penus fmt fmt-check lint test-fmt audit reproduce smoke spec-check map-order-probe bootstrap bootstrap-redteam bootstrap-corpus mesh-cross-arch check
 
 all: $(OUT)
 
@@ -104,6 +104,11 @@ lint:
 
 test-fmt: $(EXSC_DEP)
 	python3 -m unittest -v tools/test_exsfmt_lint.py
+
+# penus, the static package manager prototype (tools/penus/), including
+# `penus aedifica`, which builds a locked package with build/exsc and fasmg.
+test-penus: $(EXSC_DEP)
+	python3 -m unittest discover -s tools/penus -p 'test_*.py' -v
 
 # The device phase needs an AMD GPU and the ROCm runtime -- hardware, not a
 # flake input -- so it is a separate target rather than part of `test`.

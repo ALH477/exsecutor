@@ -75,6 +75,11 @@ jobs:
           fi
           nix develop --command python3 -m unittest -v "${suites[@]}"
 
+      # penus (tools/penus/): hashing, locking, the capability audit and
+      # `penus aedifica` builds with build/exsc.
+      - name: make test-penus
+        run: nix develop --command make test-penus
+
   # Every file's copyright and licence is declared, in its own SPDX header or
   # in REUSE.toml, with the licence text in LICENSES/.
   reuse:

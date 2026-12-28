@@ -8,7 +8,7 @@ SPDX-FileCopyrightText: 2026 DeMoD LLC
 manager (the design RFC `docs/design/theca-sandbox-package-manager.md` names
 `penus` as primary and `theca` as the secondary sandboxed runner). It is a
 single Python 3 file with no dependencies outside the standard library, and it
-does not touch `exsc`.
+does not modify `exsc`; `penus aedifica` runs the built `exsc` binary.
 
 `penus` never uses the network. Every dependency source is a local path, so
 fetching is a separate step done before `penus` runs, and verification is
@@ -23,6 +23,7 @@ always offline.
 | `penus verify [--offline] <dir>` | re-resolve, re-hash and re-audit against `ego.clausum` |
 | `penus audit <dir>` | capability-ceiling and hash audit; exit 1 on any problem |
 | `penus nix-fod <ego.clausum>` | print a Nix attrset pinning each dependency's `sha256` |
+| `penus aedifica DIR [--hospes TARGET] [--emitte {elf,c}] [-o OUT] [--exsc PATH] [--offline]` | verify and audit a locked package, then build it with `exsc` |
 
 Exit status is 0 on success, 1 when `penus` refuses, 2 on a usage error.
 
@@ -112,6 +113,65 @@ A ceiling that contains `Crudum` admits every atom.
 
 This is a lexical audit of written `poscit` rows and `externus` blocks. It
 does not compute inferred rows the way `exsc ego --potestates` does.
+
+## Building: `penus aedifica`
+
+```
+penus aedifica DIR [--hospes TARGET] [--emitte {elf,c}] [-o OUT] [--exsc PATH] [--offline]
+```
+
+`aedifica` builds the package in `DIR` only after every `penus` check has
+passed, and it fails closed (exit 1) before `exsc` compiles anything if one
+does not:
+
+1. `DIR/ego.exsc` and every resolved dependency are resolved, hashed and
+   audited exactly as `penus verify` does: `DIR/ego.clausum` must exist and
+   match, every `fontes` pin and `penus.fontes` pin must match its tree,
+   symlinks and archive members that are links, absolute or contain `..` are
+   rejected, and every `.exsc` file of the package and of each dependency is
+   checked against its declared `potestates` ceiling, with `externus` counted
+   as `Crudum`.
+2. `exsc ego --verifica` is run on `DIR/ego.exsc` and on each dependency's
+   `ego.exsc`, so a manifest the compiler's own reader rejects is refused.
+3. `--hospes TARGET` is forwarded to `exsc`. If it is omitted and `ego.exsc`
+   lists exactly one `hospites` entry, that entry is used; otherwise
+   `--hospes` is required (spec 9.5: no default target). A target that
+   `hospites` does not list is refused. `exsc` decides which triples it
+   accepts: `x86_64-linux` on both backends, and `riscv64-linux`,
+   `aarch64-linux` and `mips64-none-o64` with `--emitte c` only.
+
+`exsc` has no import statement (spec 8.5), and the files named on one
+`exsc aedifica` command line form one compilation unit, one module (spec 12).
+So the package and its dependencies are compiled as one unit, in a fixed
+order: dependencies first, depth-first post-order (a dependency's own
+dependencies before it), siblings by the UTF-8 bytes of the name, then the
+package itself. Within one tree, `.exsc` files are ordered by the UTF-8 bytes
+of their relative path. `ego.exsc` is the manifest and is not compiled.
+
+- `--emitte elf` (default) has `exsc` write fasmg text, then assembles it
+  with `fasmg` into a freestanding ELF binary. `fasmg` is found on `PATH` or
+  by `FASMG`; `INCLUDE` defaults to this repository's `vendor/fasmg-x86`.
+- `--emitte c` has `exsc` write one C11 translation unit (a library, as
+  `exsc aedifica --emitte c` does) and stops there.
+- `-o OUT` names the artifact. Without it the artifact is written beside
+  `DIR`, as `<ego name>.elf` or `<ego name>.c`. An output inside `DIR` or a
+  dependency tree is refused, because it would change the tree hash the
+  lockfile records. The artifact is staged next to its destination and moved
+  into place only on success, so a failed build leaves no partial output and
+  does not replace an existing file.
+- `--exsc PATH` names the compiler. Without it, `build/exsc` in this
+  repository is used, then `exsc` on `PATH`.
+- `--offline` is accepted for symmetry with `verify`; `penus` never uses the
+  network.
+
+```
+penus lock ./app
+penus aedifica ./app --hospes x86_64-linux -o ./build/app
+penus aedifica ./app --hospes mips64-none-o64 --emitte c -o ./build/app.c
+```
+
+Exit status is 0 on success, 1 when the build is refused or `exsc` or
+`fasmg` fails (their diagnostics are printed), and 2 on a usage error.
 
 ## Tests
 
