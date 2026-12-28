@@ -2,6 +2,47 @@
 
 Status: design RFC, not yet implemented. Grounded in `ALH477/exsecutor` `main` (`7971bd4`, PR #59, `Mundus` -> `Christus`).
 
+<p align="left">
+<img src="../images/trvthnvke-emblem.svg" alt="The TrvthNvke emblem: a trefoil whose hub is a seal" width="48" height="48">
+<a href="https://github.com/ALH477/TrvthNvke"><img src="../images/trvthnvke-badge.svg" alt="gated by TrvthNvke" width="161" height="20"></a>
+</p>
+
+**TrvthNvke.** This RFC is gated by [TrvthNvke](https://github.com/ALH477/TrvthNvke) (policy: `.trvthnvke.toml`). The emblem and badge above are byte-exact copies of the official graphics `docs/assets/trvthnvke-emblem.svg` and `docs/assets/trvthnvke-badge.svg` from `ALH477/TrvthNvke` at `43bd6ff`, kept in `docs/images/`. The claims below are checked by `trvthnvke verify`; they cover this document's grounding and those graphics, not the design itself, which is unimplemented.
+
+<!-- truth:claim
+id: theca-rfc-grounding
+kind: file_contains
+path: docs/design/theca-sandbox-package-manager.md
+pattern: Grounded in `ALH477/exsecutor` `main` (`7971bd4`
+-->
+The status line of `docs/design/theca-sandbox-package-manager.md` grounds this RFC in `ALH477/exsecutor` `main` (`7971bd4`).
+<!-- truth:end -->
+
+<!-- truth:claim
+id: theca-trvthnvke-emblem
+kind: file_exists
+path: docs/images/trvthnvke-emblem.svg
+-->
+The emblem is committed at `docs/images/trvthnvke-emblem.svg`.
+<!-- truth:end -->
+
+<!-- truth:claim
+id: theca-trvthnvke-badge
+kind: file_exists
+path: docs/images/trvthnvke-badge.svg
+-->
+The badge is committed at `docs/images/trvthnvke-badge.svg`.
+<!-- truth:end -->
+
+<!-- truth:claim
+id: theca-trvthnvke-policy
+kind: file_contains
+path: .trvthnvke.toml
+pattern: docs/design/theca-sandbox-package-manager.md
+-->
+`.trvthnvke.toml` lists this RFC among the documents the gate reads.
+<!-- truth:end -->
+
 ## 0. Verdict
 
 Yes, as a **secondary** tool. `theca` (Latin *theca*, "case, sheath"; the name is unused anywhere in the tree) is a host-side runner and package manager. It **manages** a WebAssembly sandbox; it does not live inside one. It distributes one portable artifact, a core WebAssembly module, and runs it under an embeddable engine. `penus` stays the primary static source/build package manager. `exsc` gains no syscall, no flag and no backend in Phases 0–2.

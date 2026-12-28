@@ -92,3 +92,15 @@ path = [
 precedence = "override"
 SPDX-FileCopyrightText = "2026 DeMoD LLC"
 SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# --- TrvthNvke graphics: byte-exact copies from ALH477/TrvthNvke -----------------
+# docs/assets/trvthnvke-badge.svg and docs/assets/trvthnvke-emblem.svg at
+# 43bd6ff81a63963e30b237cc1c0f095eda845900, Apache-2.0 (that repository's NOTICE:
+# "Copyright 2026 DeMoD LLC / ALH477").
+[[annotations]]
+path = [
+  "docs/images/trvthnvke-badge.svg",
+  "docs/images/trvthnvke-emblem.svg",
+]
+SPDX-FileCopyrightText = "2026 DeMoD LLC / ALH477"
+SPDX-License-Identifier = "Apache-2.0"
