@@ -120,6 +120,12 @@ __bfa_op_shape_tab:
 	db	BFA_SH_BIN		; 64 VDIV
 	db	BFA_SH_UN		; 65 FSQRT
 	db	BFA_SH_FADDR		; 66 FADDR
+	db	BFA_SH_UN		; 67 FABS
+	db	BFA_SH_BIN		; 68 FMIN
+	db	BFA_SH_BIN		; 69 FMAX
+	db	BFA_SH_UN		; 70 FFLOOR
+	db	BFA_SH_UN		; 71 FCEIL
+	db	BFA_SH_UN		; 72 FTRUNCI
 __bfa_op_shape_tab_end:
 
 ; __bfa_op_shape(op) -> eax = BFA_SH_*.
@@ -490,6 +496,12 @@ proc __bfa_print_opname, ctx, op, aux
 	__bfa_opname_case op, BFA_OP_INDEX, 'index'
 	__bfa_opname_case op, BFA_OP_GADDR, 'gaddr'
 	__bfa_opname_case op, BFA_OP_FADDR, 'faddr'
+	__bfa_opname_case op, BFA_OP_FABS, 'fabs'
+	__bfa_opname_case op, BFA_OP_FMIN, 'fmin'
+	__bfa_opname_case op, BFA_OP_FMAX, 'fmax'
+	__bfa_opname_case op, BFA_OP_FFLOOR, 'ffloor'
+	__bfa_opname_case op, BFA_OP_FCEIL, 'fceil'
+	__bfa_opname_case op, BFA_OP_FTRUNCI, 'ftrunci'
 	__bfa_opname_case op, BFA_OP_CHK, 'chk'
 	__bfa_opname_case op, BFA_OP_RETAIN, 'retain'
 	__bfa_opname_case op, BFA_OP_RELEASE, 'release'

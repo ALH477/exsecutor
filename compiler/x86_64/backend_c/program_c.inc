@@ -413,7 +413,7 @@ proc __bfc_module_uses_float, module
 	movzx	ecx, word [rax + BfaInst.op]
 	cmp	ecx, BFA_OP_FADD
 	jb	.notf
-	cmp	ecx, BFA_OP_FTOI
+	cmp	ecx, BFA_OP_BITCAST
 	jbe	.yes
   .notf:
 	cmp	ecx, BFA_OP_REDINIT
@@ -424,8 +424,13 @@ proc __bfc_module_uses_float, module
 	cmp	ecx, BFA_OP_FCONST
 	je	.yes
 	cmp	ecx, BFA_OP_VADD
-	jb	.iinc
+	jb	.notv
 	cmp	ecx, BFA_OP_VDIV
+	jbe	.yes
+  .notv:
+	cmp	ecx, BFA_OP_FABS
+	jb	.iinc
+	cmp	ecx, BFA_OP_FTRUNCI
 	jbe	.yes
   .iinc:
 	inc	r13d

@@ -1012,6 +1012,12 @@ proc __bfa_optab_init, p
 	bfa_opdef 'trunc',   BFA_OP_TRUNC,   BFA_SH_UN
 	bfa_opdef 'fneg',    BFA_OP_FNEG,    BFA_SH_UN
 	bfa_opdef 'fsqrt',   BFA_OP_FSQRT,   BFA_SH_UN
+	bfa_opdef 'fabs',    BFA_OP_FABS,    BFA_SH_UN
+	bfa_opdef 'fmin',    BFA_OP_FMIN,    BFA_SH_BIN
+	bfa_opdef 'fmax',    BFA_OP_FMAX,    BFA_SH_BIN
+	bfa_opdef 'ffloor',  BFA_OP_FFLOOR,  BFA_SH_UN
+	bfa_opdef 'fceil',   BFA_OP_FCEIL,   BFA_SH_UN
+	bfa_opdef 'ftrunci', BFA_OP_FTRUNCI, BFA_SH_UN
 	bfa_opdef 'fext',    BFA_OP_FEXT,    BFA_SH_UN
 	bfa_opdef 'ftrunc',  BFA_OP_FTRUNC,  BFA_SH_UN
 	bfa_opdef 'itof',    BFA_OP_ITOF,    BFA_SH_UN

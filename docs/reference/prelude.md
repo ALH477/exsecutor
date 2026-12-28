@@ -52,6 +52,7 @@ named in each section. For a first program, start with
 10. [`Filum`: `Operarius`, `Atomicus`, `Claustrum`, `Signum`, `Reactor`](#10-filum-operarius-atomicus-claustrum-signum-reactor)
 11. [Text: `textus` and `octeti`](#11-text-textus-and-octeti)
 12. [`alloc`](#12-alloc)
+13. [Deterministic float math and bit-casts](#13-deterministic-float-math-and-bit-casts)
 
 ## 1. The root: `Christus`
 
@@ -396,3 +397,47 @@ byte, `v[i]` giving a `u8`; `t[i]` on a `textus` is `EXS-E0311`.
 The runtime has arena routines (`exsrt_alloc_novum` and friends,
 `compiler/x86_64/prelude/README.md`), but no source spelling reaches them
 today. `poscit alloc` can still be written in a row.
+
+
+## 13. Deterministic float math and bit-casts
+
+Spec §5.4. These rows live in the checker's table in `checker/types/prim.inc`
+and lower inline to pure SSA IR (`fsqrt`, `fabs`, `fmin`, `fmax`, `ffloor`,
+`fceil`, `ftrunci`, `bitcast`) with byte-identical IEEE-754 results on both
+the freestanding SSE2 `fasmg` backend and the C11 backend (`--emitte c`), with
+zero `libm` dependency.
+
+### `f32`
+
+| signature | call | semantics |
+|---|---|---|
+| `functio radix(x: f32) -> f32` | `x.radix()` | IEEE-754 correctly-rounded square root (`sqrtss` / `__builtin_sqrtf`, same IR as `radix_quadrata x`; `radix` remains an ordinary identifier) |
+| `functio abs(x: f32) -> f32` | `x.abs()` | exact IEEE-754 sign-bit clear (`-0.0 -> +0.0`, `-Inf -> +Inf`, `-NaN -> +NaN`) |
+| `functio min(x: f32, alter: f32) -> f32` | `x.min(y)` | IEEE-754-2019 `minimum`: NaN-propagating, `-0.0 < +0.0` |
+| `functio max(x: f32, alter: f32) -> f32` | `x.max(y)` | IEEE-754-2019 `maximum`: NaN-propagating, `-0.0 < +0.0` |
+| `functio pavimentum(x: f32) -> f32` | `x.pavimentum()` | round to integral toward `-Inf` (floor), bit-exact |
+| `functio tectum(x: f32) -> f32` | `x.tectum()` | round to integral toward `+Inf` (ceil), bit-exact |
+| `functio trunca(x: f32) -> f32` | `x.trunca()` | round to integral toward zero (trunc), bit-exact |
+| `functio octeti_u32(x: f32) -> u32` | `x.octeti_u32()` | raw IEEE-754 binary32 bit pattern |
+
+### `f64`
+
+| signature | call | semantics |
+|---|---|---|
+| `functio radix(x: f64) -> f64` | `x.radix()` | IEEE-754 correctly-rounded square root (`sqrtsd` / `__builtin_sqrt`) |
+| `functio abs(x: f64) -> f64` | `x.abs()` | exact IEEE-754 sign-bit clear |
+| `functio min(x: f64, alter: f64) -> f64` | `x.min(y)` | IEEE-754-2019 `minimum`: NaN-propagating, `-0.0 < +0.0` |
+| `functio max(x: f64, alter: f64) -> f64` | `x.max(y)` | IEEE-754-2019 `maximum`: NaN-propagating, `-0.0 < +0.0` |
+| `functio pavimentum(x: f64) -> f64` | `x.pavimentum()` | round to integral toward `-Inf` (floor), bit-exact |
+| `functio tectum(x: f64) -> f64` | `x.tectum()` | round to integral toward `+Inf` (ceil), bit-exact |
+| `functio trunca(x: f64) -> f64` | `x.trunca()` | round to integral toward zero (trunc), bit-exact |
+| `functio octeti_u64(x: f64) -> u64` | `x.octeti_u64()` | raw IEEE-754 binary64 bit pattern |
+
+### `u32` and `u64` bit-casts
+
+| signature | call | semantics |
+|---|---|---|
+| `functio ad_f32(b: u32) -> f32` | `b.ad_f32()` | reinterpret raw IEEE-754 binary32 bits as `f32` |
+| `functio ad_f64(b: u64) -> f64` | `b.ad_f64()` | reinterpret raw IEEE-754 binary64 bits as `f64` |
+
+Worked differential test: `tests/programs/float_math_intrinsics/`.

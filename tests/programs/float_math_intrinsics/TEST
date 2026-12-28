@@ -1,0 +1,5 @@
+# Deterministic f32/f64 math intrinsics and IEEE-754 bit-casts:
+# 1-99 names the first failing bit-exact check; 100 says every check passed
+# identically on both the freestanding SSE2 fasmg backend and the C11 backend
+# (gcc and clang at -O0 and -O2 under UBSan, with zero libm dependency).
+TEST: expect-exit=100

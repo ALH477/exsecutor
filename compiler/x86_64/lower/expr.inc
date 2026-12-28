@@ -2309,6 +2309,10 @@ proc __lwr_call_member, lwrsp, lwrn, lwrdst
 	je	.chk_octeti
 	cmp	eax, AST_TY_OCTETI
 	je	.chk_numerus
+	cmp	eax, AST_TY_FLOAT
+	je	.chk_float
+	cmp	eax, AST_TY_INT
+	je	.chk_int_bits
 	jmp	.pre_iface
 
   .chk_octeti:
@@ -2359,6 +2363,145 @@ proc __lwr_call_member, lwrsp, lwrn, lwrdst
 	mov	ecx, 8
 	xor	r8d, r8d
 	call	lwr_load
+	return
+
+  .chk_float:
+	; Deterministic f32/f64 math intrinsics and bit-casts lower inline to pure IR.
+	mov	rdi, [rbx + LwrState.tree]
+	mov	rdi, [rdi + Ast.names]
+	mov	esi, [lwrnm]
+	call	intern_bytes
+	cmp	rdx, 3
+	je	.f_len3
+	cmp	rdx, 5
+	je	.f_len5
+	cmp	rdx, 6
+	je	.f_len6
+	cmp	rdx, 10
+	je	.f_len10
+	jmp	.pre_iface
+  .f_len3:
+	cmp	word [rax], 'ab'
+	jne	.f_try_min
+	cmp	byte [rax + 2], 's'
+	jne	.pre_iface
+	mov	r12d, BFA_OP_FABS
+	jmp	.emit_f_un
+  .f_try_min:
+	cmp	word [rax], 'mi'
+	jne	.f_try_max
+	cmp	byte [rax + 2], 'n'
+	jne	.pre_iface
+	mov	r12d, BFA_OP_FMIN
+	jmp	.emit_f_bin
+  .f_try_max:
+	cmp	word [rax], 'ma'
+	jne	.pre_iface
+	cmp	byte [rax + 2], 'x'
+	jne	.pre_iface
+	mov	r12d, BFA_OP_FMAX
+	jmp	.emit_f_bin
+  .f_len5:
+	cmp	dword [rax], 'radi'
+	jne	.pre_iface
+	cmp	byte [rax + 4], 'x'
+	jne	.pre_iface
+	mov	r12d, BFA_OP_FSQRT
+	jmp	.emit_f_un
+  .f_len6:
+	cmp	dword [rax], 'tect'
+	jne	.f_try_trunca
+	cmp	word [rax + 4], 'um'
+	jne	.pre_iface
+	mov	r12d, BFA_OP_FCEIL
+	jmp	.emit_f_un
+  .f_try_trunca:
+	cmp	dword [rax], 'trun'
+	jne	.pre_iface
+	cmp	word [rax + 4], 'ca'
+	jne	.pre_iface
+	mov	r12d, BFA_OP_FTRUNCI
+	jmp	.emit_f_un
+  .f_len10:
+	cmp	dword [rax], 'pavi'
+	jne	.f_try_octeti_u
+	cmp	dword [rax + 4], 'ment'
+	jne	.pre_iface
+	cmp	word [rax + 8], 'um'
+	jne	.pre_iface
+	mov	r12d, BFA_OP_FFLOOR
+	jmp	.emit_f_un
+  .f_try_octeti_u:
+	cmp	dword [rax], 'octe'
+	jne	.pre_iface
+	cmp	dword [rax + 4], 'ti_u'
+	jne	.pre_iface
+	mov	r12d, BFA_OP_BITCAST
+	jmp	.emit_f_un
+
+  .chk_int_bits:
+	; u32.ad_f32() / u64.ad_f64() bit-casts lower inline to BFA_OP_BITCAST.
+	mov	rdi, [rbx + LwrState.tree]
+	mov	rdi, [rdi + Ast.names]
+	mov	esi, [lwrnm]
+	call	intern_bytes
+	cmp	rdx, 6
+	jne	.pre_iface
+	cmp	dword [rax], 'ad_f'
+	jne	.pre_iface
+	mov	r12d, BFA_OP_BITCAST
+	jmp	.emit_f_un
+
+  .emit_f_un:
+	mov	rdi, rbx
+	mov	esi, [lwrn]
+	call	__lwr_nty
+	mov	rdi, rbx
+	mov	esi, eax
+	call	lwr_ty_ir
+	mov	[lwrir], eax
+	mov	rdi, rbx
+	mov	esi, [lwrrecv]
+	call	lwr_expr
+	mov	r13d, eax
+	mov	rdi, rbx
+	mov	esi, r12d
+	xor	rdx, rdx
+	mov	ecx, [lwrir]
+	mov	r8d, r13d
+	xor	r9, r9
+	call	lwr_emit
+	return
+
+  .emit_f_bin:
+	mov	rdi, rbx
+	mov	esi, [lwrn]
+	call	__lwr_nty
+	mov	rdi, rbx
+	mov	esi, eax
+	call	lwr_ty_ir
+	mov	[lwrir], eax
+	mov	rdi, rbx
+	mov	esi, [lwrrecv]
+	call	lwr_expr
+	mov	r13d, eax
+	mov	rdi, rbx
+	mov	esi, [lwrn]
+	call	__lwr_node
+	mov	esi, [rax + AstNode.b]
+	mov	rdi, rbx
+	xor	edx, edx
+	call	__lwr_listat
+	mov	rdi, rbx
+	mov	esi, eax
+	call	lwr_expr
+	mov	r9d, eax
+	mov	rdi, rbx
+	mov	esi, r12d
+	xor	rdx, rdx
+	mov	ecx, [lwrir]
+	mov	r8d, r13d
+	call	lwr_emit
 	return
 
   .pre_iface:
