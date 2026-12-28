@@ -494,8 +494,23 @@ exs_u_i = exs_u_i + 1ULL;
 while (exs_u_i < exs_u_n && ExsF_is_ident_cont(((*exs_u_c)).exs_u_src[exs_u_i])) {
 exs_u_i = exs_u_i + 1ULL;
 }
-if (ExsF_push_tok(exs_u_c, 1ULL, exs_u_st, (((uint32_t)(exs_u_i))) - exs_u_st, exs_u_line) != 0ULL) {
+uint32_t exs_u_ilen = (((uint32_t)(exs_u_i))) - exs_u_st; (void)exs_u_ilen;
+if (exs_u_ilen == 6ULL && ((*exs_u_c)).exs_u_src[((uint64_t)(exs_u_st))] == 115ULL && ((*exs_u_c)).exs_u_src[((uint64_t)((exs_u_st + 1ULL)))] == 104ULL && ((*exs_u_c)).exs_u_src[((uint64_t)((exs_u_st + 2ULL)))] == 97ULL && ((*exs_u_c)).exs_u_src[((uint64_t)((exs_u_st + 3ULL)))] == 50ULL && ((*exs_u_c)).exs_u_src[((uint64_t)((exs_u_st + 4ULL)))] == 53ULL && ((*exs_u_c)).exs_u_src[((uint64_t)((exs_u_st + 5ULL)))] == 54ULL && exs_u_i + 1ULL < exs_u_n && ((*exs_u_c)).exs_u_src[exs_u_i] == 45ULL && ExsF_is_hex_digit(((*exs_u_c)).exs_u_src[exs_u_i + 1ULL])) {
+exs_u_i = exs_u_i + 1ULL;
+while (exs_u_i < exs_u_n && ExsF_is_hex_digit(((*exs_u_c)).exs_u_src[exs_u_i])) {
+exs_u_i = exs_u_i + 1ULL;
+}
+if (exs_u_i < exs_u_n && ExsF_is_ident_cont(((*exs_u_c)).exs_u_src[exs_u_i])) {
+return ExsF_set_err(exs_u_c, 18ULL, exs_u_line);
+}
+if (ExsF_push_tok(exs_u_c, 4ULL, exs_u_st, (((uint32_t)(exs_u_i))) - exs_u_st, exs_u_line) != 0ULL) {
 return 1ULL;
+}
+}
+else {
+if (ExsF_push_tok(exs_u_c, 1ULL, exs_u_st, exs_u_ilen, exs_u_line) != 0ULL) {
+return 1ULL;
+}
 }
 }
 else if (exs_u_b >= 48ULL && exs_u_b <= 57ULL) {
