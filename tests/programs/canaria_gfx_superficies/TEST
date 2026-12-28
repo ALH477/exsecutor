@@ -1,0 +1,9 @@
+# The hardware-agnostic graphics canary: examples/canaries/gfx_superficies.exsc,
+# one copy of the program as in saluta/. A pure software 32x32 RGBA8 renderer
+# (background gradient, shaded SDF disc, flat edge-function triangle) hashes
+# its framebuffer with FNV-1a, compares it in-program with a golden from an
+# independent Python model, and prints the hash plus a 16x8 ASCII summary.
+# Exit 0 means the golden matched. It uses radix_quadrata, so the C builds
+# need the phase's -fno-math-errno. Reference and gcc/clang -O0/-O2 through
+# --emitte c are all held to expected.out.
+TEST: expect-exit=0 sources=examples/canaries/gfx_superficies.exsc
