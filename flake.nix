@@ -652,7 +652,7 @@
             runHook postInstallCheck
           '';
           passthru = (old.passthru or { }) // {
-            potestates = potestates; syscalls;
+            inherit potestates syscalls;
             # The allow-list line for a systemd unit (docs/design/guards.md):
             # the audited set plus execve, which the launcher needs because
             # the filter is installed before it execs the binary. systemd adds
