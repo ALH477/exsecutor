@@ -1,0 +1,235 @@
+// examples/canaries/gfx_superficies.exsc -- the hardware-agnostic graphics canary.
+//
+// A preemptive canary (examples/canaries/README.md): a pure software
+// renderer into a linear RGBA8 framebuffer, with no window, GPU, display
+// server or host graphics API anywhere. The renderer is the
+// hardware-agnostic core; presenting the buffer is a host adapter's job and
+// is deliberately not part of this program.
+//
+// THE RENDERER IS ZERO-CAPABILITY. Every function above `initium` takes no
+// capability and declares no `poscit` row: pixels are a function of their
+// coordinates only. Authority enters once, in `initium`, as `Christus`, and
+// only `ambitus` is derived, to report. The suite audits the binary against
+// Christus,ambitus.
+//
+// THE FRAME: 32x32 RGBA8, row-major, four bytes per pixel.
+//   1. a background gradient, r = 8x, g = 8y, b = 96;
+//   2. a shaded disc as a signed distance field: d = sqrt((x-cx)^2 +
+//      (y-cy)^2) - r, one-pixel linear coverage clamp(1/2 - d, 0, 1), and a
+//      Lambert term from the sphere normal's z, sqrt(1 - q^2), lit from
+//      above; blended over the background;
+//   3. a flat triangle by edge functions, the pictura convention
+//      E(x,y) = (x1-x0)*(y-y0) - (y1-y0)*(x-x0), covered when all three
+//      are >= 0, blended at 3/4 opacity.
+// Pixel centers are at integer coordinates. All arithmetic is f64 in the
+// order written; `radix_quadrata` is the correctly rounded square root.
+//
+// THE CHECK: FNV-1a 64 over the 4096 framebuffer bytes, compared with a
+// golden from an independent Python model of the same arithmetic. The
+// harness also prints a 16x8 ASCII summary (each character averages a 2x4
+// block's luminance) so a person can see the frame in a terminal, and
+// returns 0 only on the golden match.
+
+structura Superficies {
+    p: acies<u8, 4096>
+    latitudo: mensura
+    altitudo: mensura
+}
+
+functio superficies_nova() -> Superficies {
+    redde Superficies { p: [0; 4096], latitudo: 32, altitudo: 32 };
+}
+
+functio pone_pixel(s: &mutabilis Superficies, x: mensura, y: mensura, r: u8, g: u8, b: u8, a: u8) -> unit {
+    firma i: mensura = (y * (*s).latitudo + x) * 4;
+    (*s).p[i] = r;
+    (*s).p[i + 1] = g;
+    (*s).p[i + 2] = b;
+    (*s).p[i + 3] = a;
+    redde;
+}
+
+functio lege_canal(s: &Superficies, x: mensura, y: mensura, c: mensura) -> u8 {
+    redde (*s).p[(y * (*s).latitudo + x) * 4 + c];
+}
+
+functio stringe(v: f64, lo: f64, hi: f64) -> f64 {
+    mutabilis r: f64 = v;
+    si r lt lo {
+        r = lo;
+    }
+    si r gt hi {
+        r = hi;
+    }
+    redde r;
+}
+
+// src over dst with coverage c in [0, 1], truncated to a byte.
+functio misce(dst: u8, src: f64, c: f64) -> u8 {
+    firma d: f64 = dst sicut f64;
+    firma v: f64 = d + (src - d) * c;
+    firma q: f64 = stringe(v, 0.0, 255.0);
+    redde q sicut u8;
+}
+
+functio acies_functio(x0: f64, y0: f64, x1: f64, y1: f64, x: f64, y: f64) -> f64 {
+    redde (x1 - x0) * (y - y0) - (y1 - y0) * (x - x0);
+}
+
+functio redde_scenam(s: &mutabilis Superficies) -> unit {
+    // Disc: center (12.5, 13.0), radius 9.0.
+    firma cx: f64 = 12.5;
+    firma cy: f64 = 13.0;
+    firma rr: f64 = 9.0;
+    // Triangle vertices, ordered so the interior has all edges >= 0.
+    firma ax: f64 = 30.0;
+    firma ay: f64 = 3.0;
+    firma bx: f64 = 29.0;
+    firma by: f64 = 26.0;
+    firma gx: f64 = 17.0;
+    firma gy: f64 = 29.0;
+
+    per yy in 0..32 {
+        per xx in 0..32 {
+            firma px: f64 = xx sicut f64;
+            firma py: f64 = yy sicut f64;
+
+            // 1. background
+            mutabilis r: f64 = 8.0 * px;
+            mutabilis g: f64 = 8.0 * py;
+            mutabilis b: f64 = 96.0;
+
+            // 2. shaded SDF disc
+            firma dx: f64 = px - cx;
+            firma dy: f64 = py - cy;
+            firma dist: f64 = radix_quadrata (dx * dx + dy * dy);
+            firma d: f64 = dist - rr;
+            firma cov: f64 = stringe(0.5 - d, 0.0, 1.0);
+            si cov gt 0.0 {
+                firma q: f64 = stringe(dist / rr, 0.0, 1.0);
+                firma nz: f64 = radix_quadrata (1.0 - q * q);
+                // light direction (0, -1, 1) normalized: the z term is nz,
+                // the y term is -dy/r, both over sqrt(2).
+                firma lum: f64 = stringe((nz - dy / rr) * 0.7071067811865476, 0.0, 1.0);
+                firma sr: f64 = 40.0 + 215.0 * lum;
+                firma sg: f64 = 30.0 + 170.0 * lum;
+                firma sb: f64 = 20.0 + 60.0 * lum;
+                r = r + (sr - r) * cov;
+                g = g + (sg - g) * cov;
+                b = b + (sb - b) * cov;
+            }
+
+            // 3. flat triangle
+            firma e0: f64 = acies_functio(ax, ay, bx, by, px, py);
+            firma e1: f64 = acies_functio(bx, by, gx, gy, px, py);
+            firma e2: f64 = acies_functio(gx, gy, ax, ay, px, py);
+            si e0 ge 0.0 {
+                si e1 ge 0.0 {
+                    si e2 ge 0.0 {
+                        r = r + (60.0 - r) * 0.75;
+                        g = g + (220.0 - g) * 0.75;
+                        b = b + (200.0 - b) * 0.75;
+                    }
+                }
+            }
+
+            firma rc: f64 = stringe(r, 0.0, 255.0);
+            firma gc: f64 = stringe(g, 0.0, 255.0);
+            firma bc: f64 = stringe(b, 0.0, 255.0);
+            pone_pixel(s, xx, yy, rc sicut u8, gc sicut u8, bc sicut u8, 255);
+        }
+    }
+    redde;
+}
+
+functio mul_wrap(a: u64, b: u64) -> u64 {
+    firma al: u64 = a & 0xffffffff;
+    firma ah: u64 = a >> 32;
+    firma bl: u64 = b & 0xffffffff;
+    firma bh: u64 = b >> 32;
+    firma ll: u64 = al * bl;
+    firma mm: u64 = (al * bh +% ah * bl) << 32;
+    redde ll +% mm;
+}
+
+functio fnv_superficies(s: &Superficies) -> u64 {
+    mutabilis h: u64 = 14695981039346656037;
+    per i in 0..4096 {
+        h = h ^ ((*s).p[i] sicut u64);
+        h = mul_wrap(h, 1099511628211);
+    }
+    redde h;
+}
+
+functio scribe_hex64(s: Scriptor, v: u64) -> mensura {
+    mutabilis w: mensura = 0;
+    per i in 0..16 {
+        firma k: u64 = 60 - 4 * (i sicut u64);
+        firma d: u64 = (v >> k) & 15;
+        mutabilis c: u64 = 48 + d;
+        si d ge 10 {
+            c = 87 + d;
+        }
+        w = w + s.scribe_octeto(c sicut u8);
+    }
+    redde w;
+}
+
+// 16x8 characters; each covers 2x4 pixels. Luminance is the integer
+// (3r + 6g + b) / 10, averaged over the block, mapped onto ten glyphs.
+functio scribe_ascii(w0: Scriptor, s: &Superficies) -> mensura {
+    mutabilis w: mensura = w0.scribe_octeto(10);
+    per cy in 0..8 {
+        per cx in 0..16 {
+            mutabilis sum: u64 = 0;
+            per j in 0..4 {
+                per i in 0..2 {
+                    firma x: mensura = cx * 2 + i;
+                    firma y: mensura = cy * 4 + j;
+                    firma r: u64 = lege_canal(s, x, y, 0) sicut u64;
+                    firma g: u64 = lege_canal(s, x, y, 1) sicut u64;
+                    firma b: u64 = lege_canal(s, x, y, 2) sicut u64;
+                    sum = sum + (3 * r + 6 * g + b) / 10;
+                }
+            }
+            firma lum: u64 = sum / 8;
+            mutabilis k: u64 = lum * 10 / 256;
+            si k gt 9 {
+                k = 9;
+            }
+            // glyphs " .:-=+*#%@" by index
+            mutabilis c: u8 = 32;
+            si k eq 1 { c = 46; }
+            si k eq 2 { c = 58; }
+            si k eq 3 { c = 45; }
+            si k eq 4 { c = 61; }
+            si k eq 5 { c = 43; }
+            si k eq 6 { c = 42; }
+            si k eq 7 { c = 35; }
+            si k eq 8 { c = 37; }
+            si k eq 9 { c = 64; }
+            w = w + w0.scribe_octeto(c);
+        }
+        w = w + w0.scribe_octeto(10);
+    }
+    redde w;
+}
+
+publica functio initium(m: Christus) -> u8 {
+    firma a = m.ambitus();
+    sub ambitus = a;
+    firma s = Scriptor.ad_exitum(a);
+
+    mutabilis fb = superficies_nova();
+    redde_scenam(fb);
+    firma h: u64 = fnv_superficies(fb);
+
+    mutabilis w: mensura = s.scribe("gfx_superficies 32x32 rgba8 fnv1a=");
+    w = w + scribe_hex64(s, h);
+    w = w + scribe_ascii(s, fb);
+
+    si h ne 0x0d3e3809dd9e4380 {
+        redde 1;
+    }
+    redde 0;
+}
