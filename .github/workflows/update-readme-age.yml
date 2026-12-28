@@ -1,0 +1,45 @@
+# SPDX-FileCopyrightText: 2026 DeMoD LLC
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Keeps the project-age line in README.md (between the
+# <!-- exsecutor:age:start --> and <!-- exsecutor:age:end --> markers) current.
+# tools/update-readme-age.py counts calendar months and days, in UTC, from the
+# repository's creation date, 2026-09-11. A commit is made only when that line
+# changed. The default workflow token is read-only in this repository, so this
+# workflow asks for contents: write itself.
+name: update-readme-age
+
+on:
+  schedule:
+    - cron: '0 8 * * *'   # 08:00 UTC = midnight PST (01:00 PDT)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-readme-age
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11 # v4.1.1
+        with:
+          ref: main
+
+      - name: Update the project-age line
+        run: python3 tools/update-readme-age.py
+
+      - name: Commit and push only when the line changed
+        run: |
+          if git diff --quiet -- README.md; then
+            echo "README.md project age is already current; nothing to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md
+          git commit -m "docs(readme): update project age [skip ci]"
+          git push origin HEAD:main
