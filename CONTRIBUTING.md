@@ -278,6 +278,14 @@ because §3.9 refused the obvious version of it: `imprimere` is attested Latin
 for *print*, so Gutenberg enters only as an eponym. Put a proposal under
 `prototypes/lexicon/` with the same shape and the next number.
 
+## Stability and governance
+
+`docs/STABILITY.md` says what a version number promises before and after
+1.0, which parts of the language, command line and C11 output form the 1.0
+stability surface, and how deprecations and breaking changes are announced.
+`docs/GOVERNANCE.md` says who maintains the project, the licence, the checks
+a pull request must pass, and how language and tooling proposals are made.
+
 ## Copyright and outside contributions
 
 DeMoD LLC holds the copyright in this repository's own work. The licence is
