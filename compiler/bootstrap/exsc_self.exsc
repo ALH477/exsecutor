@@ -760,45 +760,173 @@ functio parse_bitand(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
 }
 
 functio parse_shift(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
-    si parse_add(c, s) ne 0 { redde 1; }
-    dum cur_kind(c) eq 30 vel cur_kind(c) eq 31 {
-        firma op: u8 = cur_kind(c);
-        (*c).cur = (*c).cur + 1;
-        si op eq 30 { firma _w = emit_str(c, s, " << "); }
-        aliter { firma _w = emit_str(c, s, " >> "); }
+    si (*c).emit_on eq 0 {
         si parse_add(c, s) ne 0 { redde 1; }
+        dum cur_kind(c) eq 30 vel cur_kind(c) eq 31 {
+            (*c).cur = (*c).cur + 1;
+            si parse_add(c, s) ne 0 { redde 1; }
+        }
+        redde 0;
+    }
+    firma save_cur: mensura = (*c).cur;
+    mutabilis ops: acies<u8, 256> = [0; 256];
+    mutabilis nops: mensura = 0;
+    (*c).emit_on = 0;
+    si parse_add(c, s) ne 0 {
+        (*c).emit_on = 1;
+        redde 1;
+    }
+    dum cur_kind(c) eq 30 vel cur_kind(c) eq 31 {
+        si nops ge 256 {
+            (*c).emit_on = 1;
+            redde set_err(c, 32, cur_line(c));
+        }
+        ops[nops] = cur_kind(c);
+        nops = nops + 1;
+        (*c).cur = (*c).cur + 1;
+        si parse_add(c, s) ne 0 {
+            (*c).emit_on = 1;
+            redde 1;
+        }
+    }
+    (*c).emit_on = 1;
+    (*c).cur = save_cur;
+    si nops eq 0 { redde parse_add(c, s); }
+    mutabilis k: mensura = nops;
+    dum k gt 0 {
+        k = k - 1;
+        si ops[k] eq 30 { firma _w = emit_str(c, s, "EXS_SHL("); }
+        aliter { firma _w = emit_str(c, s, "EXS_SHR("); }
+    }
+    si parse_add(c, s) ne 0 { redde 1; }
+    mutabilis j: mensura = 0;
+    dum j lt nops {
+        (*c).cur = (*c).cur + 1;
+        firma _w1 = emit_str(c, s, ", ");
+        si parse_add(c, s) ne 0 { redde 1; }
+        firma _w2 = emit_str(c, s, ")");
+        j = j + 1;
     }
     redde 0;
 }
 
 functio parse_add(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
-    si parse_mul(c, s) ne 0 { redde 1; }
-    dum cur_kind(c) eq 22 vel cur_kind(c) eq 23 vel cur_kind(c) eq 36 vel cur_kind(c) eq 37 {
-        firma op: u8 = cur_kind(c);
-        (*c).cur = (*c).cur + 1;
-        si op eq 22 vel op eq 36 { firma _w = emit_str(c, s, " + "); }
-        aliter { firma _w = emit_str(c, s, " - "); }
+    si (*c).emit_on eq 0 {
         si parse_mul(c, s) ne 0 { redde 1; }
+        dum cur_kind(c) eq 22 vel cur_kind(c) eq 23 vel cur_kind(c) eq 36 vel cur_kind(c) eq 37 {
+            (*c).cur = (*c).cur + 1;
+            si parse_mul(c, s) ne 0 { redde 1; }
+        }
+        redde 0;
+    }
+    firma save_cur: mensura = (*c).cur;
+    mutabilis ops: acies<u8, 256> = [0; 256];
+    mutabilis nops: mensura = 0;
+    (*c).emit_on = 0;
+    si parse_mul(c, s) ne 0 {
+        (*c).emit_on = 1;
+        redde 1;
+    }
+    dum cur_kind(c) eq 22 vel cur_kind(c) eq 23 vel cur_kind(c) eq 36 vel cur_kind(c) eq 37 {
+        si nops ge 256 {
+            (*c).emit_on = 1;
+            redde set_err(c, 32, cur_line(c));
+        }
+        ops[nops] = cur_kind(c);
+        nops = nops + 1;
+        (*c).cur = (*c).cur + 1;
+        si parse_mul(c, s) ne 0 {
+            (*c).emit_on = 1;
+            redde 1;
+        }
+    }
+    (*c).emit_on = 1;
+    (*c).cur = save_cur;
+    si nops eq 0 { redde parse_mul(c, s); }
+    mutabilis k: mensura = nops;
+    dum k gt 0 {
+        k = k - 1;
+        firma op: u8 = ops[k];
+        si op eq 22 { firma _w = emit_str(c, s, "EXS_ADD("); }
+        aliter si op eq 23 { firma _w = emit_str(c, s, "EXS_SUB("); }
+        aliter si op eq 36 { firma _w = emit_str(c, s, "EXS_WADD("); }
+        aliter { firma _w = emit_str(c, s, "EXS_WSUB("); }
+    }
+    si parse_mul(c, s) ne 0 { redde 1; }
+    mutabilis j: mensura = 0;
+    dum j lt nops {
+        (*c).cur = (*c).cur + 1;
+        firma _w1 = emit_str(c, s, ", ");
+        si parse_mul(c, s) ne 0 { redde 1; }
+        firma _w2 = emit_str(c, s, ")");
+        j = j + 1;
     }
     redde 0;
 }
 
 functio parse_mul(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
-    // Handle /, % with checked helpers via lookahead or direct emission
-    si parse_cast(c, s) ne 0 { redde 1; }
-    dum cur_kind(c) eq 24 vel cur_kind(c) eq 25 vel cur_kind(c) eq 26 vel cur_kind(c) eq 38 {
-        firma op: u8 = cur_kind(c);
-        (*c).cur = (*c).cur + 1;
-        si op eq 24 vel op eq 38 { firma _w = emit_str(c, s, " * "); }
-        aliter si op eq 25 { firma _w = emit_str(c, s, " / exs_nz("); }
-        aliter { firma _w = emit_str(c, s, " % exs_nz("); }
+    si (*c).emit_on eq 0 {
         si parse_cast(c, s) ne 0 { redde 1; }
-        si op eq 25 vel op eq 26 { firma _w = emit_str(c, s, ")"); }
+        dum cur_kind(c) eq 24 vel cur_kind(c) eq 25 vel cur_kind(c) eq 26 vel cur_kind(c) eq 38 {
+            (*c).cur = (*c).cur + 1;
+            si parse_cast(c, s) ne 0 { redde 1; }
+        }
+        redde 0;
+    }
+    firma save_cur: mensura = (*c).cur;
+    mutabilis ops: acies<u8, 256> = [0; 256];
+    mutabilis nops: mensura = 0;
+    (*c).emit_on = 0;
+    si parse_cast(c, s) ne 0 {
+        (*c).emit_on = 1;
+        redde 1;
+    }
+    dum cur_kind(c) eq 24 vel cur_kind(c) eq 25 vel cur_kind(c) eq 26 vel cur_kind(c) eq 38 {
+        si nops ge 256 {
+            (*c).emit_on = 1;
+            redde set_err(c, 32, cur_line(c));
+        }
+        ops[nops] = cur_kind(c);
+        nops = nops + 1;
+        (*c).cur = (*c).cur + 1;
+        si parse_cast(c, s) ne 0 {
+            (*c).emit_on = 1;
+            redde 1;
+        }
+    }
+    (*c).emit_on = 1;
+    (*c).cur = save_cur;
+    si nops eq 0 { redde parse_cast(c, s); }
+    mutabilis k: mensura = nops;
+    dum k gt 0 {
+        k = k - 1;
+        firma op: u8 = ops[k];
+        si op eq 24 { firma _w = emit_str(c, s, "EXS_MUL("); }
+        aliter si op eq 25 { firma _w = emit_str(c, s, "EXS_DIV("); }
+        aliter si op eq 26 { firma _w = emit_str(c, s, "EXS_REM("); }
+        aliter { firma _w = emit_str(c, s, "EXS_WMUL("); }
+    }
+    si parse_cast(c, s) ne 0 { redde 1; }
+    mutabilis j: mensura = 0;
+    dum j lt nops {
+        (*c).cur = (*c).cur + 1;
+        firma _w1 = emit_str(c, s, ", ");
+        si parse_cast(c, s) ne 0 { redde 1; }
+        firma _w2 = emit_str(c, s, ")");
+        j = j + 1;
     }
     redde 0;
 }
 
 functio parse_cast(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
+    si (*c).emit_on eq 0 {
+        si parse_unary(c, s) ne 0 { redde 1; }
+        si cur_is_kw(c, "sicut") {
+            (*c).cur = (*c).cur + 1;
+            firma _tk = parse_and_emit_type(c, s);
+        }
+        redde 0;
+    }
     // Peek ahead to see if `sicut` follows a simple unary? In C, cast is prefix,
     // so we save token position to parse unary cleanly, or wrap via (Type)(expr)
     // by scanning ahead for `sicut` after the unary expression!
@@ -833,7 +961,7 @@ functio parse_cast(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
 functio parse_unary(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
     si cur_kind(c) eq 23 {
         (*c).cur = (*c).cur + 1;
-        firma _w = emit_str(c, s, "(-");
+        firma _w = emit_str(c, s, "EXS_NEG(");
         si parse_unary(c, s) ne 0 { redde 1; }
         firma _w2 = emit_str(c, s, ")");
         redde 0;
@@ -1456,8 +1584,49 @@ functio emit_c_prologue(c: &mutabilis State, s: Scriptor) -> u8 poscit sicut s {
     firma _pf = emit_str(c, s, "static inline uint64_t exs_h_scribe(ExsScriptor *s, ExsTextus t) { return exsrt_scriptor_scribe((unsigned char *)s, (unsigned char *)&t); }\n");
     firma _pg = emit_str(c, s, "static inline uint64_t exs_h_scribe_octeto(ExsScriptor *s, uint64_t b) { return exsrt_scriptor_scribe_octeto((unsigned char *)s, b); }\n");
     firma _ph = emit_str(c, s, "static inline uint16_t exs_h_lege_octeto(ExsLector *l) { return (uint16_t)exsrt_lector_lege_octeto((unsigned char *)l); }\n");
-    firma _pi = emit_str(c, s, "static inline uint8_t exs_textus_octeto(ExsTextus t, uint64_t i) { if (i >= t.len) exsrt_abortus(1); return t.ptr[i]; }\n");
-    firma _pj = emit_str(c, s, "static inline uint64_t exs_nz(uint64_t d) { if (d == 0) exsrt_abortus(1); return d; }\n\n");
+    firma _pi = emit_str(c, s, "static inline uint8_t exs_textus_octeto(ExsTextus t, uint64_t i) { if (i >= t.len) exsrt_abortus(1); return t.ptr[i]; }\n\n");
+    firma _q0 = emit_str(c, s, "#if defined(__GNUC__) || defined(__clang__)\n#define EXS_UNUSED __attribute__((unused))\n#else\n#define EXS_UNUSED\n#endif\n");
+    firma _q1 = emit_str(c, s, "static inline EXS_UNUSED uint64_t exsi_mask(unsigned n) { return n == 64 ? UINT64_MAX : (UINT64_C(1) << n) - 1; }\n");
+    firma _q2 = emit_str(c, s, "static inline EXS_UNUSED uint64_t exsi_norm_u(uint64_t x, unsigned n) { return x & exsi_mask(n); }\n");
+    firma _q3 = emit_str(c, s, "static inline EXS_UNUSED uint64_t exsi_norm_i(uint64_t x, unsigned n) { uint64_t s = UINT64_C(1) << (n - 1); return ((x & exsi_mask(n)) ^ s) - s; }\n");
+    firma _q4 = emit_str(c, s, "static inline EXS_UNUSED int64_t exsi_i64_from_bits(uint64_t b) { int64_t s; __builtin_memcpy(&s, &b, sizeof s); return s; }\n");
+    firma _q5 = emit_str(c, s, "static inline EXS_UNUSED uint64_t exsi_add_u(uint64_t a, uint64_t b, unsigned n) { uint64_t t = a + b; if (n == 64 ? t < a : t > exsi_mask(n)) { exsrt_abortus(1); for (;;) {} } return t; }\n");
+    firma _q6 = emit_str(c, s, "static inline EXS_UNUSED uint64_t exsi_add_i(uint64_t a, uint64_t b, unsigned n) { uint64_t t = a + b; if (n == 64 ? ((((a ^ t) & (b ^ t)) >> 63) != 0) : exsi_norm_i(t, n) != t) { exsrt_abortus(1); for (;;) {} } return t; }\n");
+    firma _q7 = emit_str(c, s, "static inline EXS_UNUSED uint64_t exsi_sub_u(uint64_t a, uint64_t b, unsigned n) { uint64_t t = a - b; if (n == 64 ? a < b : t > exsi_mask(n)) { exsrt_abortus(1); for (;;) {} } return t; }\n");
+    firma _q8 = emit_str(c, s, "static inline EXS_UNUSED uint64_t exsi_sub_i(uint64_t a, uint64_t b, unsigned n) { uint64_t t = a - b; if (n == 64 ? ((((a ^ b) & (a ^ t)) >> 63) != 0) : exsi_norm_i(t, n) != t) { exsrt_abortus(1); for (;;) {} } return t; }\n");
+    firma _q9 = emit_str(c, s, "static inline EXS_UNUSED uint64_t exsi_mul_u(uint64_t a, uint64_t b, unsigned n) { if (n <= 32) { uint64_t t = a * b; if (t > exsi_mask(n)) { exsrt_abortus(1); for (;;) {} } return t; } if (a != 0 && b > exsi_mask(n) / a) { exsrt_abortus(1); for (;;) {} } return a * b; }\n");
+    firma _qa = emit_str(c, s, "static inline EXS_UNUSED uint64_t exsi_mul_i(uint64_t a, uint64_t b, unsigned n) { uint64_t sa = a >> 63, sb = b >> 63, ma = sa ? 0 - a : a, mb = sb ? 0 - b : b, neg = sa ^ sb, lim = neg ? UINT64_C(1) << (n - 1) : (UINT64_C(1) << (n - 1)) - 1; if (ma != 0 && mb > lim / ma) { exsrt_abortus(1); for (;;) {} } uint64_t p = ma * mb; return neg ? 0 - p : p; }\n");
+    firma _qb = emit_str(c, s, "static inline EXS_UNUSED uint64_t exsi_div_u(uint64_t a, uint64_t b, unsigned n) { (void)n; if (b == 0) { exsrt_abortus(1); for (;;) {} } return a / b; }\n");
+    firma _qc = emit_str(c, s, "static inline EXS_UNUSED uint64_t exsi_rem_u(uint64_t a, uint64_t b, unsigned n) { (void)n; if (b == 0) { exsrt_abortus(1); for (;;) {} } return a % b; }\n");
+    firma _qd = emit_str(c, s, "static inline EXS_UNUSED uint64_t exsi_div_i(uint64_t a, uint64_t b, unsigned n) { if (b == 0) { exsrt_abortus(1); for (;;) {} } if (a == 0 - (UINT64_C(1) << (n - 1)) && b == UINT64_MAX) { exsrt_abortus(1); for (;;) {} } uint64_t sa = a >> 63, sb = b >> 63, ma = sa ? 0 - a : a, mb = sb ? 0 - b : b, q = ma / mb; return (sa ^ sb) ? 0 - q : q; }\n");
+    firma _qe = emit_str(c, s, "static inline EXS_UNUSED uint64_t exsi_rem_i(uint64_t a, uint64_t b, unsigned n) { if (b == 0) { exsrt_abortus(1); for (;;) {} } if (a == 0 - (UINT64_C(1) << (n - 1)) && b == UINT64_MAX) { exsrt_abortus(1); for (;;) {} } uint64_t sa = a >> 63, sb = b >> 63, ma = sa ? 0 - a : a, mb = sb ? 0 - b : b, r = ma % mb; return sa ? 0 - r : r; }\n");
+    firma _qf = emit_str(c, s, "static inline EXS_UNUSED uint64_t exsi_shl_u(uint64_t a, uint64_t c, unsigned n) { if (c >= n) { exsrt_abortus(1); for (;;) {} } return exsi_norm_u(a << c, n); }\n");
+    firma _qg = emit_str(c, s, "static inline EXS_UNUSED uint64_t exsi_shl_i(uint64_t a, uint64_t c, unsigned n) { if (c >= n) { exsrt_abortus(1); for (;;) {} } return exsi_norm_i(a << c, n); }\n");
+    firma _qh = emit_str(c, s, "static inline EXS_UNUSED uint64_t exsi_shr_u(uint64_t a, uint64_t c, unsigned n) { if (c >= n) { exsrt_abortus(1); for (;;) {} } return a >> c; }\n");
+    firma _qi = emit_str(c, s, "static inline EXS_UNUSED uint64_t exsi_shr_i(uint64_t a, uint64_t c, unsigned n) { if (c >= n) { exsrt_abortus(1); for (;;) {} } return c == 0 ? a : (a >> c) | ((0 - (a >> 63)) << (64 - c)); }\n");
+    firma _qj = emit_str(c, s, "#define EXS_DEF_U(T, S, N) static inline EXS_UNUSED T exs_add_##S(T a, T b) { return (T)exsi_add_u((uint64_t)a, (uint64_t)b, N); } static inline EXS_UNUSED T exs_sub_##S(T a, T b) { return (T)exsi_sub_u((uint64_t)a, (uint64_t)b, N); } static inline EXS_UNUSED T exs_mul_##S(T a, T b) { return (T)exsi_mul_u((uint64_t)a, (uint64_t)b, N); } static inline EXS_UNUSED T exs_div_##S(T a, T b) { return (T)exsi_div_u((uint64_t)a, (uint64_t)b, N); } static inline EXS_UNUSED T exs_rem_##S(T a, T b) { return (T)exsi_rem_u((uint64_t)a, (uint64_t)b, N); } static inline EXS_UNUSED T exs_shl_##S(T a, uint64_t c) { return (T)exsi_shl_u((uint64_t)a, c, N); } static inline EXS_UNUSED T exs_shr_##S(T a, uint64_t c) { return (T)exsi_shr_u((uint64_t)a, c, N); } static inline EXS_UNUSED T exs_wadd_##S(T a, T b) { return (T)((uint64_t)a + (uint64_t)b); } static inline EXS_UNUSED T exs_wsub_##S(T a, T b) { return (T)((uint64_t)a - (uint64_t)b); } static inline EXS_UNUSED T exs_wmul_##S(T a, T b) { return (T)((uint64_t)a * (uint64_t)b); }\n");
+    firma _qk = emit_str(c, s, "#define EXS_DEF_I(T, S, N) static inline EXS_UNUSED T exs_add_##S(T a, T b) { return (T)exsi_i64_from_bits(exsi_add_i((uint64_t)(int64_t)a, (uint64_t)(int64_t)b, N)); } static inline EXS_UNUSED T exs_sub_##S(T a, T b) { return (T)exsi_i64_from_bits(exsi_sub_i((uint64_t)(int64_t)a, (uint64_t)(int64_t)b, N)); } static inline EXS_UNUSED T exs_mul_##S(T a, T b) { return (T)exsi_i64_from_bits(exsi_mul_i((uint64_t)(int64_t)a, (uint64_t)(int64_t)b, N)); } static inline EXS_UNUSED T exs_div_##S(T a, T b) { return (T)exsi_i64_from_bits(exsi_div_i((uint64_t)(int64_t)a, (uint64_t)(int64_t)b, N)); } static inline EXS_UNUSED T exs_rem_##S(T a, T b) { return (T)exsi_i64_from_bits(exsi_rem_i((uint64_t)(int64_t)a, (uint64_t)(int64_t)b, N)); } static inline EXS_UNUSED T exs_shl_##S(T a, uint64_t c) { return (T)exsi_i64_from_bits(exsi_shl_i((uint64_t)(int64_t)a, c, N)); } static inline EXS_UNUSED T exs_shr_##S(T a, uint64_t c) { return (T)exsi_i64_from_bits(exsi_shr_i((uint64_t)(int64_t)a, c, N)); } static inline EXS_UNUSED T exs_wadd_##S(T a, T b) { return (T)exsi_i64_from_bits(exsi_norm_i((uint64_t)(int64_t)a + (uint64_t)(int64_t)b, N)); } static inline EXS_UNUSED T exs_wsub_##S(T a, T b) { return (T)exsi_i64_from_bits(exsi_norm_i((uint64_t)(int64_t)a - (uint64_t)(int64_t)b, N)); } static inline EXS_UNUSED T exs_wmul_##S(T a, T b) { return (T)exsi_i64_from_bits(exsi_norm_i((uint64_t)(int64_t)a * (uint64_t)(int64_t)b, N)); } static inline EXS_UNUSED T exs_neg_##S(T a) { return (T)exsi_i64_from_bits(exsi_sub_i(0, (uint64_t)(int64_t)a, N)); }\n");
+    firma _ql = emit_str(c, s, "EXS_DEF_U(uint8_t, u8, 8) EXS_DEF_U(uint16_t, u16, 16) EXS_DEF_U(uint32_t, u32, 32) EXS_DEF_U(uint64_t, u64, 64)\n");
+    firma _qm = emit_str(c, s, "EXS_DEF_I(int8_t, i8, 8) EXS_DEF_I(int16_t, i16, 16) EXS_DEF_I(int32_t, i32, 32) EXS_DEF_I(int64_t, i64, 64)\n");
+    firma _qn = emit_str(c, s, "static inline EXS_UNUSED float exs_add_f32(float a, float b) { return a + b; } static inline EXS_UNUSED double exs_add_f64(double a, double b) { return a + b; }\n");
+    firma _qo = emit_str(c, s, "static inline EXS_UNUSED float exs_sub_f32(float a, float b) { return a - b; } static inline EXS_UNUSED double exs_sub_f64(double a, double b) { return a - b; }\n");
+    firma _qp = emit_str(c, s, "static inline EXS_UNUSED float exs_mul_f32(float a, float b) { return a * b; } static inline EXS_UNUSED double exs_mul_f64(double a, double b) { return a * b; }\n");
+    firma _qq = emit_str(c, s, "static inline EXS_UNUSED float exs_div_f32(float a, float b) { return a / b; } static inline EXS_UNUSED double exs_div_f64(double a, double b) { return a / b; }\n");
+    firma _qr = emit_str(c, s, "static inline EXS_UNUSED float exs_neg_f32(float a) { return -a; } static inline EXS_UNUSED double exs_neg_f64(double a) { return -a; } static inline EXS_UNUSED int64_t exs_neg_lit(uint64_t a) { return exsi_i64_from_bits(UINT64_C(0) - a); }\n");
+    firma _qs = emit_str(c, s, "#define EXS_FN_AF(op, a, b) _Generic((a), uint8_t: exs_##op##_u8, uint16_t: exs_##op##_u16, uint32_t: exs_##op##_u32, uint64_t: exs_##op##_u64, int8_t: exs_##op##_i8, int16_t: exs_##op##_i16, int32_t: exs_##op##_i32, int64_t: exs_##op##_i64, float: exs_##op##_f32, double: exs_##op##_f64, default: _Generic((b), uint8_t: exs_##op##_u8, uint16_t: exs_##op##_u16, uint32_t: exs_##op##_u32, uint64_t: exs_##op##_u64, int8_t: exs_##op##_i8, int16_t: exs_##op##_i16, int32_t: exs_##op##_i32, int64_t: exs_##op##_i64, float: exs_##op##_f32, double: exs_##op##_f64, default: exs_##op##_u64))\n");
+    firma _qt = emit_str(c, s, "#define EXS_FN_AI(op, a, b) _Generic((a), uint8_t: exs_##op##_u8, uint16_t: exs_##op##_u16, uint32_t: exs_##op##_u32, uint64_t: exs_##op##_u64, int8_t: exs_##op##_i8, int16_t: exs_##op##_i16, int32_t: exs_##op##_i32, int64_t: exs_##op##_i64, default: _Generic((b), uint8_t: exs_##op##_u8, uint16_t: exs_##op##_u16, uint32_t: exs_##op##_u32, uint64_t: exs_##op##_u64, int8_t: exs_##op##_i8, int16_t: exs_##op##_i16, int32_t: exs_##op##_i32, int64_t: exs_##op##_i64, default: exs_##op##_u64))\n");
+    firma _qu = emit_str(c, s, "#define EXS_FN_SH(op, a) _Generic((a), uint8_t: exs_##op##_u8, uint16_t: exs_##op##_u16, uint32_t: exs_##op##_u32, uint64_t: exs_##op##_u64, int8_t: exs_##op##_i8, int16_t: exs_##op##_i16, int32_t: exs_##op##_i32, int64_t: exs_##op##_i64, default: exs_##op##_u64)\n");
+    firma _qv = emit_str(c, s, "#define EXS_ADD(a, b) __extension__ ({ __typeof__(a) _ea = (a); __typeof__(b) _eb = (b); EXS_FN_AF(add, _ea, _eb)(_ea, _eb); })\n");
+    firma _qw = emit_str(c, s, "#define EXS_SUB(a, b) __extension__ ({ __typeof__(a) _ea = (a); __typeof__(b) _eb = (b); EXS_FN_AF(sub, _ea, _eb)(_ea, _eb); })\n");
+    firma _qx = emit_str(c, s, "#define EXS_MUL(a, b) __extension__ ({ __typeof__(a) _ea = (a); __typeof__(b) _eb = (b); EXS_FN_AF(mul, _ea, _eb)(_ea, _eb); })\n");
+    firma _qy = emit_str(c, s, "#define EXS_DIV(a, b) __extension__ ({ __typeof__(a) _ea = (a); __typeof__(b) _eb = (b); EXS_FN_AF(div, _ea, _eb)(_ea, _eb); })\n");
+    firma _qz = emit_str(c, s, "#define EXS_REM(a, b) __extension__ ({ __typeof__(a) _ea = (a); __typeof__(b) _eb = (b); EXS_FN_AI(rem, _ea, _eb)(_ea, _eb); })\n");
+    firma _r0 = emit_str(c, s, "#define EXS_WADD(a, b) __extension__ ({ __typeof__(a) _ea = (a); __typeof__(b) _eb = (b); EXS_FN_AI(wadd, _ea, _eb)(_ea, _eb); })\n");
+    firma _r1 = emit_str(c, s, "#define EXS_WSUB(a, b) __extension__ ({ __typeof__(a) _ea = (a); __typeof__(b) _eb = (b); EXS_FN_AI(wsub, _ea, _eb)(_ea, _eb); })\n");
+    firma _r2 = emit_str(c, s, "#define EXS_WMUL(a, b) __extension__ ({ __typeof__(a) _ea = (a); __typeof__(b) _eb = (b); EXS_FN_AI(wmul, _ea, _eb)(_ea, _eb); })\n");
+    firma _r3 = emit_str(c, s, "#define EXS_SHL(a, b) __extension__ ({ __typeof__(a) _ea = (a); uint64_t _eb = (uint64_t)(b); EXS_FN_SH(shl, _ea)(_ea, _eb); })\n");
+    firma _r4 = emit_str(c, s, "#define EXS_SHR(a, b) __extension__ ({ __typeof__(a) _ea = (a); uint64_t _eb = (uint64_t)(b); EXS_FN_SH(shr, _ea)(_ea, _eb); })\n");
+    firma _r5 = emit_str(c, s, "#define EXS_NEG(a) __extension__ ({ __typeof__(a) _ea = (a); _Generic((_ea), int8_t: exs_neg_i8, int16_t: exs_neg_i16, int32_t: exs_neg_i32, int64_t: exs_neg_i64, float: exs_neg_f32, double: exs_neg_f64, default: exs_neg_lit)(_ea); })\n\n");
     redde 0;
 }
 

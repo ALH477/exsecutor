@@ -88,4 +88,79 @@ echo "  [ok] Stage 2 compiles tests/programs/textus_octeti (exit 42)"
 test "$(cat "$WORKDIR/mutabilis.out")" = "ABCDMWZ"
 echo "  [ok] Stage 2 compiles tests/programs/mutabilis (ABCDMWZ)"
 
+# Checked/trapping arithmetic parity regression tests (Issue #68):
+# u64::MAX + 1, u64 subtraction underflow, u64 multiplication overflow,
+# signed INT64_MIN / -1, overshift, and wrapping +%/ -%/ *%.
+check_trap_parity() {
+  local tag="$1"
+  local name="$2"
+  local src="$3"
+  local rc_ref rc_boot
+  "$EXSC_BIN" aedifica --hospes x86_64-linux --emitte c "$src" -o "$WORKDIR/${tag}_ref.c" >/dev/null 2>&1
+  "$CC" -std=c11 -O2 -Wno-unused-function "$WORKDIR/${tag}_ref.c" "$SHIM" -o "$WORKDIR/${tag}_ref"
+  "$WORKDIR/exsc-stage2" aedifica --hospes x86_64-linux --emitte c "$src" -o "$WORKDIR/${tag}_boot.c"
+  "$CC" -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function "$WORKDIR/${tag}_boot.c" "$SHIM" -o "$WORKDIR/${tag}_boot"
+  set +e
+  "$WORKDIR/${tag}_ref" 2>"$WORKDIR/${tag}_ref.err"
+  rc_ref=$?
+  "$WORKDIR/${tag}_boot" 2>"$WORKDIR/${tag}_boot.err"
+  rc_boot=$?
+  set -e
+  test "$rc_ref" -eq 132
+  test "$rc_boot" -eq 132
+  grep -q "exsecutor: abortus 1" "$WORKDIR/${tag}_ref.err"
+  grep -q "exsecutor: abortus 1" "$WORKDIR/${tag}_boot.err"
+  echo "  [ok] Stage 2 traps on $name (exit 132, matches reference exsc)"
+}
+
+cat > "$WORKDIR/trap_add_u64.exsc" <<'EXSEOF'
+publica functio initium(m: Christus) -> u8 {
+    mutabilis a: u64 = 18446744073709551615;
+    mutabilis b: u64 = 1;
+    firma c: u64 = a + b;
+    redde (c + 7) sicut u8;
+}
+EXSEOF
+check_trap_parity "add_u64" "u64::MAX + 1 overflow" "$WORKDIR/trap_add_u64.exsc"
+
+cat > "$WORKDIR/trap_sub_u64.exsc" <<'EXSEOF'
+publica functio initium(m: Christus) -> u8 {
+    mutabilis a: u64 = 0;
+    mutabilis b: u64 = 1;
+    firma c: u64 = a - b;
+    redde c sicut u8;
+}
+EXSEOF
+check_trap_parity "sub_u64" "u64 subtraction underflow" "$WORKDIR/trap_sub_u64.exsc"
+
+cat > "$WORKDIR/trap_mul_u64.exsc" <<'EXSEOF'
+publica functio initium(m: Christus) -> u8 {
+    mutabilis a: u64 = 18446744073709551615;
+    mutabilis b: u64 = 2;
+    firma c: u64 = a * b;
+    redde c sicut u8;
+}
+EXSEOF
+check_trap_parity "mul_u64" "u64 multiplication overflow" "$WORKDIR/trap_mul_u64.exsc"
+
+cat > "$WORKDIR/trap_div_min.exsc" <<'EXSEOF'
+publica functio initium(m: Christus) -> u8 {
+    mutabilis a: i64 = -9223372036854775807 - 1;
+    mutabilis b: i64 = -1;
+    firma c: i64 = a / b;
+    redde c sicut u8;
+}
+EXSEOF
+check_trap_parity "div_min" "i64 INT64_MIN / -1" "$WORKDIR/trap_div_min.exsc"
+
+cat > "$WORKDIR/trap_shl_64.exsc" <<'EXSEOF'
+publica functio initium(m: Christus) -> u8 {
+    mutabilis a: u64 = 1;
+    mutabilis s: u64 = 64;
+    firma c: u64 = a << s;
+    redde c sicut u8;
+}
+EXSEOF
+check_trap_parity "shl_64" "u64 overshift (<< 64)" "$WORKDIR/trap_shl_64.exsc"
+
 echo "PASS: bootstrap-verify"

@@ -22,7 +22,7 @@ export INCLUDE
 SRC     = compiler/x86_64/exsc.asm
 OUT     = build/exsc
 
-.PHONY: all clean test test-device test-lisp fmt fmt-check lint test-fmt audit reproduce smoke spec-check map-order-probe bootstrap bootstrap-redteam mesh-cross-arch check
+.PHONY: all clean test test-device test-lisp fmt fmt-check lint test-fmt audit reproduce smoke spec-check map-order-probe bootstrap bootstrap-redteam bootstrap-corpus mesh-cross-arch check
 
 all: $(OUT)
 
@@ -72,6 +72,10 @@ bootstrap: $(EXSC_DEP)
 # Red-team security & ASan/UBSan audit of the bootstrapped compiler.
 bootstrap-redteam: $(EXSC_DEP)
 	tools/bootstrap-redteam.sh
+
+# Differential corpus parity gate (reference exsc --emitte c vs exsc-bootstrap).
+bootstrap-corpus: $(EXSC_DEP)
+	tools/bootstrap-corpus-check.sh
 
 # Live multi-process Noise_KK mesh E2E (StreamDB + BlockCard) & cross-arch proof.
 mesh-cross-arch: $(EXSC_DEP)

@@ -20,7 +20,53 @@ static inline uint64_t exs_h_scribe(ExsScriptor *s, ExsTextus t) { return exsrt_
 static inline uint64_t exs_h_scribe_octeto(ExsScriptor *s, uint64_t b) { return exsrt_scriptor_scribe_octeto((unsigned char *)s, b); }
 static inline uint16_t exs_h_lege_octeto(ExsLector *l) { return (uint16_t)exsrt_lector_lege_octeto((unsigned char *)l); }
 static inline uint8_t exs_textus_octeto(ExsTextus t, uint64_t i) { if (i >= t.len) exsrt_abortus(1); return t.ptr[i]; }
-static inline uint64_t exs_nz(uint64_t d) { if (d == 0) exsrt_abortus(1); return d; }
+
+#if defined(__GNUC__) || defined(__clang__)
+#define EXS_UNUSED __attribute__((unused))
+#else
+#define EXS_UNUSED
+#endif
+static inline EXS_UNUSED uint64_t exsi_mask(unsigned n) { return n == 64 ? UINT64_MAX : (UINT64_C(1) << n) - 1; }
+static inline EXS_UNUSED uint64_t exsi_norm_u(uint64_t x, unsigned n) { return x & exsi_mask(n); }
+static inline EXS_UNUSED uint64_t exsi_norm_i(uint64_t x, unsigned n) { uint64_t s = UINT64_C(1) << (n - 1); return ((x & exsi_mask(n)) ^ s) - s; }
+static inline EXS_UNUSED int64_t exsi_i64_from_bits(uint64_t b) { int64_t s; __builtin_memcpy(&s, &b, sizeof s); return s; }
+static inline EXS_UNUSED uint64_t exsi_add_u(uint64_t a, uint64_t b, unsigned n) { uint64_t t = a + b; if (n == 64 ? t < a : t > exsi_mask(n)) { exsrt_abortus(1); for (;;) {} } return t; }
+static inline EXS_UNUSED uint64_t exsi_add_i(uint64_t a, uint64_t b, unsigned n) { uint64_t t = a + b; if (n == 64 ? ((((a ^ t) & (b ^ t)) >> 63) != 0) : exsi_norm_i(t, n) != t) { exsrt_abortus(1); for (;;) {} } return t; }
+static inline EXS_UNUSED uint64_t exsi_sub_u(uint64_t a, uint64_t b, unsigned n) { uint64_t t = a - b; if (n == 64 ? a < b : t > exsi_mask(n)) { exsrt_abortus(1); for (;;) {} } return t; }
+static inline EXS_UNUSED uint64_t exsi_sub_i(uint64_t a, uint64_t b, unsigned n) { uint64_t t = a - b; if (n == 64 ? ((((a ^ b) & (a ^ t)) >> 63) != 0) : exsi_norm_i(t, n) != t) { exsrt_abortus(1); for (;;) {} } return t; }
+static inline EXS_UNUSED uint64_t exsi_mul_u(uint64_t a, uint64_t b, unsigned n) { if (n <= 32) { uint64_t t = a * b; if (t > exsi_mask(n)) { exsrt_abortus(1); for (;;) {} } return t; } if (a != 0 && b > exsi_mask(n) / a) { exsrt_abortus(1); for (;;) {} } return a * b; }
+static inline EXS_UNUSED uint64_t exsi_mul_i(uint64_t a, uint64_t b, unsigned n) { uint64_t sa = a >> 63, sb = b >> 63, ma = sa ? 0 - a : a, mb = sb ? 0 - b : b, neg = sa ^ sb, lim = neg ? UINT64_C(1) << (n - 1) : (UINT64_C(1) << (n - 1)) - 1; if (ma != 0 && mb > lim / ma) { exsrt_abortus(1); for (;;) {} } uint64_t p = ma * mb; return neg ? 0 - p : p; }
+static inline EXS_UNUSED uint64_t exsi_div_u(uint64_t a, uint64_t b, unsigned n) { (void)n; if (b == 0) { exsrt_abortus(1); for (;;) {} } return a / b; }
+static inline EXS_UNUSED uint64_t exsi_rem_u(uint64_t a, uint64_t b, unsigned n) { (void)n; if (b == 0) { exsrt_abortus(1); for (;;) {} } return a % b; }
+static inline EXS_UNUSED uint64_t exsi_div_i(uint64_t a, uint64_t b, unsigned n) { if (b == 0) { exsrt_abortus(1); for (;;) {} } if (a == 0 - (UINT64_C(1) << (n - 1)) && b == UINT64_MAX) { exsrt_abortus(1); for (;;) {} } uint64_t sa = a >> 63, sb = b >> 63, ma = sa ? 0 - a : a, mb = sb ? 0 - b : b, q = ma / mb; return (sa ^ sb) ? 0 - q : q; }
+static inline EXS_UNUSED uint64_t exsi_rem_i(uint64_t a, uint64_t b, unsigned n) { if (b == 0) { exsrt_abortus(1); for (;;) {} } if (a == 0 - (UINT64_C(1) << (n - 1)) && b == UINT64_MAX) { exsrt_abortus(1); for (;;) {} } uint64_t sa = a >> 63, sb = b >> 63, ma = sa ? 0 - a : a, mb = sb ? 0 - b : b, r = ma % mb; return sa ? 0 - r : r; }
+static inline EXS_UNUSED uint64_t exsi_shl_u(uint64_t a, uint64_t c, unsigned n) { if (c >= n) { exsrt_abortus(1); for (;;) {} } return exsi_norm_u(a << c, n); }
+static inline EXS_UNUSED uint64_t exsi_shl_i(uint64_t a, uint64_t c, unsigned n) { if (c >= n) { exsrt_abortus(1); for (;;) {} } return exsi_norm_i(a << c, n); }
+static inline EXS_UNUSED uint64_t exsi_shr_u(uint64_t a, uint64_t c, unsigned n) { if (c >= n) { exsrt_abortus(1); for (;;) {} } return a >> c; }
+static inline EXS_UNUSED uint64_t exsi_shr_i(uint64_t a, uint64_t c, unsigned n) { if (c >= n) { exsrt_abortus(1); for (;;) {} } return c == 0 ? a : (a >> c) | ((0 - (a >> 63)) << (64 - c)); }
+#define EXS_DEF_U(T, S, N) static inline EXS_UNUSED T exs_add_##S(T a, T b) { return (T)exsi_add_u((uint64_t)a, (uint64_t)b, N); } static inline EXS_UNUSED T exs_sub_##S(T a, T b) { return (T)exsi_sub_u((uint64_t)a, (uint64_t)b, N); } static inline EXS_UNUSED T exs_mul_##S(T a, T b) { return (T)exsi_mul_u((uint64_t)a, (uint64_t)b, N); } static inline EXS_UNUSED T exs_div_##S(T a, T b) { return (T)exsi_div_u((uint64_t)a, (uint64_t)b, N); } static inline EXS_UNUSED T exs_rem_##S(T a, T b) { return (T)exsi_rem_u((uint64_t)a, (uint64_t)b, N); } static inline EXS_UNUSED T exs_shl_##S(T a, uint64_t c) { return (T)exsi_shl_u((uint64_t)a, c, N); } static inline EXS_UNUSED T exs_shr_##S(T a, uint64_t c) { return (T)exsi_shr_u((uint64_t)a, c, N); } static inline EXS_UNUSED T exs_wadd_##S(T a, T b) { return (T)((uint64_t)a + (uint64_t)b); } static inline EXS_UNUSED T exs_wsub_##S(T a, T b) { return (T)((uint64_t)a - (uint64_t)b); } static inline EXS_UNUSED T exs_wmul_##S(T a, T b) { return (T)((uint64_t)a * (uint64_t)b); }
+#define EXS_DEF_I(T, S, N) static inline EXS_UNUSED T exs_add_##S(T a, T b) { return (T)exsi_i64_from_bits(exsi_add_i((uint64_t)(int64_t)a, (uint64_t)(int64_t)b, N)); } static inline EXS_UNUSED T exs_sub_##S(T a, T b) { return (T)exsi_i64_from_bits(exsi_sub_i((uint64_t)(int64_t)a, (uint64_t)(int64_t)b, N)); } static inline EXS_UNUSED T exs_mul_##S(T a, T b) { return (T)exsi_i64_from_bits(exsi_mul_i((uint64_t)(int64_t)a, (uint64_t)(int64_t)b, N)); } static inline EXS_UNUSED T exs_div_##S(T a, T b) { return (T)exsi_i64_from_bits(exsi_div_i((uint64_t)(int64_t)a, (uint64_t)(int64_t)b, N)); } static inline EXS_UNUSED T exs_rem_##S(T a, T b) { return (T)exsi_i64_from_bits(exsi_rem_i((uint64_t)(int64_t)a, (uint64_t)(int64_t)b, N)); } static inline EXS_UNUSED T exs_shl_##S(T a, uint64_t c) { return (T)exsi_i64_from_bits(exsi_shl_i((uint64_t)(int64_t)a, c, N)); } static inline EXS_UNUSED T exs_shr_##S(T a, uint64_t c) { return (T)exsi_i64_from_bits(exsi_shr_i((uint64_t)(int64_t)a, c, N)); } static inline EXS_UNUSED T exs_wadd_##S(T a, T b) { return (T)exsi_i64_from_bits(exsi_norm_i((uint64_t)(int64_t)a + (uint64_t)(int64_t)b, N)); } static inline EXS_UNUSED T exs_wsub_##S(T a, T b) { return (T)exsi_i64_from_bits(exsi_norm_i((uint64_t)(int64_t)a - (uint64_t)(int64_t)b, N)); } static inline EXS_UNUSED T exs_wmul_##S(T a, T b) { return (T)exsi_i64_from_bits(exsi_norm_i((uint64_t)(int64_t)a * (uint64_t)(int64_t)b, N)); } static inline EXS_UNUSED T exs_neg_##S(T a) { return (T)exsi_i64_from_bits(exsi_sub_i(0, (uint64_t)(int64_t)a, N)); }
+EXS_DEF_U(uint8_t, u8, 8) EXS_DEF_U(uint16_t, u16, 16) EXS_DEF_U(uint32_t, u32, 32) EXS_DEF_U(uint64_t, u64, 64)
+EXS_DEF_I(int8_t, i8, 8) EXS_DEF_I(int16_t, i16, 16) EXS_DEF_I(int32_t, i32, 32) EXS_DEF_I(int64_t, i64, 64)
+static inline EXS_UNUSED float exs_add_f32(float a, float b) { return a + b; } static inline EXS_UNUSED double exs_add_f64(double a, double b) { return a + b; }
+static inline EXS_UNUSED float exs_sub_f32(float a, float b) { return a - b; } static inline EXS_UNUSED double exs_sub_f64(double a, double b) { return a - b; }
+static inline EXS_UNUSED float exs_mul_f32(float a, float b) { return a * b; } static inline EXS_UNUSED double exs_mul_f64(double a, double b) { return a * b; }
+static inline EXS_UNUSED float exs_div_f32(float a, float b) { return a / b; } static inline EXS_UNUSED double exs_div_f64(double a, double b) { return a / b; }
+static inline EXS_UNUSED float exs_neg_f32(float a) { return -a; } static inline EXS_UNUSED double exs_neg_f64(double a) { return -a; } static inline EXS_UNUSED int64_t exs_neg_lit(uint64_t a) { return exsi_i64_from_bits(UINT64_C(0) - a); }
+#define EXS_FN_AF(op, a, b) _Generic((a), uint8_t: exs_##op##_u8, uint16_t: exs_##op##_u16, uint32_t: exs_##op##_u32, uint64_t: exs_##op##_u64, int8_t: exs_##op##_i8, int16_t: exs_##op##_i16, int32_t: exs_##op##_i32, int64_t: exs_##op##_i64, float: exs_##op##_f32, double: exs_##op##_f64, default: _Generic((b), uint8_t: exs_##op##_u8, uint16_t: exs_##op##_u16, uint32_t: exs_##op##_u32, uint64_t: exs_##op##_u64, int8_t: exs_##op##_i8, int16_t: exs_##op##_i16, int32_t: exs_##op##_i32, int64_t: exs_##op##_i64, float: exs_##op##_f32, double: exs_##op##_f64, default: exs_##op##_u64))
+#define EXS_FN_AI(op, a, b) _Generic((a), uint8_t: exs_##op##_u8, uint16_t: exs_##op##_u16, uint32_t: exs_##op##_u32, uint64_t: exs_##op##_u64, int8_t: exs_##op##_i8, int16_t: exs_##op##_i16, int32_t: exs_##op##_i32, int64_t: exs_##op##_i64, default: _Generic((b), uint8_t: exs_##op##_u8, uint16_t: exs_##op##_u16, uint32_t: exs_##op##_u32, uint64_t: exs_##op##_u64, int8_t: exs_##op##_i8, int16_t: exs_##op##_i16, int32_t: exs_##op##_i32, int64_t: exs_##op##_i64, default: exs_##op##_u64))
+#define EXS_FN_SH(op, a) _Generic((a), uint8_t: exs_##op##_u8, uint16_t: exs_##op##_u16, uint32_t: exs_##op##_u32, uint64_t: exs_##op##_u64, int8_t: exs_##op##_i8, int16_t: exs_##op##_i16, int32_t: exs_##op##_i32, int64_t: exs_##op##_i64, default: exs_##op##_u64)
+#define EXS_ADD(a, b) __extension__ ({ __typeof__(a) _ea = (a); __typeof__(b) _eb = (b); EXS_FN_AF(add, _ea, _eb)(_ea, _eb); })
+#define EXS_SUB(a, b) __extension__ ({ __typeof__(a) _ea = (a); __typeof__(b) _eb = (b); EXS_FN_AF(sub, _ea, _eb)(_ea, _eb); })
+#define EXS_MUL(a, b) __extension__ ({ __typeof__(a) _ea = (a); __typeof__(b) _eb = (b); EXS_FN_AF(mul, _ea, _eb)(_ea, _eb); })
+#define EXS_DIV(a, b) __extension__ ({ __typeof__(a) _ea = (a); __typeof__(b) _eb = (b); EXS_FN_AF(div, _ea, _eb)(_ea, _eb); })
+#define EXS_REM(a, b) __extension__ ({ __typeof__(a) _ea = (a); __typeof__(b) _eb = (b); EXS_FN_AI(rem, _ea, _eb)(_ea, _eb); })
+#define EXS_WADD(a, b) __extension__ ({ __typeof__(a) _ea = (a); __typeof__(b) _eb = (b); EXS_FN_AI(wadd, _ea, _eb)(_ea, _eb); })
+#define EXS_WSUB(a, b) __extension__ ({ __typeof__(a) _ea = (a); __typeof__(b) _eb = (b); EXS_FN_AI(wsub, _ea, _eb)(_ea, _eb); })
+#define EXS_WMUL(a, b) __extension__ ({ __typeof__(a) _ea = (a); __typeof__(b) _eb = (b); EXS_FN_AI(wmul, _ea, _eb)(_ea, _eb); })
+#define EXS_SHL(a, b) __extension__ ({ __typeof__(a) _ea = (a); uint64_t _eb = (uint64_t)(b); EXS_FN_SH(shl, _ea)(_ea, _eb); })
+#define EXS_SHR(a, b) __extension__ ({ __typeof__(a) _ea = (a); uint64_t _eb = (uint64_t)(b); EXS_FN_SH(shr, _ea)(_ea, _eb); })
+#define EXS_NEG(a) __extension__ ({ __typeof__(a) _ea = (a); _Generic((_ea), int8_t: exs_neg_i8, int16_t: exs_neg_i16, int32_t: exs_neg_i32, int64_t: exs_neg_i64, float: exs_neg_f32, double: exs_neg_f64, default: exs_neg_lit)(_ea); })
 
 typedef struct {
     uint8_t exs_u_src[131072];
@@ -140,11 +186,11 @@ return 0ULL;
 }
 uint32_t exs_u_i = 0ULL; (void)exs_u_i;
 while (exs_u_i < exs_u_len) {
-uint64_t exs_u_idx = ((uint64_t)((exs_u_start + exs_u_i))); (void)exs_u_idx;
+uint64_t exs_u_idx = ((uint64_t)((EXS_ADD(exs_u_start, exs_u_i)))); (void)exs_u_idx;
 if (exs_u_idx < 131072ULL) {
 uint64_t exs_u__w = exs_h_scribe_octeto(&exs_u_s, (uint64_t)(((*exs_u_c)).exs_u_src[exs_u_idx])); (void)exs_u__w;
 }
-exs_u_i = exs_u_i + 1ULL;
+exs_u_i = EXS_ADD(exs_u_i, 1ULL);
 }
 return 0ULL;
 }
@@ -165,12 +211,12 @@ uint8_t exs_u_digs[24] = {0ULL}; (void)exs_u_digs;
 uint64_t exs_u_n = 0ULL; (void)exs_u_n;
 uint64_t exs_u_v = exs_u_val; (void)exs_u_v;
 while (exs_u_v > 0ULL) {
-exs_u_digs[exs_u_n] = ((uint8_t)((48ULL + (exs_u_v % exs_nz(10ULL)))));
-exs_u_v = exs_u_v / exs_nz(10ULL);
-exs_u_n = exs_u_n + 1ULL;
+exs_u_digs[exs_u_n] = ((uint8_t)((EXS_ADD(48ULL, (EXS_REM(exs_u_v, 10ULL))))));
+exs_u_v = EXS_DIV(exs_u_v, 10ULL);
+exs_u_n = EXS_ADD(exs_u_n, 1ULL);
 }
 while (exs_u_n > 0ULL) {
-exs_u_n = exs_u_n - 1ULL;
+exs_u_n = EXS_SUB(exs_u_n, 1ULL);
 uint64_t exs_u__w = exs_h_scribe_octeto(&exs_u_s, (uint64_t)(exs_u_digs[exs_u_n])); (void)exs_u__w;
 }
 return 0ULL;
@@ -184,15 +230,15 @@ uint8_t ExsF_emit_hex_byte(ExsU_State *exs_u_c, ExsScriptor exs_u_s, uint8_t exs
 if (((*exs_u_c)).exs_u_emit_on == 0ULL) {
 return 0ULL;
 }
-uint8_t exs_u_hi = (exs_u_b >> 4ULL) & 15ULL; (void)exs_u_hi;
+uint8_t exs_u_hi = (EXS_SHR(exs_u_b, 4ULL)) & 15ULL; (void)exs_u_hi;
 uint8_t exs_u_lo = exs_u_b & 15ULL; (void)exs_u_lo;
-uint8_t exs_u_ch = 48ULL + exs_u_hi; (void)exs_u_ch;
+uint8_t exs_u_ch = EXS_ADD(48ULL, exs_u_hi); (void)exs_u_ch;
 if (exs_u_hi >= 10ULL) {
-exs_u_ch = 87ULL + exs_u_hi;
+exs_u_ch = EXS_ADD(87ULL, exs_u_hi);
 }
-uint8_t exs_u_cl = 48ULL + exs_u_lo; (void)exs_u_cl;
+uint8_t exs_u_cl = EXS_ADD(48ULL, exs_u_lo); (void)exs_u_cl;
 if (exs_u_lo >= 10ULL) {
-exs_u_cl = 87ULL + exs_u_lo;
+exs_u_cl = EXS_ADD(87ULL, exs_u_lo);
 }
 uint64_t exs_u__w1 = exs_h_scribe_octeto(&exs_u_s, (uint64_t)(92ULL)); (void)exs_u__w1;
 uint64_t exs_u__w2 = exs_h_scribe_octeto(&exs_u_s, (uint64_t)(120ULL)); (void)exs_u__w2;
@@ -225,14 +271,14 @@ return 0ULL;
 }
 uint64_t exs_u_i = 0ULL; (void)exs_u_i;
 while (exs_u_i < (exs_u_v.len)) {
-uint64_t exs_u_idx = (((uint64_t)(exs_u_start))) + exs_u_i; (void)exs_u_idx;
+uint64_t exs_u_idx = EXS_ADD((((uint64_t)(exs_u_start))), exs_u_i); (void)exs_u_idx;
 if (exs_u_idx >= 131072ULL) {
 return 0ULL;
 }
 if (((*exs_u_c)).exs_u_src[exs_u_idx] != exs_textus_octeto(exs_u_v, (uint64_t)(exs_u_i))) {
 return 0ULL;
 }
-exs_u_i = exs_u_i + 1ULL;
+exs_u_i = EXS_ADD(exs_u_i, 1ULL);
 }
 return 1ULL;
 }
@@ -249,15 +295,15 @@ return 0ULL;
 }
 uint32_t exs_u_i = 0ULL; (void)exs_u_i;
 while (exs_u_i < exs_u_l1) {
-uint64_t exs_u_i1 = ((uint64_t)((exs_u_s1 + exs_u_i))); (void)exs_u_i1;
-uint64_t exs_u_i2 = ((uint64_t)((exs_u_s2 + exs_u_i))); (void)exs_u_i2;
+uint64_t exs_u_i1 = ((uint64_t)((EXS_ADD(exs_u_s1, exs_u_i)))); (void)exs_u_i1;
+uint64_t exs_u_i2 = ((uint64_t)((EXS_ADD(exs_u_s2, exs_u_i)))); (void)exs_u_i2;
 if (exs_u_i1 >= 131072ULL || exs_u_i2 >= 131072ULL) {
 return 0ULL;
 }
 if (((*exs_u_c)).exs_u_src[exs_u_i1] != ((*exs_u_c)).exs_u_src[exs_u_i2]) {
 return 0ULL;
 }
-exs_u_i = exs_u_i + 1ULL;
+exs_u_i = EXS_ADD(exs_u_i, 1ULL);
 }
 return 1ULL;
 }
@@ -275,7 +321,7 @@ uint8_t ExsF_peek_kind(ExsU_State *exs_u_c, uint64_t exs_u_off)
 {
 (void)exs_u_c;
 (void)exs_u_off;
-uint64_t exs_u_idx = ((*exs_u_c)).exs_u_cur + exs_u_off; (void)exs_u_idx;
+uint64_t exs_u_idx = EXS_ADD(((*exs_u_c)).exs_u_cur, exs_u_off); (void)exs_u_idx;
 if (exs_u_idx >= ((*exs_u_c)).exs_u_ntok) {
 return 0ULL;
 }
@@ -307,7 +353,7 @@ uint8_t ExsF_expect_kind(ExsU_State *exs_u_c, uint8_t exs_u_k)
 (void)exs_u_c;
 (void)exs_u_k;
 if (ExsF_cur_kind(exs_u_c) == exs_u_k) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 return 0ULL;
 }
 return ExsF_set_err(exs_u_c, 21ULL, ExsF_cur_line(exs_u_c));
@@ -318,7 +364,7 @@ uint8_t ExsF_expect_kw(ExsU_State *exs_u_c, ExsTextus exs_u_kw)
 (void)exs_u_c;
 (void)exs_u_kw;
 if (ExsF_cur_is_kw(exs_u_c, exs_u_kw)) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 return 0ULL;
 }
 return ExsF_set_err(exs_u_c, 22ULL, ExsF_cur_line(exs_u_c));
@@ -338,34 +384,34 @@ uint32_t exs_u_line = 1ULL; (void)exs_u_line;
 while (exs_u_i < exs_u_n) {
 uint8_t exs_u_b = ((*exs_u_c)).exs_u_src[exs_u_i]; (void)exs_u_b;
 if (exs_u_b == 10ULL) {
-exs_u_line = exs_u_line + 1ULL;
-exs_u_i = exs_u_i + 1ULL;
+exs_u_line = EXS_ADD(exs_u_line, 1ULL);
+exs_u_i = EXS_ADD(exs_u_i, 1ULL);
 }
 else if (exs_u_b == 9ULL || exs_u_b == 13ULL) {
-exs_u_i = exs_u_i + 1ULL;
+exs_u_i = EXS_ADD(exs_u_i, 1ULL);
 }
 else if (exs_u_b < 32ULL || exs_u_b == 127ULL) {
 return ExsF_set_err(exs_u_c, 12ULL, exs_u_line);
 }
 else if (exs_u_b < 128ULL) {
-exs_u_i = exs_u_i + 1ULL;
+exs_u_i = EXS_ADD(exs_u_i, 1ULL);
 }
 else if (exs_u_b >= 194ULL && exs_u_b <= 223ULL) {
-if (exs_u_i + 1ULL >= exs_u_n) {
+if (EXS_ADD(exs_u_i, 1ULL) >= exs_u_n) {
 return ExsF_set_err(exs_u_c, 13ULL, exs_u_line);
 }
-uint8_t exs_u_b1 = ((*exs_u_c)).exs_u_src[exs_u_i + 1ULL]; (void)exs_u_b1;
+uint8_t exs_u_b1 = ((*exs_u_c)).exs_u_src[EXS_ADD(exs_u_i, 1ULL)]; (void)exs_u_b1;
 if ((exs_u_b1 & 192ULL) != 128ULL) {
 return ExsF_set_err(exs_u_c, 13ULL, exs_u_line);
 }
-exs_u_i = exs_u_i + 2ULL;
+exs_u_i = EXS_ADD(exs_u_i, 2ULL);
 }
 else if (exs_u_b >= 224ULL && exs_u_b <= 239ULL) {
-if (exs_u_i + 2ULL >= exs_u_n) {
+if (EXS_ADD(exs_u_i, 2ULL) >= exs_u_n) {
 return ExsF_set_err(exs_u_c, 13ULL, exs_u_line);
 }
-uint8_t exs_u_b1 = ((*exs_u_c)).exs_u_src[exs_u_i + 1ULL]; (void)exs_u_b1;
-uint8_t exs_u_b2 = ((*exs_u_c)).exs_u_src[exs_u_i + 2ULL]; (void)exs_u_b2;
+uint8_t exs_u_b1 = ((*exs_u_c)).exs_u_src[EXS_ADD(exs_u_i, 1ULL)]; (void)exs_u_b1;
+uint8_t exs_u_b2 = ((*exs_u_c)).exs_u_src[EXS_ADD(exs_u_i, 2ULL)]; (void)exs_u_b2;
 if ((exs_u_b1 & 192ULL) != 128ULL || (exs_u_b2 & 192ULL) != 128ULL) {
 return ExsF_set_err(exs_u_c, 13ULL, exs_u_line);
 }
@@ -375,15 +421,15 @@ return ExsF_set_err(exs_u_c, 13ULL, exs_u_line);
 if (exs_u_b == 237ULL && exs_u_b1 >= 160ULL) {
 return ExsF_set_err(exs_u_c, 13ULL, exs_u_line);
 }
-exs_u_i = exs_u_i + 3ULL;
+exs_u_i = EXS_ADD(exs_u_i, 3ULL);
 }
 else if (exs_u_b >= 240ULL && exs_u_b <= 244ULL) {
-if (exs_u_i + 3ULL >= exs_u_n) {
+if (EXS_ADD(exs_u_i, 3ULL) >= exs_u_n) {
 return ExsF_set_err(exs_u_c, 13ULL, exs_u_line);
 }
-uint8_t exs_u_b1 = ((*exs_u_c)).exs_u_src[exs_u_i + 1ULL]; (void)exs_u_b1;
-uint8_t exs_u_b2 = ((*exs_u_c)).exs_u_src[exs_u_i + 2ULL]; (void)exs_u_b2;
-uint8_t exs_u_b3 = ((*exs_u_c)).exs_u_src[exs_u_i + 3ULL]; (void)exs_u_b3;
+uint8_t exs_u_b1 = ((*exs_u_c)).exs_u_src[EXS_ADD(exs_u_i, 1ULL)]; (void)exs_u_b1;
+uint8_t exs_u_b2 = ((*exs_u_c)).exs_u_src[EXS_ADD(exs_u_i, 2ULL)]; (void)exs_u_b2;
+uint8_t exs_u_b3 = ((*exs_u_c)).exs_u_src[EXS_ADD(exs_u_i, 3ULL)]; (void)exs_u_b3;
 if ((exs_u_b1 & 192ULL) != 128ULL || (exs_u_b2 & 192ULL) != 128ULL || (exs_u_b3 & 192ULL) != 128ULL) {
 return ExsF_set_err(exs_u_c, 13ULL, exs_u_line);
 }
@@ -393,7 +439,7 @@ return ExsF_set_err(exs_u_c, 13ULL, exs_u_line);
 if (exs_u_b == 244ULL && exs_u_b1 >= 144ULL) {
 return ExsF_set_err(exs_u_c, 13ULL, exs_u_line);
 }
-exs_u_i = exs_u_i + 4ULL;
+exs_u_i = EXS_ADD(exs_u_i, 4ULL);
 }
 else {
 return ExsF_set_err(exs_u_c, 13ULL, exs_u_line);
@@ -444,7 +490,7 @@ uint64_t exs_u_idx = ((*exs_u_c)).exs_u_ntok; (void)exs_u_idx;
 ((*exs_u_c)).exs_u_tok_start[exs_u_idx] = exs_u_start;
 ((*exs_u_c)).exs_u_tok_len[exs_u_idx] = exs_u_len;
 ((*exs_u_c)).exs_u_tok_line[exs_u_idx] = exs_u_line;
-((*exs_u_c)).exs_u_ntok = exs_u_idx + 1ULL;
+((*exs_u_c)).exs_u_ntok = EXS_ADD(exs_u_idx, 1ULL);
 return 0ULL;
 }
 
@@ -457,32 +503,32 @@ uint32_t exs_u_line = 1ULL; (void)exs_u_line;
 while (exs_u_i < exs_u_n) {
 uint8_t exs_u_b = ((*exs_u_c)).exs_u_src[exs_u_i]; (void)exs_u_b;
 if (exs_u_b == 32ULL || exs_u_b == 9ULL || exs_u_b == 13ULL) {
-exs_u_i = exs_u_i + 1ULL;
+exs_u_i = EXS_ADD(exs_u_i, 1ULL);
 }
 else if (exs_u_b == 10ULL) {
-exs_u_line = exs_u_line + 1ULL;
-exs_u_i = exs_u_i + 1ULL;
+exs_u_line = EXS_ADD(exs_u_line, 1ULL);
+exs_u_i = EXS_ADD(exs_u_i, 1ULL);
 }
-else if (exs_u_b == 47ULL && exs_u_i + 1ULL < exs_u_n && ((*exs_u_c)).exs_u_src[exs_u_i + 1ULL] == 47ULL) {
-exs_u_i = exs_u_i + 2ULL;
+else if (exs_u_b == 47ULL && EXS_ADD(exs_u_i, 1ULL) < exs_u_n && ((*exs_u_c)).exs_u_src[EXS_ADD(exs_u_i, 1ULL)] == 47ULL) {
+exs_u_i = EXS_ADD(exs_u_i, 2ULL);
 while (exs_u_i < exs_u_n && ((*exs_u_c)).exs_u_src[exs_u_i] != 10ULL) {
-exs_u_i = exs_u_i + 1ULL;
+exs_u_i = EXS_ADD(exs_u_i, 1ULL);
 }
 }
-else if (exs_u_b == 47ULL && exs_u_i + 1ULL < exs_u_n && ((*exs_u_c)).exs_u_src[exs_u_i + 1ULL] == 42ULL) {
+else if (exs_u_b == 47ULL && EXS_ADD(exs_u_i, 1ULL) < exs_u_n && ((*exs_u_c)).exs_u_src[EXS_ADD(exs_u_i, 1ULL)] == 42ULL) {
 uint32_t exs_u_start_line = exs_u_line; (void)exs_u_start_line;
-exs_u_i = exs_u_i + 2ULL;
+exs_u_i = EXS_ADD(exs_u_i, 2ULL);
 uint8_t exs_u_closed = 0ULL; (void)exs_u_closed;
-while (exs_u_i + 1ULL < exs_u_n) {
+while (EXS_ADD(exs_u_i, 1ULL) < exs_u_n) {
 if (((*exs_u_c)).exs_u_src[exs_u_i] == 10ULL) {
-exs_u_line = exs_u_line + 1ULL;
+exs_u_line = EXS_ADD(exs_u_line, 1ULL);
 }
-if (((*exs_u_c)).exs_u_src[exs_u_i] == 42ULL && ((*exs_u_c)).exs_u_src[exs_u_i + 1ULL] == 47ULL) {
-exs_u_i = exs_u_i + 2ULL;
+if (((*exs_u_c)).exs_u_src[exs_u_i] == 42ULL && ((*exs_u_c)).exs_u_src[EXS_ADD(exs_u_i, 1ULL)] == 47ULL) {
+exs_u_i = EXS_ADD(exs_u_i, 2ULL);
 exs_u_closed = 1ULL;
 break;
 }
-exs_u_i = exs_u_i + 1ULL;
+exs_u_i = EXS_ADD(exs_u_i, 1ULL);
 }
 if (exs_u_closed == 0ULL) {
 return ExsF_set_err(exs_u_c, 15ULL, exs_u_start_line);
@@ -490,20 +536,20 @@ return ExsF_set_err(exs_u_c, 15ULL, exs_u_start_line);
 }
 else if (ExsF_is_ident_start(exs_u_b)) {
 uint32_t exs_u_st = ((uint32_t)(exs_u_i)); (void)exs_u_st;
-exs_u_i = exs_u_i + 1ULL;
+exs_u_i = EXS_ADD(exs_u_i, 1ULL);
 while (exs_u_i < exs_u_n && ExsF_is_ident_cont(((*exs_u_c)).exs_u_src[exs_u_i])) {
-exs_u_i = exs_u_i + 1ULL;
+exs_u_i = EXS_ADD(exs_u_i, 1ULL);
 }
-uint32_t exs_u_ilen = (((uint32_t)(exs_u_i))) - exs_u_st; (void)exs_u_ilen;
-if (exs_u_ilen == 6ULL && ((*exs_u_c)).exs_u_src[((uint64_t)(exs_u_st))] == 115ULL && ((*exs_u_c)).exs_u_src[((uint64_t)((exs_u_st + 1ULL)))] == 104ULL && ((*exs_u_c)).exs_u_src[((uint64_t)((exs_u_st + 2ULL)))] == 97ULL && ((*exs_u_c)).exs_u_src[((uint64_t)((exs_u_st + 3ULL)))] == 50ULL && ((*exs_u_c)).exs_u_src[((uint64_t)((exs_u_st + 4ULL)))] == 53ULL && ((*exs_u_c)).exs_u_src[((uint64_t)((exs_u_st + 5ULL)))] == 54ULL && exs_u_i + 1ULL < exs_u_n && ((*exs_u_c)).exs_u_src[exs_u_i] == 45ULL && ExsF_is_hex_digit(((*exs_u_c)).exs_u_src[exs_u_i + 1ULL])) {
-exs_u_i = exs_u_i + 1ULL;
+uint32_t exs_u_ilen = EXS_SUB((((uint32_t)(exs_u_i))), exs_u_st); (void)exs_u_ilen;
+if (exs_u_ilen == 6ULL && ((*exs_u_c)).exs_u_src[((uint64_t)(exs_u_st))] == 115ULL && ((*exs_u_c)).exs_u_src[((uint64_t)((EXS_ADD(exs_u_st, 1ULL))))] == 104ULL && ((*exs_u_c)).exs_u_src[((uint64_t)((EXS_ADD(exs_u_st, 2ULL))))] == 97ULL && ((*exs_u_c)).exs_u_src[((uint64_t)((EXS_ADD(exs_u_st, 3ULL))))] == 50ULL && ((*exs_u_c)).exs_u_src[((uint64_t)((EXS_ADD(exs_u_st, 4ULL))))] == 53ULL && ((*exs_u_c)).exs_u_src[((uint64_t)((EXS_ADD(exs_u_st, 5ULL))))] == 54ULL && EXS_ADD(exs_u_i, 1ULL) < exs_u_n && ((*exs_u_c)).exs_u_src[exs_u_i] == 45ULL && ExsF_is_hex_digit(((*exs_u_c)).exs_u_src[EXS_ADD(exs_u_i, 1ULL)])) {
+exs_u_i = EXS_ADD(exs_u_i, 1ULL);
 while (exs_u_i < exs_u_n && ExsF_is_hex_digit(((*exs_u_c)).exs_u_src[exs_u_i])) {
-exs_u_i = exs_u_i + 1ULL;
+exs_u_i = EXS_ADD(exs_u_i, 1ULL);
 }
 if (exs_u_i < exs_u_n && ExsF_is_ident_cont(((*exs_u_c)).exs_u_src[exs_u_i])) {
 return ExsF_set_err(exs_u_c, 18ULL, exs_u_line);
 }
-if (ExsF_push_tok(exs_u_c, 4ULL, exs_u_st, (((uint32_t)(exs_u_i))) - exs_u_st, exs_u_line) != 0ULL) {
+if (ExsF_push_tok(exs_u_c, 4ULL, exs_u_st, EXS_SUB((((uint32_t)(exs_u_i))), exs_u_st), exs_u_line) != 0ULL) {
 return 1ULL;
 }
 }
@@ -515,30 +561,30 @@ return 1ULL;
 }
 else if (exs_u_b >= 48ULL && exs_u_b <= 57ULL) {
 uint32_t exs_u_st = ((uint32_t)(exs_u_i)); (void)exs_u_st;
-exs_u_i = exs_u_i + 1ULL;
+exs_u_i = EXS_ADD(exs_u_i, 1ULL);
 while (exs_u_i < exs_u_n) {
 uint8_t exs_u_ch = ((*exs_u_c)).exs_u_src[exs_u_i]; (void)exs_u_ch;
 if (ExsF_is_hex_digit(exs_u_ch) || exs_u_ch == 120ULL || exs_u_ch == 88ULL || exs_u_ch == 98ULL || exs_u_ch == 66ULL || exs_u_ch == 95ULL) {
-exs_u_i = exs_u_i + 1ULL;
+exs_u_i = EXS_ADD(exs_u_i, 1ULL);
 }
 else {
 break;
 }
 }
-if (ExsF_push_tok(exs_u_c, 2ULL, exs_u_st, (((uint32_t)(exs_u_i))) - exs_u_st, exs_u_line) != 0ULL) {
+if (ExsF_push_tok(exs_u_c, 2ULL, exs_u_st, EXS_SUB((((uint32_t)(exs_u_i))), exs_u_st), exs_u_line) != 0ULL) {
 return 1ULL;
 }
 }
 else if (exs_u_b == 34ULL) {
 uint32_t exs_u_start_line = exs_u_line; (void)exs_u_start_line;
-exs_u_i = exs_u_i + 1ULL;
+exs_u_i = EXS_ADD(exs_u_i, 1ULL);
 uint32_t exs_u_st = ((uint32_t)(exs_u_i)); (void)exs_u_st;
 uint8_t exs_u_closed = 0ULL; (void)exs_u_closed;
 while (exs_u_i < exs_u_n) {
 uint8_t exs_u_ch = ((*exs_u_c)).exs_u_src[exs_u_i]; (void)exs_u_ch;
 if (exs_u_ch == 34ULL) {
-uint32_t exs_u_slen = (((uint32_t)(exs_u_i))) - exs_u_st; (void)exs_u_slen;
-exs_u_i = exs_u_i + 1ULL;
+uint32_t exs_u_slen = EXS_SUB((((uint32_t)(exs_u_i))), exs_u_st); (void)exs_u_slen;
+exs_u_i = EXS_ADD(exs_u_i, 1ULL);
 exs_u_closed = 1ULL;
 if (ExsF_push_tok(exs_u_c, 3ULL, exs_u_st, exs_u_slen, exs_u_start_line) != 0ULL) {
 return 1ULL;
@@ -546,21 +592,21 @@ return 1ULL;
 break;
 }
 else if (exs_u_ch == 92ULL) {
-if (exs_u_i + 1ULL >= exs_u_n) {
+if (EXS_ADD(exs_u_i, 1ULL) >= exs_u_n) {
 return ExsF_set_err(exs_u_c, 16ULL, exs_u_start_line);
 }
-uint8_t exs_u_esc = ((*exs_u_c)).exs_u_src[exs_u_i + 1ULL]; (void)exs_u_esc;
+uint8_t exs_u_esc = ((*exs_u_c)).exs_u_src[EXS_ADD(exs_u_i, 1ULL)]; (void)exs_u_esc;
 if (exs_u_esc == 110ULL || exs_u_esc == 114ULL || exs_u_esc == 116ULL || exs_u_esc == 92ULL || exs_u_esc == 34ULL || exs_u_esc == 48ULL) {
-exs_u_i = exs_u_i + 2ULL;
+exs_u_i = EXS_ADD(exs_u_i, 2ULL);
 }
 else if (exs_u_esc == 120ULL) {
-if (exs_u_i + 3ULL >= exs_u_n) {
+if (EXS_ADD(exs_u_i, 3ULL) >= exs_u_n) {
 return ExsF_set_err(exs_u_c, 17ULL, exs_u_line);
 }
-if ((ExsF_is_hex_digit(((*exs_u_c)).exs_u_src[exs_u_i + 2ULL]) == 0ULL) || (ExsF_is_hex_digit(((*exs_u_c)).exs_u_src[exs_u_i + 3ULL]) == 0ULL)) {
+if ((ExsF_is_hex_digit(((*exs_u_c)).exs_u_src[EXS_ADD(exs_u_i, 2ULL)]) == 0ULL) || (ExsF_is_hex_digit(((*exs_u_c)).exs_u_src[EXS_ADD(exs_u_i, 3ULL)]) == 0ULL)) {
 return ExsF_set_err(exs_u_c, 17ULL, exs_u_line);
 }
-exs_u_i = exs_u_i + 4ULL;
+exs_u_i = EXS_ADD(exs_u_i, 4ULL);
 }
 else {
 return ExsF_set_err(exs_u_c, 17ULL, exs_u_line);
@@ -568,50 +614,50 @@ return ExsF_set_err(exs_u_c, 17ULL, exs_u_line);
 }
 else {
 if (exs_u_ch == 10ULL) {
-exs_u_line = exs_u_line + 1ULL;
+exs_u_line = EXS_ADD(exs_u_line, 1ULL);
 }
-exs_u_i = exs_u_i + 1ULL;
+exs_u_i = EXS_ADD(exs_u_i, 1ULL);
 }
 }
 if (exs_u_closed == 0ULL) {
 return ExsF_set_err(exs_u_c, 16ULL, exs_u_start_line);
 }
 }
-else if (exs_u_b == 45ULL && exs_u_i + 1ULL < exs_u_n && ((*exs_u_c)).exs_u_src[exs_u_i + 1ULL] == 62ULL) {
+else if (exs_u_b == 45ULL && EXS_ADD(exs_u_i, 1ULL) < exs_u_n && ((*exs_u_c)).exs_u_src[EXS_ADD(exs_u_i, 1ULL)] == 62ULL) {
 if (ExsF_push_tok(exs_u_c, 20ULL, ((uint32_t)(exs_u_i)), 2ULL, exs_u_line) != 0ULL) {
 return 1ULL;
 }
-exs_u_i = exs_u_i + 2ULL;
+exs_u_i = EXS_ADD(exs_u_i, 2ULL);
 }
-else if (exs_u_b == 60ULL && exs_u_i + 1ULL < exs_u_n && ((*exs_u_c)).exs_u_src[exs_u_i + 1ULL] == 60ULL) {
+else if (exs_u_b == 60ULL && EXS_ADD(exs_u_i, 1ULL) < exs_u_n && ((*exs_u_c)).exs_u_src[EXS_ADD(exs_u_i, 1ULL)] == 60ULL) {
 if (ExsF_push_tok(exs_u_c, 30ULL, ((uint32_t)(exs_u_i)), 2ULL, exs_u_line) != 0ULL) {
 return 1ULL;
 }
-exs_u_i = exs_u_i + 2ULL;
+exs_u_i = EXS_ADD(exs_u_i, 2ULL);
 }
-else if (exs_u_b == 62ULL && exs_u_i + 1ULL < exs_u_n && ((*exs_u_c)).exs_u_src[exs_u_i + 1ULL] == 62ULL) {
+else if (exs_u_b == 62ULL && EXS_ADD(exs_u_i, 1ULL) < exs_u_n && ((*exs_u_c)).exs_u_src[EXS_ADD(exs_u_i, 1ULL)] == 62ULL) {
 if (ExsF_push_tok(exs_u_c, 31ULL, ((uint32_t)(exs_u_i)), 2ULL, exs_u_line) != 0ULL) {
 return 1ULL;
 }
-exs_u_i = exs_u_i + 2ULL;
+exs_u_i = EXS_ADD(exs_u_i, 2ULL);
 }
-else if (exs_u_b == 43ULL && exs_u_i + 1ULL < exs_u_n && ((*exs_u_c)).exs_u_src[exs_u_i + 1ULL] == 37ULL) {
+else if (exs_u_b == 43ULL && EXS_ADD(exs_u_i, 1ULL) < exs_u_n && ((*exs_u_c)).exs_u_src[EXS_ADD(exs_u_i, 1ULL)] == 37ULL) {
 if (ExsF_push_tok(exs_u_c, 36ULL, ((uint32_t)(exs_u_i)), 2ULL, exs_u_line) != 0ULL) {
 return 1ULL;
 }
-exs_u_i = exs_u_i + 2ULL;
+exs_u_i = EXS_ADD(exs_u_i, 2ULL);
 }
-else if (exs_u_b == 45ULL && exs_u_i + 1ULL < exs_u_n && ((*exs_u_c)).exs_u_src[exs_u_i + 1ULL] == 37ULL) {
+else if (exs_u_b == 45ULL && EXS_ADD(exs_u_i, 1ULL) < exs_u_n && ((*exs_u_c)).exs_u_src[EXS_ADD(exs_u_i, 1ULL)] == 37ULL) {
 if (ExsF_push_tok(exs_u_c, 37ULL, ((uint32_t)(exs_u_i)), 2ULL, exs_u_line) != 0ULL) {
 return 1ULL;
 }
-exs_u_i = exs_u_i + 2ULL;
+exs_u_i = EXS_ADD(exs_u_i, 2ULL);
 }
-else if (exs_u_b == 42ULL && exs_u_i + 1ULL < exs_u_n && ((*exs_u_c)).exs_u_src[exs_u_i + 1ULL] == 37ULL) {
+else if (exs_u_b == 42ULL && EXS_ADD(exs_u_i, 1ULL) < exs_u_n && ((*exs_u_c)).exs_u_src[EXS_ADD(exs_u_i, 1ULL)] == 37ULL) {
 if (ExsF_push_tok(exs_u_c, 38ULL, ((uint32_t)(exs_u_i)), 2ULL, exs_u_line) != 0ULL) {
 return 1ULL;
 }
-exs_u_i = exs_u_i + 2ULL;
+exs_u_i = EXS_ADD(exs_u_i, 2ULL);
 }
 else {
 uint8_t exs_u_tk = 0ULL; (void)exs_u_tk;
@@ -690,7 +736,7 @@ return ExsF_set_err(exs_u_c, 18ULL, exs_u_line);
 if (ExsF_push_tok(exs_u_c, exs_u_tk, ((uint32_t)(exs_u_i)), 1ULL, exs_u_line) != 0ULL) {
 return 1ULL;
 }
-exs_u_i = exs_u_i + 1ULL;
+exs_u_i = EXS_ADD(exs_u_i, 1ULL);
 }
 }
 if (ExsF_push_tok(exs_u_c, 0ULL, ((uint32_t)(exs_u_n)), 0ULL, exs_u_line) != 0ULL) {
@@ -707,9 +753,9 @@ uint32_t ExsF_find_struct(ExsU_State *exs_u_c, uint32_t exs_u_start, uint32_t ex
 uint64_t exs_u_i = 0ULL; (void)exs_u_i;
 while (exs_u_i < ((*exs_u_c)).exs_u_nst) {
 if (ExsF_span_eq_span(exs_u_c, ((*exs_u_c)).exs_u_st_name_start[exs_u_i], ((*exs_u_c)).exs_u_st_name_len[exs_u_i], exs_u_start, exs_u_len)) {
-return (((uint32_t)(exs_u_i))) + 1ULL;
+return EXS_ADD((((uint32_t)(exs_u_i))), 1ULL);
 }
-exs_u_i = exs_u_i + 1ULL;
+exs_u_i = EXS_ADD(exs_u_i, 1ULL);
 }
 return 0ULL;
 }
@@ -722,9 +768,9 @@ uint32_t ExsF_find_fn(ExsU_State *exs_u_c, uint32_t exs_u_start, uint32_t exs_u_
 uint64_t exs_u_i = 0ULL; (void)exs_u_i;
 while (exs_u_i < ((*exs_u_c)).exs_u_nfn) {
 if (ExsF_span_eq_span(exs_u_c, ((*exs_u_c)).exs_u_fn_name_start[exs_u_i], ((*exs_u_c)).exs_u_fn_name_len[exs_u_i], exs_u_start, exs_u_len)) {
-return (((uint32_t)(exs_u_i))) + 1ULL;
+return EXS_ADD((((uint32_t)(exs_u_i))), 1ULL);
 }
-exs_u_i = exs_u_i + 1ULL;
+exs_u_i = EXS_ADD(exs_u_i, 1ULL);
 }
 return 0ULL;
 }
@@ -736,9 +782,9 @@ uint32_t ExsF_find_local(ExsU_State *exs_u_c, uint32_t exs_u_start, uint32_t exs
 (void)exs_u_len;
 uint64_t exs_u_i = ((*exs_u_c)).exs_u_nloc; (void)exs_u_i;
 while (exs_u_i > 0ULL) {
-exs_u_i = exs_u_i - 1ULL;
+exs_u_i = EXS_SUB(exs_u_i, 1ULL);
 if (ExsF_span_eq_span(exs_u_c, ((*exs_u_c)).exs_u_loc_name_start[exs_u_i], ((*exs_u_c)).exs_u_loc_name_len[exs_u_i], exs_u_start, exs_u_len)) {
-return (((uint32_t)(exs_u_i))) + 1ULL;
+return EXS_ADD((((uint32_t)(exs_u_i))), 1ULL);
 }
 }
 return 0ULL;
@@ -759,7 +805,7 @@ uint64_t exs_u_idx = ((*exs_u_c)).exs_u_nloc; (void)exs_u_idx;
 ((*exs_u_c)).exs_u_loc_name_len[exs_u_idx] = exs_u_len;
 ((*exs_u_c)).exs_u_loc_kind[exs_u_idx] = exs_u_kind;
 ((*exs_u_c)).exs_u_loc_is_mutref[exs_u_idx] = exs_u_is_ref;
-((*exs_u_c)).exs_u_nloc = exs_u_idx + 1ULL;
+((*exs_u_c)).exs_u_nloc = EXS_ADD(exs_u_idx, 1ULL);
 return 0ULL;
 }
 
@@ -767,12 +813,12 @@ uint8_t ExsF_hex_val(uint8_t exs_u_b)
 {
 (void)exs_u_b;
 if (exs_u_b >= 48ULL && exs_u_b <= 57ULL) {
-return exs_u_b - 48ULL;
+return EXS_SUB(exs_u_b, 48ULL);
 }
 if (exs_u_b >= 65ULL && exs_u_b <= 70ULL) {
-return exs_u_b - 55ULL;
+return EXS_SUB(exs_u_b, 55ULL);
 }
-return exs_u_b - 87ULL;
+return EXS_SUB(exs_u_b, 87ULL);
 }
 
 uint8_t ExsF_emit_string_lit(ExsU_State *exs_u_c, ExsScriptor exs_u_s, uint32_t exs_u_start, uint32_t exs_u_len)
@@ -788,75 +834,75 @@ uint64_t exs_u__a = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsign
 uint32_t exs_u_i = 0ULL; (void)exs_u_i;
 uint64_t exs_u_byte_len = 0ULL; (void)exs_u_byte_len;
 while (exs_u_i < exs_u_len) {
-uint8_t exs_u_b = ((*exs_u_c)).exs_u_src[((uint64_t)((exs_u_start + exs_u_i)))]; (void)exs_u_b;
-if (exs_u_b == 92ULL && exs_u_i + 1ULL < exs_u_len) {
-uint8_t exs_u_esc = ((*exs_u_c)).exs_u_src[((uint64_t)((exs_u_start + exs_u_i + 1ULL)))]; (void)exs_u_esc;
+uint8_t exs_u_b = ((*exs_u_c)).exs_u_src[((uint64_t)((EXS_ADD(exs_u_start, exs_u_i))))]; (void)exs_u_b;
+if (exs_u_b == 92ULL && EXS_ADD(exs_u_i, 1ULL) < exs_u_len) {
+uint8_t exs_u_esc = ((*exs_u_c)).exs_u_src[((uint64_t)((EXS_ADD(EXS_ADD(exs_u_start, exs_u_i), 1ULL))))]; (void)exs_u_esc;
 if (exs_u_esc == 110ULL) {
 uint64_t exs_u__e = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"\\n", .len = 2ULL })); (void)exs_u__e;
-exs_u_i = exs_u_i + 2ULL;
-exs_u_byte_len = exs_u_byte_len + 1ULL;
+exs_u_i = EXS_ADD(exs_u_i, 2ULL);
+exs_u_byte_len = EXS_ADD(exs_u_byte_len, 1ULL);
 }
 else if (exs_u_esc == 114ULL) {
 uint64_t exs_u__e = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"\\r", .len = 2ULL })); (void)exs_u__e;
-exs_u_i = exs_u_i + 2ULL;
-exs_u_byte_len = exs_u_byte_len + 1ULL;
+exs_u_i = EXS_ADD(exs_u_i, 2ULL);
+exs_u_byte_len = EXS_ADD(exs_u_byte_len, 1ULL);
 }
 else if (exs_u_esc == 116ULL) {
 uint64_t exs_u__e = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"\\t", .len = 2ULL })); (void)exs_u__e;
-exs_u_i = exs_u_i + 2ULL;
-exs_u_byte_len = exs_u_byte_len + 1ULL;
+exs_u_i = EXS_ADD(exs_u_i, 2ULL);
+exs_u_byte_len = EXS_ADD(exs_u_byte_len, 1ULL);
 }
 else if (exs_u_esc == 92ULL) {
 uint64_t exs_u__e = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"\\\\", .len = 2ULL })); (void)exs_u__e;
-exs_u_i = exs_u_i + 2ULL;
-exs_u_byte_len = exs_u_byte_len + 1ULL;
+exs_u_i = EXS_ADD(exs_u_i, 2ULL);
+exs_u_byte_len = EXS_ADD(exs_u_byte_len, 1ULL);
 }
 else if (exs_u_esc == 34ULL) {
 uint64_t exs_u__e = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"\\\"", .len = 2ULL })); (void)exs_u__e;
-exs_u_i = exs_u_i + 2ULL;
-exs_u_byte_len = exs_u_byte_len + 1ULL;
+exs_u_i = EXS_ADD(exs_u_i, 2ULL);
+exs_u_byte_len = EXS_ADD(exs_u_byte_len, 1ULL);
 }
 else if (exs_u_esc == 48ULL) {
 uint64_t exs_u__e = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"\\x00\"\"", .len = 6ULL })); (void)exs_u__e;
-exs_u_i = exs_u_i + 2ULL;
-exs_u_byte_len = exs_u_byte_len + 1ULL;
+exs_u_i = EXS_ADD(exs_u_i, 2ULL);
+exs_u_byte_len = EXS_ADD(exs_u_byte_len, 1ULL);
 }
-else if (exs_u_esc == 120ULL && exs_u_i + 3ULL < exs_u_len) {
-uint8_t exs_u_hv = (ExsF_hex_val(((*exs_u_c)).exs_u_src[((uint64_t)((exs_u_start + exs_u_i + 2ULL)))]) << 4ULL) | ExsF_hex_val(((*exs_u_c)).exs_u_src[((uint64_t)((exs_u_start + exs_u_i + 3ULL)))]); (void)exs_u_hv;
+else if (exs_u_esc == 120ULL && EXS_ADD(exs_u_i, 3ULL) < exs_u_len) {
+uint8_t exs_u_hv = (EXS_SHL(ExsF_hex_val(((*exs_u_c)).exs_u_src[((uint64_t)((EXS_ADD(EXS_ADD(exs_u_start, exs_u_i), 2ULL))))]), 4ULL)) | ExsF_hex_val(((*exs_u_c)).exs_u_src[((uint64_t)((EXS_ADD(EXS_ADD(exs_u_start, exs_u_i), 3ULL))))]); (void)exs_u_hv;
 uint64_t exs_u__h = ExsF_emit_hex_byte(exs_u_c, exs_u_s, exs_u_hv); (void)exs_u__h;
 uint64_t exs_u__q = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"\"\"", .len = 2ULL })); (void)exs_u__q;
-exs_u_i = exs_u_i + 4ULL;
-exs_u_byte_len = exs_u_byte_len + 1ULL;
+exs_u_i = EXS_ADD(exs_u_i, 4ULL);
+exs_u_byte_len = EXS_ADD(exs_u_byte_len, 1ULL);
 }
 else {
-exs_u_i = exs_u_i + 2ULL;
+exs_u_i = EXS_ADD(exs_u_i, 2ULL);
 }
 }
 else if (exs_u_b == 10ULL) {
 uint64_t exs_u__e = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"\\n", .len = 2ULL })); (void)exs_u__e;
-exs_u_i = exs_u_i + 1ULL;
-exs_u_byte_len = exs_u_byte_len + 1ULL;
+exs_u_i = EXS_ADD(exs_u_i, 1ULL);
+exs_u_byte_len = EXS_ADD(exs_u_byte_len, 1ULL);
 }
 else if (exs_u_b == 13ULL) {
 uint64_t exs_u__e = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"\\r", .len = 2ULL })); (void)exs_u__e;
-exs_u_i = exs_u_i + 1ULL;
-exs_u_byte_len = exs_u_byte_len + 1ULL;
+exs_u_i = EXS_ADD(exs_u_i, 1ULL);
+exs_u_byte_len = EXS_ADD(exs_u_byte_len, 1ULL);
 }
 else if (exs_u_b == 34ULL) {
 uint64_t exs_u__e = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"\\\"", .len = 2ULL })); (void)exs_u__e;
-exs_u_i = exs_u_i + 1ULL;
-exs_u_byte_len = exs_u_byte_len + 1ULL;
+exs_u_i = EXS_ADD(exs_u_i, 1ULL);
+exs_u_byte_len = EXS_ADD(exs_u_byte_len, 1ULL);
 }
 else if (exs_u_b < 32ULL || exs_u_b >= 127ULL) {
 uint64_t exs_u__h = ExsF_emit_hex_byte(exs_u_c, exs_u_s, exs_u_b); (void)exs_u__h;
 uint64_t exs_u__q = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"\"\"", .len = 2ULL })); (void)exs_u__q;
-exs_u_i = exs_u_i + 1ULL;
-exs_u_byte_len = exs_u_byte_len + 1ULL;
+exs_u_i = EXS_ADD(exs_u_i, 1ULL);
+exs_u_byte_len = EXS_ADD(exs_u_byte_len, 1ULL);
 }
 else {
 uint64_t exs_u__w = ExsF_emit_byte(exs_u_c, exs_u_s, exs_u_b); (void)exs_u__w;
-exs_u_i = exs_u_i + 1ULL;
-exs_u_byte_len = exs_u_byte_len + 1ULL;
+exs_u_i = EXS_ADD(exs_u_i, 1ULL);
+exs_u_byte_len = EXS_ADD(exs_u_byte_len, 1ULL);
 }
 }
 uint64_t exs_u__b = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"\", .len = ", .len = 10ULL })); (void)exs_u__b;
@@ -956,10 +1002,10 @@ uint16_t ExsF_parse_and_emit_decl(ExsU_State *exs_u_c, ExsScriptor exs_u_s, uint
 (void)exs_u_name_ln;
 uint16_t exs_u_is_ref = 0ULL; (void)exs_u_is_ref;
 if (ExsF_cur_kind(exs_u_c) == 27ULL) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 exs_u_is_ref = 256ULL;
 if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"mutabilis", .len = 9ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 }
 }
 if (ExsF_cur_kind(exs_u_c) != 1ULL) {
@@ -969,7 +1015,7 @@ return 0ULL;
 uint64_t exs_u_tidx = ((*exs_u_c)).exs_u_cur; (void)exs_u_tidx;
 uint32_t exs_u_tst = ((*exs_u_c)).exs_u_tok_start[exs_u_tidx]; (void)exs_u_tst;
 uint32_t exs_u_tln = ((*exs_u_c)).exs_u_tok_len[exs_u_tidx]; (void)exs_u_tln;
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 if (ExsF_span_eq_str(exs_u_c, exs_u_tst, exs_u_tln, ((ExsTextus){ .ptr = (unsigned char *)"acies", .len = 5ULL }))) {
 if (ExsF_expect_kind(exs_u_c, 34ULL) != 0ULL) {
 return 0ULL;
@@ -981,7 +1027,7 @@ return 0ULL;
 uint64_t exs_u_eidx = ((*exs_u_c)).exs_u_cur; (void)exs_u_eidx;
 uint32_t exs_u_est = ((*exs_u_c)).exs_u_tok_start[exs_u_eidx]; (void)exs_u_est;
 uint32_t exs_u_eln = ((*exs_u_c)).exs_u_tok_len[exs_u_eidx]; (void)exs_u_eln;
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 if (ExsF_expect_kind(exs_u_c, 16ULL) != 0ULL) {
 return 0ULL;
 }
@@ -992,7 +1038,7 @@ return 0ULL;
 uint64_t exs_u_nidx = ((*exs_u_c)).exs_u_cur; (void)exs_u_nidx;
 uint32_t exs_u_nst = ((*exs_u_c)).exs_u_tok_start[exs_u_nidx]; (void)exs_u_nst;
 uint32_t exs_u_nln = ((*exs_u_c)).exs_u_tok_len[exs_u_nidx]; (void)exs_u_nln;
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 if (ExsF_expect_kind(exs_u_c, 35ULL) != 0ULL) {
 return 0ULL;
 }
@@ -1030,10 +1076,10 @@ uint8_t ExsF_parse_and_emit_type(ExsU_State *exs_u_c, ExsScriptor exs_u_s)
 (void)exs_u_s;
 uint8_t exs_u_is_ref = 0ULL; (void)exs_u_is_ref;
 if (ExsF_cur_kind(exs_u_c) == 27ULL) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 exs_u_is_ref = 1ULL;
 if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"mutabilis", .len = 9ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 }
 }
 if (ExsF_cur_kind(exs_u_c) != 1ULL) {
@@ -1043,7 +1089,7 @@ return 0ULL;
 uint64_t exs_u_tidx = ((*exs_u_c)).exs_u_cur; (void)exs_u_tidx;
 uint32_t exs_u_tst = ((*exs_u_c)).exs_u_tok_start[exs_u_tidx]; (void)exs_u_tst;
 uint32_t exs_u_tln = ((*exs_u_c)).exs_u_tok_len[exs_u_tidx]; (void)exs_u_tln;
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint8_t exs_u_kind = ExsF_emit_c_prim_type(exs_u_c, exs_u_s, exs_u_tst, exs_u_tln); (void)exs_u_kind;
 if (exs_u_is_ref != 0ULL) {
 uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)" *", .len = 2ULL })); (void)exs_u__w;
@@ -1067,9 +1113,9 @@ uint8_t ExsF_parse_expr(ExsU_State *exs_u_c, ExsScriptor exs_u_s)
 if (((*exs_u_c)).exs_u_depth >= 48ULL) {
 return ExsF_set_err(exs_u_c, 32ULL, ExsF_cur_line(exs_u_c));
 }
-((*exs_u_c)).exs_u_depth = ((*exs_u_c)).exs_u_depth + 1ULL;
+((*exs_u_c)).exs_u_depth = EXS_ADD(((*exs_u_c)).exs_u_depth, 1ULL);
 uint8_t exs_u_r = ExsF_parse_or(exs_u_c, exs_u_s); (void)exs_u_r;
-((*exs_u_c)).exs_u_depth = ((*exs_u_c)).exs_u_depth - 1ULL;
+((*exs_u_c)).exs_u_depth = EXS_SUB(((*exs_u_c)).exs_u_depth, 1ULL);
 return exs_u_r;
 }
 
@@ -1081,7 +1127,7 @@ if (ExsF_parse_and(exs_u_c, exs_u_s) != 0ULL) {
 return 1ULL;
 }
 while (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"vel", .len = 3ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)" || ", .len = 4ULL })); (void)exs_u__w;
 if (ExsF_parse_and(exs_u_c, exs_u_s) != 0ULL) {
 return 1ULL;
@@ -1098,7 +1144,7 @@ if (ExsF_parse_cmp(exs_u_c, exs_u_s) != 0ULL) {
 return 1ULL;
 }
 while (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"et", .len = 2ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)" && ", .len = 4ULL })); (void)exs_u__w;
 if (ExsF_parse_cmp(exs_u_c, exs_u_s) != 0ULL) {
 return 1ULL;
@@ -1116,27 +1162,27 @@ return 1ULL;
 }
 while (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"eq", .len = 2ULL })) || ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"ne", .len = 2ULL })) || ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"lt", .len = 2ULL })) || ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"le", .len = 2ULL })) || ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"gt", .len = 2ULL })) || ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"ge", .len = 2ULL }))) {
 if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"eq", .len = 2ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)" == ", .len = 4ULL })); (void)exs_u__w;
 }
 else if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"ne", .len = 2ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)" != ", .len = 4ULL })); (void)exs_u__w;
 }
 else if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"lt", .len = 2ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)" < ", .len = 3ULL })); (void)exs_u__w;
 }
 else if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"le", .len = 2ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)" <= ", .len = 4ULL })); (void)exs_u__w;
 }
 else if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"gt", .len = 2ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)" > ", .len = 3ULL })); (void)exs_u__w;
 }
 else {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)" >= ", .len = 4ULL })); (void)exs_u__w;
 }
 if (ExsF_parse_bitor(exs_u_c, exs_u_s) != 0ULL) {
@@ -1154,7 +1200,7 @@ if (ExsF_parse_bitxor(exs_u_c, exs_u_s) != 0ULL) {
 return 1ULL;
 }
 while (ExsF_cur_kind(exs_u_c) == 28ULL) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)" | ", .len = 3ULL })); (void)exs_u__w;
 if (ExsF_parse_bitxor(exs_u_c, exs_u_s) != 0ULL) {
 return 1ULL;
@@ -1171,7 +1217,7 @@ if (ExsF_parse_bitand(exs_u_c, exs_u_s) != 0ULL) {
 return 1ULL;
 }
 while (ExsF_cur_kind(exs_u_c) == 29ULL) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)" ^ ", .len = 3ULL })); (void)exs_u__w;
 if (ExsF_parse_bitand(exs_u_c, exs_u_s) != 0ULL) {
 return 1ULL;
@@ -1188,7 +1234,7 @@ if (ExsF_parse_shift(exs_u_c, exs_u_s) != 0ULL) {
 return 1ULL;
 }
 while (ExsF_cur_kind(exs_u_c) == 27ULL) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)" & ", .len = 3ULL })); (void)exs_u__w;
 if (ExsF_parse_shift(exs_u_c, exs_u_s) != 0ULL) {
 return 1ULL;
@@ -1201,21 +1247,66 @@ uint8_t ExsF_parse_shift(ExsU_State *exs_u_c, ExsScriptor exs_u_s)
 {
 (void)exs_u_c;
 (void)exs_u_s;
+if (((*exs_u_c)).exs_u_emit_on == 0ULL) {
 if (ExsF_parse_add(exs_u_c, exs_u_s) != 0ULL) {
 return 1ULL;
 }
 while (ExsF_cur_kind(exs_u_c) == 30ULL || ExsF_cur_kind(exs_u_c) == 31ULL) {
-uint8_t exs_u_op = ExsF_cur_kind(exs_u_c); (void)exs_u_op;
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
-if (exs_u_op == 30ULL) {
-uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)" << ", .len = 4ULL })); (void)exs_u__w;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
+if (ExsF_parse_add(exs_u_c, exs_u_s) != 0ULL) {
+return 1ULL;
+}
+}
+return 0ULL;
+}
+uint64_t exs_u_save_cur = ((*exs_u_c)).exs_u_cur; (void)exs_u_save_cur;
+uint8_t exs_u_ops[256] = {0ULL}; (void)exs_u_ops;
+uint64_t exs_u_nops = 0ULL; (void)exs_u_nops;
+((*exs_u_c)).exs_u_emit_on = 0ULL;
+if (ExsF_parse_add(exs_u_c, exs_u_s) != 0ULL) {
+((*exs_u_c)).exs_u_emit_on = 1ULL;
+return 1ULL;
+}
+while (ExsF_cur_kind(exs_u_c) == 30ULL || ExsF_cur_kind(exs_u_c) == 31ULL) {
+if (exs_u_nops >= 256ULL) {
+((*exs_u_c)).exs_u_emit_on = 1ULL;
+return ExsF_set_err(exs_u_c, 32ULL, ExsF_cur_line(exs_u_c));
+}
+exs_u_ops[exs_u_nops] = ExsF_cur_kind(exs_u_c);
+exs_u_nops = EXS_ADD(exs_u_nops, 1ULL);
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
+if (ExsF_parse_add(exs_u_c, exs_u_s) != 0ULL) {
+((*exs_u_c)).exs_u_emit_on = 1ULL;
+return 1ULL;
+}
+}
+((*exs_u_c)).exs_u_emit_on = 1ULL;
+((*exs_u_c)).exs_u_cur = exs_u_save_cur;
+if (exs_u_nops == 0ULL) {
+return ExsF_parse_add(exs_u_c, exs_u_s);
+}
+uint64_t exs_u_k = exs_u_nops; (void)exs_u_k;
+while (exs_u_k > 0ULL) {
+exs_u_k = EXS_SUB(exs_u_k, 1ULL);
+if (exs_u_ops[exs_u_k] == 30ULL) {
+uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"EXS_SHL(", .len = 8ULL })); (void)exs_u__w;
 }
 else {
-uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)" >> ", .len = 4ULL })); (void)exs_u__w;
+uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"EXS_SHR(", .len = 8ULL })); (void)exs_u__w;
+}
 }
 if (ExsF_parse_add(exs_u_c, exs_u_s) != 0ULL) {
 return 1ULL;
 }
+uint64_t exs_u_j = 0ULL; (void)exs_u_j;
+while (exs_u_j < exs_u_nops) {
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
+uint64_t exs_u__w1 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)", ", .len = 2ULL })); (void)exs_u__w1;
+if (ExsF_parse_add(exs_u_c, exs_u_s) != 0ULL) {
+return 1ULL;
+}
+uint64_t exs_u__w2 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)")", .len = 1ULL })); (void)exs_u__w2;
+exs_u_j = EXS_ADD(exs_u_j, 1ULL);
 }
 return 0ULL;
 }
@@ -1224,21 +1315,73 @@ uint8_t ExsF_parse_add(ExsU_State *exs_u_c, ExsScriptor exs_u_s)
 {
 (void)exs_u_c;
 (void)exs_u_s;
+if (((*exs_u_c)).exs_u_emit_on == 0ULL) {
 if (ExsF_parse_mul(exs_u_c, exs_u_s) != 0ULL) {
 return 1ULL;
 }
 while (ExsF_cur_kind(exs_u_c) == 22ULL || ExsF_cur_kind(exs_u_c) == 23ULL || ExsF_cur_kind(exs_u_c) == 36ULL || ExsF_cur_kind(exs_u_c) == 37ULL) {
-uint8_t exs_u_op = ExsF_cur_kind(exs_u_c); (void)exs_u_op;
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
-if (exs_u_op == 22ULL || exs_u_op == 36ULL) {
-uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)" + ", .len = 3ULL })); (void)exs_u__w;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
+if (ExsF_parse_mul(exs_u_c, exs_u_s) != 0ULL) {
+return 1ULL;
+}
+}
+return 0ULL;
+}
+uint64_t exs_u_save_cur = ((*exs_u_c)).exs_u_cur; (void)exs_u_save_cur;
+uint8_t exs_u_ops[256] = {0ULL}; (void)exs_u_ops;
+uint64_t exs_u_nops = 0ULL; (void)exs_u_nops;
+((*exs_u_c)).exs_u_emit_on = 0ULL;
+if (ExsF_parse_mul(exs_u_c, exs_u_s) != 0ULL) {
+((*exs_u_c)).exs_u_emit_on = 1ULL;
+return 1ULL;
+}
+while (ExsF_cur_kind(exs_u_c) == 22ULL || ExsF_cur_kind(exs_u_c) == 23ULL || ExsF_cur_kind(exs_u_c) == 36ULL || ExsF_cur_kind(exs_u_c) == 37ULL) {
+if (exs_u_nops >= 256ULL) {
+((*exs_u_c)).exs_u_emit_on = 1ULL;
+return ExsF_set_err(exs_u_c, 32ULL, ExsF_cur_line(exs_u_c));
+}
+exs_u_ops[exs_u_nops] = ExsF_cur_kind(exs_u_c);
+exs_u_nops = EXS_ADD(exs_u_nops, 1ULL);
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
+if (ExsF_parse_mul(exs_u_c, exs_u_s) != 0ULL) {
+((*exs_u_c)).exs_u_emit_on = 1ULL;
+return 1ULL;
+}
+}
+((*exs_u_c)).exs_u_emit_on = 1ULL;
+((*exs_u_c)).exs_u_cur = exs_u_save_cur;
+if (exs_u_nops == 0ULL) {
+return ExsF_parse_mul(exs_u_c, exs_u_s);
+}
+uint64_t exs_u_k = exs_u_nops; (void)exs_u_k;
+while (exs_u_k > 0ULL) {
+exs_u_k = EXS_SUB(exs_u_k, 1ULL);
+uint8_t exs_u_op = exs_u_ops[exs_u_k]; (void)exs_u_op;
+if (exs_u_op == 22ULL) {
+uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"EXS_ADD(", .len = 8ULL })); (void)exs_u__w;
+}
+else if (exs_u_op == 23ULL) {
+uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"EXS_SUB(", .len = 8ULL })); (void)exs_u__w;
+}
+else if (exs_u_op == 36ULL) {
+uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"EXS_WADD(", .len = 9ULL })); (void)exs_u__w;
 }
 else {
-uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)" - ", .len = 3ULL })); (void)exs_u__w;
+uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"EXS_WSUB(", .len = 9ULL })); (void)exs_u__w;
+}
 }
 if (ExsF_parse_mul(exs_u_c, exs_u_s) != 0ULL) {
 return 1ULL;
 }
+uint64_t exs_u_j = 0ULL; (void)exs_u_j;
+while (exs_u_j < exs_u_nops) {
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
+uint64_t exs_u__w1 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)", ", .len = 2ULL })); (void)exs_u__w1;
+if (ExsF_parse_mul(exs_u_c, exs_u_s) != 0ULL) {
+return 1ULL;
+}
+uint64_t exs_u__w2 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)")", .len = 1ULL })); (void)exs_u__w2;
+exs_u_j = EXS_ADD(exs_u_j, 1ULL);
 }
 return 0ULL;
 }
@@ -1247,27 +1390,73 @@ uint8_t ExsF_parse_mul(ExsU_State *exs_u_c, ExsScriptor exs_u_s)
 {
 (void)exs_u_c;
 (void)exs_u_s;
+if (((*exs_u_c)).exs_u_emit_on == 0ULL) {
 if (ExsF_parse_cast(exs_u_c, exs_u_s) != 0ULL) {
 return 1ULL;
 }
 while (ExsF_cur_kind(exs_u_c) == 24ULL || ExsF_cur_kind(exs_u_c) == 25ULL || ExsF_cur_kind(exs_u_c) == 26ULL || ExsF_cur_kind(exs_u_c) == 38ULL) {
-uint8_t exs_u_op = ExsF_cur_kind(exs_u_c); (void)exs_u_op;
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
-if (exs_u_op == 24ULL || exs_u_op == 38ULL) {
-uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)" * ", .len = 3ULL })); (void)exs_u__w;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
+if (ExsF_parse_cast(exs_u_c, exs_u_s) != 0ULL) {
+return 1ULL;
+}
+}
+return 0ULL;
+}
+uint64_t exs_u_save_cur = ((*exs_u_c)).exs_u_cur; (void)exs_u_save_cur;
+uint8_t exs_u_ops[256] = {0ULL}; (void)exs_u_ops;
+uint64_t exs_u_nops = 0ULL; (void)exs_u_nops;
+((*exs_u_c)).exs_u_emit_on = 0ULL;
+if (ExsF_parse_cast(exs_u_c, exs_u_s) != 0ULL) {
+((*exs_u_c)).exs_u_emit_on = 1ULL;
+return 1ULL;
+}
+while (ExsF_cur_kind(exs_u_c) == 24ULL || ExsF_cur_kind(exs_u_c) == 25ULL || ExsF_cur_kind(exs_u_c) == 26ULL || ExsF_cur_kind(exs_u_c) == 38ULL) {
+if (exs_u_nops >= 256ULL) {
+((*exs_u_c)).exs_u_emit_on = 1ULL;
+return ExsF_set_err(exs_u_c, 32ULL, ExsF_cur_line(exs_u_c));
+}
+exs_u_ops[exs_u_nops] = ExsF_cur_kind(exs_u_c);
+exs_u_nops = EXS_ADD(exs_u_nops, 1ULL);
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
+if (ExsF_parse_cast(exs_u_c, exs_u_s) != 0ULL) {
+((*exs_u_c)).exs_u_emit_on = 1ULL;
+return 1ULL;
+}
+}
+((*exs_u_c)).exs_u_emit_on = 1ULL;
+((*exs_u_c)).exs_u_cur = exs_u_save_cur;
+if (exs_u_nops == 0ULL) {
+return ExsF_parse_cast(exs_u_c, exs_u_s);
+}
+uint64_t exs_u_k = exs_u_nops; (void)exs_u_k;
+while (exs_u_k > 0ULL) {
+exs_u_k = EXS_SUB(exs_u_k, 1ULL);
+uint8_t exs_u_op = exs_u_ops[exs_u_k]; (void)exs_u_op;
+if (exs_u_op == 24ULL) {
+uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"EXS_MUL(", .len = 8ULL })); (void)exs_u__w;
 }
 else if (exs_u_op == 25ULL) {
-uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)" / exs_nz(", .len = 10ULL })); (void)exs_u__w;
+uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"EXS_DIV(", .len = 8ULL })); (void)exs_u__w;
+}
+else if (exs_u_op == 26ULL) {
+uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"EXS_REM(", .len = 8ULL })); (void)exs_u__w;
 }
 else {
-uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)" % exs_nz(", .len = 10ULL })); (void)exs_u__w;
+uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"EXS_WMUL(", .len = 9ULL })); (void)exs_u__w;
+}
 }
 if (ExsF_parse_cast(exs_u_c, exs_u_s) != 0ULL) {
 return 1ULL;
 }
-if (exs_u_op == 25ULL || exs_u_op == 26ULL) {
-uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)")", .len = 1ULL })); (void)exs_u__w;
+uint64_t exs_u_j = 0ULL; (void)exs_u_j;
+while (exs_u_j < exs_u_nops) {
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
+uint64_t exs_u__w1 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)", ", .len = 2ULL })); (void)exs_u__w1;
+if (ExsF_parse_cast(exs_u_c, exs_u_s) != 0ULL) {
+return 1ULL;
 }
+uint64_t exs_u__w2 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)")", .len = 1ULL })); (void)exs_u__w2;
+exs_u_j = EXS_ADD(exs_u_j, 1ULL);
 }
 return 0ULL;
 }
@@ -1276,6 +1465,16 @@ uint8_t ExsF_parse_cast(ExsU_State *exs_u_c, ExsScriptor exs_u_s)
 {
 (void)exs_u_c;
 (void)exs_u_s;
+if (((*exs_u_c)).exs_u_emit_on == 0ULL) {
+if (ExsF_parse_unary(exs_u_c, exs_u_s) != 0ULL) {
+return 1ULL;
+}
+if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"sicut", .len = 5ULL }))) {
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
+uint64_t exs_u__tk = ExsF_parse_and_emit_type(exs_u_c, exs_u_s); (void)exs_u__tk;
+}
+return 0ULL;
+}
 uint64_t exs_u_save_cur = ((*exs_u_c)).exs_u_cur; (void)exs_u_save_cur;
 uint8_t exs_u_save_emit = ((*exs_u_c)).exs_u_emit_on; (void)exs_u_save_emit;
 ((*exs_u_c)).exs_u_emit_on = 0ULL;
@@ -1286,7 +1485,7 @@ return 1ULL;
 uint64_t exs_u_after_unary = ((*exs_u_c)).exs_u_cur; (void)exs_u_after_unary;
 if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"sicut", .len = 5ULL }))) {
 ((*exs_u_c)).exs_u_emit_on = exs_u_save_emit;
-((*exs_u_c)).exs_u_cur = exs_u_after_unary + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(exs_u_after_unary, 1ULL);
 uint64_t exs_u__w1 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"((", .len = 2ULL })); (void)exs_u__w1;
 uint64_t exs_u__tk = ExsF_parse_and_emit_type(exs_u_c, exs_u_s); (void)exs_u__tk;
 uint64_t exs_u_after_cast = ((*exs_u_c)).exs_u_cur; (void)exs_u_after_cast;
@@ -1309,8 +1508,8 @@ uint8_t ExsF_parse_unary(ExsU_State *exs_u_c, ExsScriptor exs_u_s)
 (void)exs_u_c;
 (void)exs_u_s;
 if (ExsF_cur_kind(exs_u_c) == 23ULL) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
-uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"(-", .len = 2ULL })); (void)exs_u__w;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
+uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"EXS_NEG(", .len = 8ULL })); (void)exs_u__w;
 if (ExsF_parse_unary(exs_u_c, exs_u_s) != 0ULL) {
 return 1ULL;
 }
@@ -1318,7 +1517,7 @@ uint64_t exs_u__w2 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsig
 return 0ULL;
 }
 if (ExsF_cur_kind(exs_u_c) == 33ULL || ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"non", .len = 3ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"(!(", .len = 3ULL })); (void)exs_u__w;
 if (ExsF_parse_unary(exs_u_c, exs_u_s) != 0ULL) {
 return 1ULL;
@@ -1327,7 +1526,7 @@ uint64_t exs_u__w2 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsig
 return 0ULL;
 }
 if (ExsF_cur_kind(exs_u_c) == 32ULL) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"(~(", .len = 3ULL })); (void)exs_u__w;
 if (ExsF_parse_unary(exs_u_c, exs_u_s) != 0ULL) {
 return 1ULL;
@@ -1336,7 +1535,7 @@ uint64_t exs_u__w2 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsig
 return 0ULL;
 }
 if (ExsF_cur_kind(exs_u_c) == 24ULL) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"(*", .len = 2ULL })); (void)exs_u__w;
 if (ExsF_parse_unary(exs_u_c, exs_u_s) != 0ULL) {
 return 1ULL;
@@ -1365,12 +1564,12 @@ uint64_t exs_u__cm = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsig
 }
 uint8_t exs_u_need_addr = 0ULL; (void)exs_u_need_addr;
 if (exs_u_arg_i < 64ULL) {
-if (((exs_u_mutref_mask >> exs_u_arg_i) & 1ULL) != 0ULL) {
+if (((EXS_SHR(exs_u_mutref_mask, exs_u_arg_i)) & 1ULL) != 0ULL) {
 if (ExsF_cur_kind(exs_u_c) == 1ULL && (ExsF_peek_kind(exs_u_c, 1ULL) == 16ULL || ExsF_peek_kind(exs_u_c, 1ULL) == 11ULL)) {
 uint64_t exs_u_aidx = ((*exs_u_c)).exs_u_cur; (void)exs_u_aidx;
 uint32_t exs_u_lhit = ExsF_find_local(exs_u_c, ((*exs_u_c)).exs_u_tok_start[exs_u_aidx], ((*exs_u_c)).exs_u_tok_len[exs_u_aidx]); (void)exs_u_lhit;
 if (exs_u_lhit > 0ULL) {
-if (((*exs_u_c)).exs_u_loc_is_mutref[((uint64_t)((exs_u_lhit - 1ULL)))] == 0ULL) {
+if (((*exs_u_c)).exs_u_loc_is_mutref[((uint64_t)((EXS_SUB(exs_u_lhit, 1ULL))))] == 0ULL) {
 exs_u_need_addr = 1ULL;
 }
 }
@@ -1383,7 +1582,7 @@ uint64_t exs_u__am = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsig
 if (ExsF_parse_expr(exs_u_c, exs_u_s) != 0ULL) {
 return 1ULL;
 }
-exs_u_arg_i = exs_u_arg_i + 1ULL;
+exs_u_arg_i = EXS_ADD(exs_u_arg_i, 1ULL);
 }
 return ExsF_expect_kind(exs_u_c, 11ULL);
 }
@@ -1397,7 +1596,7 @@ if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"Scriptor", .l
 if (ExsF_require_ambitus(exs_u_c) != 0ULL) {
 return 1ULL;
 }
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 2ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 2ULL);
 if (ExsF_expect_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"ad_exitum", .len = 9ULL })) != 0ULL) {
 return 1ULL;
 }
@@ -1418,7 +1617,7 @@ if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"Lector", .len
 if (ExsF_require_ambitus(exs_u_c) != 0ULL) {
 return 1ULL;
 }
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 2ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 2ULL);
 if (ExsF_expect_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"ab_introitu", .len = 11ULL })) != 0ULL) {
 return 1ULL;
 }
@@ -1439,14 +1638,14 @@ if (ExsF_cur_kind(exs_u_c) == 1ULL && ExsF_peek_kind(exs_u_c, 1ULL) == 19ULL && 
 uint64_t exs_u_ridx = ((*exs_u_c)).exs_u_cur; (void)exs_u_ridx;
 uint32_t exs_u_rst = ((*exs_u_c)).exs_u_tok_start[exs_u_ridx]; (void)exs_u_rst;
 uint32_t exs_u_rln = ((*exs_u_c)).exs_u_tok_len[exs_u_ridx]; (void)exs_u_rln;
-uint64_t exs_u_midx = ((*exs_u_c)).exs_u_cur + 2ULL; (void)exs_u_midx;
+uint64_t exs_u_midx = EXS_ADD(((*exs_u_c)).exs_u_cur, 2ULL); (void)exs_u_midx;
 uint32_t exs_u_mst = ((*exs_u_c)).exs_u_tok_start[exs_u_midx]; (void)exs_u_mst;
 uint32_t exs_u_mln = ((*exs_u_c)).exs_u_tok_len[exs_u_midx]; (void)exs_u_mln;
 if (ExsF_span_eq_str(exs_u_c, exs_u_mst, exs_u_mln, ((ExsTextus){ .ptr = (unsigned char *)"ambitus", .len = 7ULL }))) {
 if (ExsF_require_ambitus(exs_u_c) != 0ULL) {
 return 1ULL;
 }
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 4ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 4ULL);
 if (ExsF_expect_kind(exs_u_c, 11ULL) != 0ULL) {
 return 1ULL;
 }
@@ -1459,7 +1658,7 @@ else if (ExsF_span_eq_str(exs_u_c, exs_u_mst, exs_u_mln, ((ExsTextus){ .ptr = (u
 if (ExsF_require_ambitus(exs_u_c) != 0ULL) {
 return 1ULL;
 }
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 4ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 4ULL);
 uint64_t exs_u__w1 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"exs_h_scribe(&exs_u_", .len = 20ULL })); (void)exs_u__w1;
 uint64_t exs_u__w2 = ExsF_emit_span(exs_u_c, exs_u_s, exs_u_rst, exs_u_rln); (void)exs_u__w2;
 uint64_t exs_u__w3 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)", ", .len = 2ULL })); (void)exs_u__w3;
@@ -1476,7 +1675,7 @@ else if (ExsF_span_eq_str(exs_u_c, exs_u_mst, exs_u_mln, ((ExsTextus){ .ptr = (u
 if (ExsF_require_ambitus(exs_u_c) != 0ULL) {
 return 1ULL;
 }
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 4ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 4ULL);
 uint64_t exs_u__w1 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"exs_h_scribe_octeto(&exs_u_", .len = 27ULL })); (void)exs_u__w1;
 uint64_t exs_u__w2 = ExsF_emit_span(exs_u_c, exs_u_s, exs_u_rst, exs_u_rln); (void)exs_u__w2;
 uint64_t exs_u__w3 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)", (uint64_t)(", .len = 13ULL })); (void)exs_u__w3;
@@ -1493,7 +1692,7 @@ else if (ExsF_span_eq_str(exs_u_c, exs_u_mst, exs_u_mln, ((ExsTextus){ .ptr = (u
 if (ExsF_require_ambitus(exs_u_c) != 0ULL) {
 return 1ULL;
 }
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 4ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 4ULL);
 if (ExsF_expect_kind(exs_u_c, 11ULL) != 0ULL) {
 return 1ULL;
 }
@@ -1503,14 +1702,14 @@ uint64_t exs_u__w3 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsig
 return 0ULL;
 }
 else if (ExsF_span_eq_str(exs_u_c, exs_u_mst, exs_u_mln, ((ExsTextus){ .ptr = (unsigned char *)"octeti", .len = 6ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 4ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 4ULL);
 if (ExsF_expect_kind(exs_u_c, 11ULL) != 0ULL) {
 return 1ULL;
 }
 if (ExsF_cur_kind(exs_u_c) == 19ULL && ExsF_peek_kind(exs_u_c, 1ULL) == 1ULL) {
-uint64_t exs_u_cidx = ((*exs_u_c)).exs_u_cur + 1ULL; (void)exs_u_cidx;
+uint64_t exs_u_cidx = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL); (void)exs_u_cidx;
 if (ExsF_span_eq_str(exs_u_c, ((*exs_u_c)).exs_u_tok_start[exs_u_cidx], ((*exs_u_c)).exs_u_tok_len[exs_u_cidx], ((ExsTextus){ .ptr = (unsigned char *)"numerus", .len = 7ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 2ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 2ULL);
 if (ExsF_expect_kind(exs_u_c, 10ULL) != 0ULL) {
 return 1ULL;
 }
@@ -1524,7 +1723,7 @@ return 0ULL;
 }
 }
 if (ExsF_cur_kind(exs_u_c) == 14ULL) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint64_t exs_u__w1 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"exs_textus_octeto(exs_u_", .len = 24ULL })); (void)exs_u__w1;
 uint64_t exs_u__w2 = ExsF_emit_span(exs_u_c, exs_u_s, exs_u_rst, exs_u_rln); (void)exs_u__w2;
 uint64_t exs_u__w3 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)", (uint64_t)(", .len = 13ULL })); (void)exs_u__w3;
@@ -1542,7 +1741,7 @@ uint64_t exs_u__w2 = ExsF_emit_span(exs_u_c, exs_u_s, exs_u_rst, exs_u_rln); (vo
 return 0ULL;
 }
 else if (ExsF_span_eq_str(exs_u_c, exs_u_mst, exs_u_mln, ((ExsTextus){ .ptr = (unsigned char *)"numerus", .len = 7ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 4ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 4ULL);
 if (ExsF_expect_kind(exs_u_c, 11ULL) != 0ULL) {
 return 1ULL;
 }
@@ -1556,14 +1755,14 @@ if (ExsF_cur_kind(exs_u_c) == 2ULL) {
 uint64_t exs_u_idx = ((*exs_u_c)).exs_u_cur; (void)exs_u_idx;
 uint32_t exs_u_st = ((*exs_u_c)).exs_u_tok_start[exs_u_idx]; (void)exs_u_st;
 uint32_t exs_u_ln = ((*exs_u_c)).exs_u_tok_len[exs_u_idx]; (void)exs_u_ln;
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint32_t exs_u_i = 0ULL; (void)exs_u_i;
 while (exs_u_i < exs_u_ln) {
-uint8_t exs_u_ch = ((*exs_u_c)).exs_u_src[((uint64_t)((exs_u_st + exs_u_i)))]; (void)exs_u_ch;
+uint8_t exs_u_ch = ((*exs_u_c)).exs_u_src[((uint64_t)((EXS_ADD(exs_u_st, exs_u_i))))]; (void)exs_u_ch;
 if (exs_u_ch != 95ULL) {
 uint64_t exs_u__w = ExsF_emit_byte(exs_u_c, exs_u_s, exs_u_ch); (void)exs_u__w;
 }
-exs_u_i = exs_u_i + 1ULL;
+exs_u_i = EXS_ADD(exs_u_i, 1ULL);
 }
 uint64_t exs_u__u = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"ULL", .len = 3ULL })); (void)exs_u__u;
 }
@@ -1571,20 +1770,20 @@ else if (ExsF_cur_kind(exs_u_c) == 3ULL) {
 uint64_t exs_u_idx = ((*exs_u_c)).exs_u_cur; (void)exs_u_idx;
 uint32_t exs_u_st = ((*exs_u_c)).exs_u_tok_start[exs_u_idx]; (void)exs_u_st;
 uint32_t exs_u_ln = ((*exs_u_c)).exs_u_tok_len[exs_u_idx]; (void)exs_u_ln;
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint64_t exs_u__w = ExsF_emit_string_lit(exs_u_c, exs_u_s, exs_u_st, exs_u_ln); (void)exs_u__w;
 exs_u_base_kind = 1ULL;
 }
 else if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"verum", .len = 5ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"((uint8_t)1)", .len = 12ULL })); (void)exs_u__w;
 }
 else if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"falsum", .len = 6ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"((uint8_t)0)", .len = 12ULL })); (void)exs_u__w;
 }
 else if (ExsF_cur_kind(exs_u_c) == 10ULL) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint64_t exs_u__w1 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"(", .len = 1ULL })); (void)exs_u__w1;
 if (ExsF_parse_expr(exs_u_c, exs_u_s) != 0ULL) {
 return 1ULL;
@@ -1595,22 +1794,22 @@ return 1ULL;
 uint64_t exs_u__w2 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)")", .len = 1ULL })); (void)exs_u__w2;
 }
 else if (ExsF_cur_kind(exs_u_c) == 14ULL) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint64_t exs_u__w1 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"{", .len = 1ULL })); (void)exs_u__w1;
 if (ExsF_cur_kind(exs_u_c) != 15ULL) {
 if (ExsF_parse_expr(exs_u_c, exs_u_s) != 0ULL) {
 return 1ULL;
 }
 if (ExsF_cur_kind(exs_u_c) == 17ULL) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 if (ExsF_cur_kind(exs_u_c) != 2ULL) {
 return ExsF_set_err(exs_u_c, 24ULL, ExsF_cur_line(exs_u_c));
 }
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 }
 else {
 while (ExsF_cur_kind(exs_u_c) == 16ULL) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint64_t exs_u__cm = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)", ", .len = 2ULL })); (void)exs_u__cm;
 if (ExsF_parse_expr(exs_u_c, exs_u_s) != 0ULL) {
 return 1ULL;
@@ -1627,9 +1826,9 @@ else if (ExsF_cur_kind(exs_u_c) == 1ULL) {
 uint64_t exs_u_idx = ((*exs_u_c)).exs_u_cur; (void)exs_u_idx;
 uint32_t exs_u_st = ((*exs_u_c)).exs_u_tok_start[exs_u_idx]; (void)exs_u_st;
 uint32_t exs_u_ln = ((*exs_u_c)).exs_u_tok_len[exs_u_idx]; (void)exs_u_ln;
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 if (ExsF_cur_kind(exs_u_c) == 12ULL && ExsF_find_struct(exs_u_c, exs_u_st, exs_u_ln) > 0ULL) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint64_t exs_u__w1 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"(ExsU_", .len = 6ULL })); (void)exs_u__w1;
 uint64_t exs_u__w2 = ExsF_emit_span(exs_u_c, exs_u_s, exs_u_st, exs_u_ln); (void)exs_u__w2;
 uint64_t exs_u__w3 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"){ ", .len = 3ULL })); (void)exs_u__w3;
@@ -1637,7 +1836,7 @@ uint32_t exs_u_fi = 0ULL; (void)exs_u_fi;
 while (ExsF_cur_kind(exs_u_c) != 13ULL && ExsF_cur_kind(exs_u_c) != 0ULL) {
 if (exs_u_fi > 0ULL) {
 if (ExsF_cur_kind(exs_u_c) == 16ULL) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 }
 if (ExsF_cur_kind(exs_u_c) == 13ULL) {
 break;
@@ -1650,7 +1849,7 @@ return ExsF_set_err(exs_u_c, 25ULL, ExsF_cur_line(exs_u_c));
 uint64_t exs_u_fidx = ((*exs_u_c)).exs_u_cur; (void)exs_u_fidx;
 uint32_t exs_u_fst = ((*exs_u_c)).exs_u_tok_start[exs_u_fidx]; (void)exs_u_fst;
 uint32_t exs_u_fln = ((*exs_u_c)).exs_u_tok_len[exs_u_fidx]; (void)exs_u_fln;
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 if (ExsF_expect_kind(exs_u_c, 18ULL) != 0ULL) {
 return 1ULL;
 }
@@ -1660,7 +1859,7 @@ uint64_t exs_u__f3 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsig
 if (ExsF_parse_expr(exs_u_c, exs_u_s) != 0ULL) {
 return 1ULL;
 }
-exs_u_fi = exs_u_fi + 1ULL;
+exs_u_fi = EXS_ADD(exs_u_fi, 1ULL);
 }
 if (ExsF_expect_kind(exs_u_c, 13ULL) != 0ULL) {
 return 1ULL;
@@ -1673,7 +1872,7 @@ uint32_t exs_u_fhit = ExsF_find_fn(exs_u_c, exs_u_st, exs_u_ln); (void)exs_u_fhi
 if (exs_u_fhit == 0ULL) {
 return ExsF_set_err(exs_u_c, 33ULL, ExsF_cur_line(exs_u_c));
 }
-uint64_t exs_u_fi = ((uint64_t)((exs_u_fhit - 1ULL))); (void)exs_u_fi;
+uint64_t exs_u_fi = ((uint64_t)((EXS_SUB(exs_u_fhit, 1ULL)))); (void)exs_u_fi;
 if (((*exs_u_c)).exs_u_fn_cap[exs_u_fi] != 0ULL) {
 if (ExsF_require_ambitus(exs_u_c) != 0ULL) {
 return 1ULL;
@@ -1692,9 +1891,9 @@ uint32_t exs_u_lhit = ExsF_find_local(exs_u_c, exs_u_st, exs_u_ln); (void)exs_u_
 if (exs_u_lhit == 0ULL) {
 return ExsF_set_err(exs_u_c, 34ULL, ExsF_cur_line(exs_u_c));
 }
-exs_u_base_kind = ((*exs_u_c)).exs_u_loc_kind[((uint64_t)((exs_u_lhit - 1ULL)))];
+exs_u_base_kind = ((*exs_u_c)).exs_u_loc_kind[((uint64_t)((EXS_SUB(exs_u_lhit, 1ULL))))];
 if (exs_u_base_kind == 1ULL && ExsF_cur_kind(exs_u_c) == 14ULL) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint64_t exs_u__w1 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"exs_textus_octeto(exs_u_", .len = 24ULL })); (void)exs_u__w1;
 uint64_t exs_u__w2 = ExsF_emit_span(exs_u_c, exs_u_s, exs_u_st, exs_u_ln); (void)exs_u__w2;
 uint64_t exs_u__w3 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)", (uint64_t)(", .len = 13ULL })); (void)exs_u__w3;
@@ -1716,20 +1915,20 @@ return ExsF_set_err(exs_u_c, 26ULL, ExsF_cur_line(exs_u_c));
 }
 while (ExsF_cur_kind(exs_u_c) == 19ULL || ExsF_cur_kind(exs_u_c) == 14ULL) {
 if (ExsF_cur_kind(exs_u_c) == 19ULL) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 if (ExsF_cur_kind(exs_u_c) != 1ULL) {
 return ExsF_set_err(exs_u_c, 27ULL, ExsF_cur_line(exs_u_c));
 }
 uint64_t exs_u_fidx = ((*exs_u_c)).exs_u_cur; (void)exs_u_fidx;
 uint32_t exs_u_fst = ((*exs_u_c)).exs_u_tok_start[exs_u_fidx]; (void)exs_u_fst;
 uint32_t exs_u_fln = ((*exs_u_c)).exs_u_tok_len[exs_u_fidx]; (void)exs_u_fln;
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint64_t exs_u__w1 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)".exs_u_", .len = 7ULL })); (void)exs_u__w1;
 uint64_t exs_u__w2 = ExsF_emit_span(exs_u_c, exs_u_s, exs_u_fst, exs_u_fln); (void)exs_u__w2;
 exs_u_base_kind = 0ULL;
 }
 else {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint64_t exs_u__w1 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"[", .len = 1ULL })); (void)exs_u__w1;
 if (ExsF_parse_expr(exs_u_c, exs_u_s) != 0ULL) {
 return 1ULL;
@@ -1751,9 +1950,9 @@ uint8_t ExsF_parse_block(ExsU_State *exs_u_c, ExsScriptor exs_u_s)
 if (((*exs_u_c)).exs_u_depth >= 48ULL) {
 return ExsF_set_err(exs_u_c, 32ULL, ExsF_cur_line(exs_u_c));
 }
-((*exs_u_c)).exs_u_depth = ((*exs_u_c)).exs_u_depth + 1ULL;
+((*exs_u_c)).exs_u_depth = EXS_ADD(((*exs_u_c)).exs_u_depth, 1ULL);
 if (ExsF_expect_kind(exs_u_c, 12ULL) != 0ULL) {
-((*exs_u_c)).exs_u_depth = ((*exs_u_c)).exs_u_depth - 1ULL;
+((*exs_u_c)).exs_u_depth = EXS_SUB(((*exs_u_c)).exs_u_depth, 1ULL);
 return 1ULL;
 }
 uint64_t exs_u_saved_nloc = ((*exs_u_c)).exs_u_nloc; (void)exs_u_saved_nloc;
@@ -1761,12 +1960,12 @@ uint64_t exs_u__ob = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsig
 while (ExsF_cur_kind(exs_u_c) != 13ULL && ExsF_cur_kind(exs_u_c) != 0ULL) {
 if (ExsF_parse_stmt(exs_u_c, exs_u_s) != 0ULL) {
 ((*exs_u_c)).exs_u_nloc = exs_u_saved_nloc;
-((*exs_u_c)).exs_u_depth = ((*exs_u_c)).exs_u_depth - 1ULL;
+((*exs_u_c)).exs_u_depth = EXS_SUB(((*exs_u_c)).exs_u_depth, 1ULL);
 return 1ULL;
 }
 }
 ((*exs_u_c)).exs_u_nloc = exs_u_saved_nloc;
-((*exs_u_c)).exs_u_depth = ((*exs_u_c)).exs_u_depth - 1ULL;
+((*exs_u_c)).exs_u_depth = EXS_SUB(((*exs_u_c)).exs_u_depth, 1ULL);
 if (ExsF_expect_kind(exs_u_c, 13ULL) != 0ULL) {
 return 1ULL;
 }
@@ -1779,18 +1978,18 @@ uint8_t ExsF_parse_stmt(ExsU_State *exs_u_c, ExsScriptor exs_u_s)
 (void)exs_u_c;
 (void)exs_u_s;
 if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"firma", .len = 5ULL })) || ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"mutabilis", .len = 9ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 if (ExsF_cur_kind(exs_u_c) != 1ULL) {
 return ExsF_set_err(exs_u_c, 28ULL, ExsF_cur_line(exs_u_c));
 }
 uint64_t exs_u_nidx = ((*exs_u_c)).exs_u_cur; (void)exs_u_nidx;
 uint32_t exs_u_nst = ((*exs_u_c)).exs_u_tok_start[exs_u_nidx]; (void)exs_u_nst;
 uint32_t exs_u_nln = ((*exs_u_c)).exs_u_tok_len[exs_u_nidx]; (void)exs_u_nln;
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint8_t exs_u_lkind = 0ULL; (void)exs_u_lkind;
 uint8_t exs_u_is_ref = 0ULL; (void)exs_u_is_ref;
 if (ExsF_cur_kind(exs_u_c) == 18ULL) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint16_t exs_u_packed = ExsF_parse_and_emit_decl(exs_u_c, exs_u_s, exs_u_nst, exs_u_nln); (void)exs_u_packed;
 exs_u_lkind = ((uint8_t)((exs_u_packed & 255ULL)));
 if ((exs_u_packed & 256ULL) != 0ULL) {
@@ -1812,7 +2011,7 @@ uint64_t exs_u__w1 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsig
 uint64_t exs_u__w2 = ExsF_emit_span(exs_u_c, exs_u_s, exs_u_nst, exs_u_nln); (void)exs_u__w2;
 }
 else if (ExsF_cur_kind(exs_u_c) == 1ULL && ExsF_peek_kind(exs_u_c, 1ULL) == 19ULL && ExsF_peek_kind(exs_u_c, 2ULL) == 1ULL) {
-uint64_t exs_u_midx = ((*exs_u_c)).exs_u_cur + 2ULL; (void)exs_u_midx;
+uint64_t exs_u_midx = EXS_ADD(((*exs_u_c)).exs_u_cur, 2ULL); (void)exs_u_midx;
 if (ExsF_span_eq_str(exs_u_c, ((*exs_u_c)).exs_u_tok_start[exs_u_midx], ((*exs_u_c)).exs_u_tok_len[exs_u_midx], ((ExsTextus){ .ptr = (unsigned char *)"ambitus", .len = 7ULL }))) {
 exs_u_lkind = 4ULL;
 uint64_t exs_u__w1 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"unsigned char *exs_u_", .len = 21ULL })); (void)exs_u__w1;
@@ -1873,7 +2072,7 @@ uint64_t exs_u__nl = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsig
 return ExsF_add_local(exs_u_c, exs_u_nst, exs_u_nln, exs_u_lkind, exs_u_is_ref);
 }
 if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"sub", .len = 3ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 if (ExsF_expect_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"ambitus", .len = 7ULL })) != 0ULL) {
 return 1ULL;
 }
@@ -1891,7 +2090,7 @@ uint64_t exs_u__w2 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsig
 return 0ULL;
 }
 if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"si", .len = 2ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint64_t exs_u__w1 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"if (", .len = 4ULL })); (void)exs_u__w1;
 if (ExsF_parse_expr(exs_u_c, exs_u_s) != 0ULL) {
 return 1ULL;
@@ -1901,9 +2100,9 @@ if (ExsF_parse_block(exs_u_c, exs_u_s) != 0ULL) {
 return 1ULL;
 }
 while (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"aliter", .len = 6ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"si", .len = 2ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint64_t exs_u__e1 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"else if (", .len = 9ULL })); (void)exs_u__e1;
 if (ExsF_parse_expr(exs_u_c, exs_u_s) != 0ULL) {
 return 1ULL;
@@ -1924,7 +2123,7 @@ break;
 return 0ULL;
 }
 if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"dum", .len = 3ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint64_t exs_u__w1 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"while (", .len = 7ULL })); (void)exs_u__w1;
 if (ExsF_parse_expr(exs_u_c, exs_u_s) != 0ULL) {
 return 1ULL;
@@ -1933,9 +2132,9 @@ uint64_t exs_u__w2 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsig
 return ExsF_parse_block(exs_u_c, exs_u_s);
 }
 if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"redde", .len = 5ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 if (ExsF_cur_kind(exs_u_c) == 17ULL) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"return;\n", .len = 8ULL })); (void)exs_u__w;
 return 0ULL;
 }
@@ -1961,7 +2160,7 @@ uint64_t exs_u__w2 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsig
 return 0ULL;
 }
 if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"rumpe", .len = 5ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 if (ExsF_expect_kind(exs_u_c, 17ULL) != 0ULL) {
 return 1ULL;
 }
@@ -1969,7 +2168,7 @@ uint64_t exs_u__w = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsign
 return 0ULL;
 }
 if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"perge", .len = 5ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 if (ExsF_expect_kind(exs_u_c, 17ULL) != 0ULL) {
 return 1ULL;
 }
@@ -1980,7 +2179,7 @@ if (ExsF_parse_expr(exs_u_c, exs_u_s) != 0ULL) {
 return 1ULL;
 }
 if (ExsF_cur_kind(exs_u_c) == 21ULL) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint64_t exs_u__eq = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)" = ", .len = 3ULL })); (void)exs_u__eq;
 if (ExsF_parse_expr(exs_u_c, exs_u_s) != 0ULL) {
 return 1ULL;
@@ -1999,10 +2198,10 @@ uint8_t ExsF_prescan_top(ExsU_State *exs_u_c)
 ((*exs_u_c)).exs_u_cur = 0ULL;
 while (ExsF_cur_kind(exs_u_c) != 0ULL) {
 if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"publica", .len = 7ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 }
 if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"structura", .len = 9ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 if (ExsF_cur_kind(exs_u_c) != 1ULL) {
 return ExsF_set_err(exs_u_c, 29ULL, ExsF_cur_line(exs_u_c));
 }
@@ -2012,24 +2211,24 @@ return ExsF_set_err(exs_u_c, 35ULL, ExsF_cur_line(exs_u_c));
 uint64_t exs_u_sidx = ((*exs_u_c)).exs_u_nst; (void)exs_u_sidx;
 ((*exs_u_c)).exs_u_st_name_start[exs_u_sidx] = ((*exs_u_c)).exs_u_tok_start[((*exs_u_c)).exs_u_cur];
 ((*exs_u_c)).exs_u_st_name_len[exs_u_sidx] = ((*exs_u_c)).exs_u_tok_len[((*exs_u_c)).exs_u_cur];
-((*exs_u_c)).exs_u_nst = exs_u_sidx + 1ULL;
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_nst = EXS_ADD(exs_u_sidx, 1ULL);
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 if (ExsF_expect_kind(exs_u_c, 12ULL) != 0ULL) {
 return 1ULL;
 }
 uint32_t exs_u_br = 1ULL; (void)exs_u_br;
 while (exs_u_br > 0ULL && ExsF_cur_kind(exs_u_c) != 0ULL) {
 if (ExsF_cur_kind(exs_u_c) == 12ULL) {
-exs_u_br = exs_u_br + 1ULL;
+exs_u_br = EXS_ADD(exs_u_br, 1ULL);
 }
 else if (ExsF_cur_kind(exs_u_c) == 13ULL) {
-exs_u_br = exs_u_br - 1ULL;
+exs_u_br = EXS_SUB(exs_u_br, 1ULL);
 }
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 }
 }
 else if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"functio", .len = 7ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 if (ExsF_cur_kind(exs_u_c) != 1ULL) {
 return ExsF_set_err(exs_u_c, 29ULL, ExsF_cur_line(exs_u_c));
 }
@@ -2041,8 +2240,8 @@ uint64_t exs_u_fidx = ((*exs_u_c)).exs_u_nfn; (void)exs_u_fidx;
 ((*exs_u_c)).exs_u_fn_name_len[exs_u_fidx] = ((*exs_u_c)).exs_u_tok_len[((*exs_u_c)).exs_u_cur];
 ((*exs_u_c)).exs_u_fn_cap[exs_u_fidx] = 0ULL;
 ((*exs_u_c)).exs_u_fn_mutref_mask[exs_u_fidx] = 0ULL;
-((*exs_u_c)).exs_u_nfn = exs_u_fidx + 1ULL;
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_nfn = EXS_ADD(exs_u_fidx, 1ULL);
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 if (ExsF_expect_kind(exs_u_c, 10ULL) != 0ULL) {
 return 1ULL;
 }
@@ -2056,17 +2255,17 @@ return 1ULL;
 if (ExsF_cur_kind(exs_u_c) != 1ULL) {
 return ExsF_set_err(exs_u_c, 29ULL, ExsF_cur_line(exs_u_c));
 }
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 if (ExsF_expect_kind(exs_u_c, 18ULL) != 0ULL) {
 return 1ULL;
 }
 if (ExsF_cur_kind(exs_u_c) == 27ULL) {
 if (exs_u_pi < 64ULL) {
-((*exs_u_c)).exs_u_fn_mutref_mask[exs_u_fidx] = ((*exs_u_c)).exs_u_fn_mutref_mask[exs_u_fidx] | (1ULL << exs_u_pi);
+((*exs_u_c)).exs_u_fn_mutref_mask[exs_u_fidx] = ((*exs_u_c)).exs_u_fn_mutref_mask[exs_u_fidx] | (EXS_SHL(1ULL, exs_u_pi));
 }
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"mutabilis", .len = 9ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 }
 }
 if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"Christus", .len = 8ULL }))) {
@@ -2075,17 +2274,17 @@ if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"Christus", .l
 uint32_t exs_u_ang = 0ULL; (void)exs_u_ang;
 while (ExsF_cur_kind(exs_u_c) != 0ULL) {
 if (ExsF_cur_kind(exs_u_c) == 34ULL) {
-exs_u_ang = exs_u_ang + 1ULL;
+exs_u_ang = EXS_ADD(exs_u_ang, 1ULL);
 }
 else if (ExsF_cur_kind(exs_u_c) == 35ULL && exs_u_ang > 0ULL) {
-exs_u_ang = exs_u_ang - 1ULL;
+exs_u_ang = EXS_SUB(exs_u_ang, 1ULL);
 }
 else if (exs_u_ang == 0ULL && (ExsF_cur_kind(exs_u_c) == 16ULL || ExsF_cur_kind(exs_u_c) == 11ULL)) {
 break;
 }
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 }
-exs_u_pi = exs_u_pi + 1ULL;
+exs_u_pi = EXS_ADD(exs_u_pi, 1ULL);
 }
 if (ExsF_expect_kind(exs_u_c, 11ULL) != 0ULL) {
 return 1ULL;
@@ -2094,7 +2293,7 @@ while (ExsF_cur_kind(exs_u_c) != 12ULL && ExsF_cur_kind(exs_u_c) != 0ULL) {
 if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"poscit", .len = 6ULL }))) {
 ((*exs_u_c)).exs_u_fn_cap[exs_u_fidx] = 1ULL;
 }
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 }
 if (ExsF_expect_kind(exs_u_c, 12ULL) != 0ULL) {
 return 1ULL;
@@ -2102,12 +2301,12 @@ return 1ULL;
 uint32_t exs_u_br = 1ULL; (void)exs_u_br;
 while (exs_u_br > 0ULL && ExsF_cur_kind(exs_u_c) != 0ULL) {
 if (ExsF_cur_kind(exs_u_c) == 12ULL) {
-exs_u_br = exs_u_br + 1ULL;
+exs_u_br = EXS_ADD(exs_u_br, 1ULL);
 }
 else if (ExsF_cur_kind(exs_u_c) == 13ULL) {
-exs_u_br = exs_u_br - 1ULL;
+exs_u_br = EXS_SUB(exs_u_br, 1ULL);
 }
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 }
 }
 else {
@@ -2138,8 +2337,49 @@ uint64_t exs_u__pe = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsig
 uint64_t exs_u__pf = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"static inline uint64_t exs_h_scribe(ExsScriptor *s, ExsTextus t) { return exsrt_scriptor_scribe((unsigned char *)s, (unsigned char *)&t); }\n", .len = 140ULL })); (void)exs_u__pf;
 uint64_t exs_u__pg = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"static inline uint64_t exs_h_scribe_octeto(ExsScriptor *s, uint64_t b) { return exsrt_scriptor_scribe_octeto((unsigned char *)s, b); }\n", .len = 135ULL })); (void)exs_u__pg;
 uint64_t exs_u__ph = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"static inline uint16_t exs_h_lege_octeto(ExsLector *l) { return (uint16_t)exsrt_lector_lege_octeto((unsigned char *)l); }\n", .len = 122ULL })); (void)exs_u__ph;
-uint64_t exs_u__pi = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"static inline uint8_t exs_textus_octeto(ExsTextus t, uint64_t i) { if (i >= t.len) exsrt_abortus(1); return t.ptr[i]; }\n", .len = 120ULL })); (void)exs_u__pi;
-uint64_t exs_u__pj = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"static inline uint64_t exs_nz(uint64_t d) { if (d == 0) exsrt_abortus(1); return d; }\n\n", .len = 87ULL })); (void)exs_u__pj;
+uint64_t exs_u__pi = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"static inline uint8_t exs_textus_octeto(ExsTextus t, uint64_t i) { if (i >= t.len) exsrt_abortus(1); return t.ptr[i]; }\n\n", .len = 121ULL })); (void)exs_u__pi;
+uint64_t exs_u__q0 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"#if defined(__GNUC__) || defined(__clang__)\n#define EXS_UNUSED __attribute__((unused))\n#else\n#define EXS_UNUSED\n#endif\n", .len = 119ULL })); (void)exs_u__q0;
+uint64_t exs_u__q1 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"static inline EXS_UNUSED uint64_t exsi_mask(unsigned n) { return n == 64 ? UINT64_MAX : (UINT64_C(1) << n) - 1; }\n", .len = 114ULL })); (void)exs_u__q1;
+uint64_t exs_u__q2 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"static inline EXS_UNUSED uint64_t exsi_norm_u(uint64_t x, unsigned n) { return x & exsi_mask(n); }\n", .len = 99ULL })); (void)exs_u__q2;
+uint64_t exs_u__q3 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"static inline EXS_UNUSED uint64_t exsi_norm_i(uint64_t x, unsigned n) { uint64_t s = UINT64_C(1) << (n - 1); return ((x & exsi_mask(n)) ^ s) - s; }\n", .len = 148ULL })); (void)exs_u__q3;
+uint64_t exs_u__q4 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"static inline EXS_UNUSED int64_t exsi_i64_from_bits(uint64_t b) { int64_t s; __builtin_memcpy(&s, &b, sizeof s); return s; }\n", .len = 125ULL })); (void)exs_u__q4;
+uint64_t exs_u__q5 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"static inline EXS_UNUSED uint64_t exsi_add_u(uint64_t a, uint64_t b, unsigned n) { uint64_t t = a + b; if (n == 64 ? t < a : t > exsi_mask(n)) { exsrt_abortus(1); for (;;) {} } return t; }\n", .len = 189ULL })); (void)exs_u__q5;
+uint64_t exs_u__q6 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"static inline EXS_UNUSED uint64_t exsi_add_i(uint64_t a, uint64_t b, unsigned n) { uint64_t t = a + b; if (n == 64 ? ((((a ^ t) & (b ^ t)) >> 63) != 0) : exsi_norm_i(t, n) != t) { exsrt_abortus(1); for (;;) {} } return t; }\n", .len = 224ULL })); (void)exs_u__q6;
+uint64_t exs_u__q7 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"static inline EXS_UNUSED uint64_t exsi_sub_u(uint64_t a, uint64_t b, unsigned n) { uint64_t t = a - b; if (n == 64 ? a < b : t > exsi_mask(n)) { exsrt_abortus(1); for (;;) {} } return t; }\n", .len = 189ULL })); (void)exs_u__q7;
+uint64_t exs_u__q8 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"static inline EXS_UNUSED uint64_t exsi_sub_i(uint64_t a, uint64_t b, unsigned n) { uint64_t t = a - b; if (n == 64 ? ((((a ^ b) & (a ^ t)) >> 63) != 0) : exsi_norm_i(t, n) != t) { exsrt_abortus(1); for (;;) {} } return t; }\n", .len = 224ULL })); (void)exs_u__q8;
+uint64_t exs_u__q9 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"static inline EXS_UNUSED uint64_t exsi_mul_u(uint64_t a, uint64_t b, unsigned n) { if (n <= 32) { uint64_t t = a * b; if (t > exsi_mask(n)) { exsrt_abortus(1); for (;;) {} } return t; } if (a != 0 && b > exsi_mask(n) / a) { exsrt_abortus(1); for (;;) {} } return a * b; }\n", .len = 272ULL })); (void)exs_u__q9;
+uint64_t exs_u__qa = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"static inline EXS_UNUSED uint64_t exsi_mul_i(uint64_t a, uint64_t b, unsigned n) { uint64_t sa = a >> 63, sb = b >> 63, ma = sa ? 0 - a : a, mb = sb ? 0 - b : b, neg = sa ^ sb, lim = neg ? UINT64_C(1) << (n - 1) : (UINT64_C(1) << (n - 1)) - 1; if (ma != 0 && mb > lim / ma) { exsrt_abortus(1); for (;;) {} } uint64_t p = ma * mb; return neg ? 0 - p : p; }\n", .len = 356ULL })); (void)exs_u__qa;
+uint64_t exs_u__qb = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"static inline EXS_UNUSED uint64_t exsi_div_u(uint64_t a, uint64_t b, unsigned n) { (void)n; if (b == 0) { exsrt_abortus(1); for (;;) {} } return a / b; }\n", .len = 154ULL })); (void)exs_u__qb;
+uint64_t exs_u__qc = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"static inline EXS_UNUSED uint64_t exsi_rem_u(uint64_t a, uint64_t b, unsigned n) { (void)n; if (b == 0) { exsrt_abortus(1); for (;;) {} } return a % b; }\n", .len = 154ULL })); (void)exs_u__qc;
+uint64_t exs_u__qd = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"static inline EXS_UNUSED uint64_t exsi_div_i(uint64_t a, uint64_t b, unsigned n) { if (b == 0) { exsrt_abortus(1); for (;;) {} } if (a == 0 - (UINT64_C(1) << (n - 1)) && b == UINT64_MAX) { exsrt_abortus(1); for (;;) {} } uint64_t sa = a >> 63, sb = b >> 63, ma = sa ? 0 - a : a, mb = sb ? 0 - b : b, q = ma / mb; return (sa ^ sb) ? 0 - q : q; }\n", .len = 345ULL })); (void)exs_u__qd;
+uint64_t exs_u__qe = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"static inline EXS_UNUSED uint64_t exsi_rem_i(uint64_t a, uint64_t b, unsigned n) { if (b == 0) { exsrt_abortus(1); for (;;) {} } if (a == 0 - (UINT64_C(1) << (n - 1)) && b == UINT64_MAX) { exsrt_abortus(1); for (;;) {} } uint64_t sa = a >> 63, sb = b >> 63, ma = sa ? 0 - a : a, mb = sb ? 0 - b : b, r = ma % mb; return sa ? 0 - r : r; }\n", .len = 338ULL })); (void)exs_u__qe;
+uint64_t exs_u__qf = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"static inline EXS_UNUSED uint64_t exsi_shl_u(uint64_t a, uint64_t c, unsigned n) { if (c >= n) { exsrt_abortus(1); for (;;) {} } return exsi_norm_u(a << c, n); }\n", .len = 162ULL })); (void)exs_u__qf;
+uint64_t exs_u__qg = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"static inline EXS_UNUSED uint64_t exsi_shl_i(uint64_t a, uint64_t c, unsigned n) { if (c >= n) { exsrt_abortus(1); for (;;) {} } return exsi_norm_i(a << c, n); }\n", .len = 162ULL })); (void)exs_u__qg;
+uint64_t exs_u__qh = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"static inline EXS_UNUSED uint64_t exsi_shr_u(uint64_t a, uint64_t c, unsigned n) { if (c >= n) { exsrt_abortus(1); for (;;) {} } return a >> c; }\n", .len = 146ULL })); (void)exs_u__qh;
+uint64_t exs_u__qi = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"static inline EXS_UNUSED uint64_t exsi_shr_i(uint64_t a, uint64_t c, unsigned n) { if (c >= n) { exsrt_abortus(1); for (;;) {} } return c == 0 ? a : (a >> c) | ((0 - (a >> 63)) << (64 - c)); }\n", .len = 193ULL })); (void)exs_u__qi;
+uint64_t exs_u__qj = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"#define EXS_DEF_U(T, S, N) static inline EXS_UNUSED T exs_add_##S(T a, T b) { return (T)exsi_add_u((uint64_t)a, (uint64_t)b, N); } static inline EXS_UNUSED T exs_sub_##S(T a, T b) { return (T)exsi_sub_u((uint64_t)a, (uint64_t)b, N); } static inline EXS_UNUSED T exs_mul_##S(T a, T b) { return (T)exsi_mul_u((uint64_t)a, (uint64_t)b, N); } static inline EXS_UNUSED T exs_div_##S(T a, T b) { return (T)exsi_div_u((uint64_t)a, (uint64_t)b, N); } static inline EXS_UNUSED T exs_rem_##S(T a, T b) { return (T)exsi_rem_u((uint64_t)a, (uint64_t)b, N); } static inline EXS_UNUSED T exs_shl_##S(T a, uint64_t c) { return (T)exsi_shl_u((uint64_t)a, c, N); } static inline EXS_UNUSED T exs_shr_##S(T a, uint64_t c) { return (T)exsi_shr_u((uint64_t)a, c, N); } static inline EXS_UNUSED T exs_wadd_##S(T a, T b) { return (T)((uint64_t)a + (uint64_t)b); } static inline EXS_UNUSED T exs_wsub_##S(T a, T b) { return (T)((uint64_t)a - (uint64_t)b); } static inline EXS_UNUSED T exs_wmul_##S(T a, T b) { return (T)((uint64_t)a * (uint64_t)b); }\n", .len = 1028ULL })); (void)exs_u__qj;
+uint64_t exs_u__qk = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"#define EXS_DEF_I(T, S, N) static inline EXS_UNUSED T exs_add_##S(T a, T b) { return (T)exsi_i64_from_bits(exsi_add_i((uint64_t)(int64_t)a, (uint64_t)(int64_t)b, N)); } static inline EXS_UNUSED T exs_sub_##S(T a, T b) { return (T)exsi_i64_from_bits(exsi_sub_i((uint64_t)(int64_t)a, (uint64_t)(int64_t)b, N)); } static inline EXS_UNUSED T exs_mul_##S(T a, T b) { return (T)exsi_i64_from_bits(exsi_mul_i((uint64_t)(int64_t)a, (uint64_t)(int64_t)b, N)); } static inline EXS_UNUSED T exs_div_##S(T a, T b) { return (T)exsi_i64_from_bits(exsi_div_i((uint64_t)(int64_t)a, (uint64_t)(int64_t)b, N)); } static inline EXS_UNUSED T exs_rem_##S(T a, T b) { return (T)exsi_i64_from_bits(exsi_rem_i((uint64_t)(int64_t)a, (uint64_t)(int64_t)b, N)); } static inline EXS_UNUSED T exs_shl_##S(T a, uint64_t c) { return (T)exsi_i64_from_bits(exsi_shl_i((uint64_t)(int64_t)a, c, N)); } static inline EXS_UNUSED T exs_shr_##S(T a, uint64_t c) { return (T)exsi_i64_from_bits(exsi_shr_i((uint64_t)(int64_t)a, c, N)); } static inline EXS_UNUSED T exs_wadd_##S(T a, T b) { return (T)exsi_i64_from_bits(exsi_norm_i((uint64_t)(int64_t)a + (uint64_t)(int64_t)b, N)); } static inline EXS_UNUSED T exs_wsub_##S(T a, T b) { return (T)exsi_i64_from_bits(exsi_norm_i((uint64_t)(int64_t)a - (uint64_t)(int64_t)b, N)); } static inline EXS_UNUSED T exs_wmul_##S(T a, T b) { return (T)exsi_i64_from_bits(exsi_norm_i((uint64_t)(int64_t)a * (uint64_t)(int64_t)b, N)); } static inline EXS_UNUSED T exs_neg_##S(T a) { return (T)exsi_i64_from_bits(exsi_sub_i(0, (uint64_t)(int64_t)a, N)); }\n", .len = 1550ULL })); (void)exs_u__qk;
+uint64_t exs_u__ql = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"EXS_DEF_U(uint8_t, u8, 8) EXS_DEF_U(uint16_t, u16, 16) EXS_DEF_U(uint32_t, u32, 32) EXS_DEF_U(uint64_t, u64, 64)\n", .len = 113ULL })); (void)exs_u__ql;
+uint64_t exs_u__qm = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"EXS_DEF_I(int8_t, i8, 8) EXS_DEF_I(int16_t, i16, 16) EXS_DEF_I(int32_t, i32, 32) EXS_DEF_I(int64_t, i64, 64)\n", .len = 109ULL })); (void)exs_u__qm;
+uint64_t exs_u__qn = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"static inline EXS_UNUSED float exs_add_f32(float a, float b) { return a + b; } static inline EXS_UNUSED double exs_add_f64(double a, double b) { return a + b; }\n", .len = 161ULL })); (void)exs_u__qn;
+uint64_t exs_u__qo = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"static inline EXS_UNUSED float exs_sub_f32(float a, float b) { return a - b; } static inline EXS_UNUSED double exs_sub_f64(double a, double b) { return a - b; }\n", .len = 161ULL })); (void)exs_u__qo;
+uint64_t exs_u__qp = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"static inline EXS_UNUSED float exs_mul_f32(float a, float b) { return a * b; } static inline EXS_UNUSED double exs_mul_f64(double a, double b) { return a * b; }\n", .len = 161ULL })); (void)exs_u__qp;
+uint64_t exs_u__qq = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"static inline EXS_UNUSED float exs_div_f32(float a, float b) { return a / b; } static inline EXS_UNUSED double exs_div_f64(double a, double b) { return a / b; }\n", .len = 161ULL })); (void)exs_u__qq;
+uint64_t exs_u__qr = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"static inline EXS_UNUSED float exs_neg_f32(float a) { return -a; } static inline EXS_UNUSED double exs_neg_f64(double a) { return -a; } static inline EXS_UNUSED int64_t exs_neg_lit(uint64_t a) { return exsi_i64_from_bits(UINT64_C(0) - a); }\n", .len = 241ULL })); (void)exs_u__qr;
+uint64_t exs_u__qs = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"#define EXS_FN_AF(op, a, b) _Generic((a), uint8_t: exs_##op##_u8, uint16_t: exs_##op##_u16, uint32_t: exs_##op##_u32, uint64_t: exs_##op##_u64, int8_t: exs_##op##_i8, int16_t: exs_##op##_i16, int32_t: exs_##op##_i32, int64_t: exs_##op##_i64, float: exs_##op##_f32, double: exs_##op##_f64, default: _Generic((b), uint8_t: exs_##op##_u8, uint16_t: exs_##op##_u16, uint32_t: exs_##op##_u32, uint64_t: exs_##op##_u64, int8_t: exs_##op##_i8, int16_t: exs_##op##_i16, int32_t: exs_##op##_i32, int64_t: exs_##op##_i64, float: exs_##op##_f32, double: exs_##op##_f64, default: exs_##op##_u64))\n", .len = 585ULL })); (void)exs_u__qs;
+uint64_t exs_u__qt = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"#define EXS_FN_AI(op, a, b) _Generic((a), uint8_t: exs_##op##_u8, uint16_t: exs_##op##_u16, uint32_t: exs_##op##_u32, uint64_t: exs_##op##_u64, int8_t: exs_##op##_i8, int16_t: exs_##op##_i16, int32_t: exs_##op##_i32, int64_t: exs_##op##_i64, default: _Generic((b), uint8_t: exs_##op##_u8, uint16_t: exs_##op##_u16, uint32_t: exs_##op##_u32, uint64_t: exs_##op##_u64, int8_t: exs_##op##_i8, int16_t: exs_##op##_i16, int32_t: exs_##op##_i32, int64_t: exs_##op##_i64, default: exs_##op##_u64))\n", .len = 491ULL })); (void)exs_u__qt;
+uint64_t exs_u__qu = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"#define EXS_FN_SH(op, a) _Generic((a), uint8_t: exs_##op##_u8, uint16_t: exs_##op##_u16, uint32_t: exs_##op##_u32, uint64_t: exs_##op##_u64, int8_t: exs_##op##_i8, int16_t: exs_##op##_i16, int32_t: exs_##op##_i32, int64_t: exs_##op##_i64, default: exs_##op##_u64)\n", .len = 264ULL })); (void)exs_u__qu;
+uint64_t exs_u__qv = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"#define EXS_ADD(a, b) __extension__ ({ __typeof__(a) _ea = (a); __typeof__(b) _eb = (b); EXS_FN_AF(add, _ea, _eb)(_ea, _eb); })\n", .len = 128ULL })); (void)exs_u__qv;
+uint64_t exs_u__qw = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"#define EXS_SUB(a, b) __extension__ ({ __typeof__(a) _ea = (a); __typeof__(b) _eb = (b); EXS_FN_AF(sub, _ea, _eb)(_ea, _eb); })\n", .len = 128ULL })); (void)exs_u__qw;
+uint64_t exs_u__qx = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"#define EXS_MUL(a, b) __extension__ ({ __typeof__(a) _ea = (a); __typeof__(b) _eb = (b); EXS_FN_AF(mul, _ea, _eb)(_ea, _eb); })\n", .len = 128ULL })); (void)exs_u__qx;
+uint64_t exs_u__qy = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"#define EXS_DIV(a, b) __extension__ ({ __typeof__(a) _ea = (a); __typeof__(b) _eb = (b); EXS_FN_AF(div, _ea, _eb)(_ea, _eb); })\n", .len = 128ULL })); (void)exs_u__qy;
+uint64_t exs_u__qz = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"#define EXS_REM(a, b) __extension__ ({ __typeof__(a) _ea = (a); __typeof__(b) _eb = (b); EXS_FN_AI(rem, _ea, _eb)(_ea, _eb); })\n", .len = 128ULL })); (void)exs_u__qz;
+uint64_t exs_u__r0 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"#define EXS_WADD(a, b) __extension__ ({ __typeof__(a) _ea = (a); __typeof__(b) _eb = (b); EXS_FN_AI(wadd, _ea, _eb)(_ea, _eb); })\n", .len = 130ULL })); (void)exs_u__r0;
+uint64_t exs_u__r1 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"#define EXS_WSUB(a, b) __extension__ ({ __typeof__(a) _ea = (a); __typeof__(b) _eb = (b); EXS_FN_AI(wsub, _ea, _eb)(_ea, _eb); })\n", .len = 130ULL })); (void)exs_u__r1;
+uint64_t exs_u__r2 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"#define EXS_WMUL(a, b) __extension__ ({ __typeof__(a) _ea = (a); __typeof__(b) _eb = (b); EXS_FN_AI(wmul, _ea, _eb)(_ea, _eb); })\n", .len = 130ULL })); (void)exs_u__r2;
+uint64_t exs_u__r3 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"#define EXS_SHL(a, b) __extension__ ({ __typeof__(a) _ea = (a); uint64_t _eb = (uint64_t)(b); EXS_FN_SH(shl, _ea)(_ea, _eb); })\n", .len = 128ULL })); (void)exs_u__r3;
+uint64_t exs_u__r4 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"#define EXS_SHR(a, b) __extension__ ({ __typeof__(a) _ea = (a); uint64_t _eb = (uint64_t)(b); EXS_FN_SH(shr, _ea)(_ea, _eb); })\n", .len = 128ULL })); (void)exs_u__r4;
+uint64_t exs_u__r5 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"#define EXS_NEG(a) __extension__ ({ __typeof__(a) _ea = (a); _Generic((_ea), int8_t: exs_neg_i8, int16_t: exs_neg_i16, int32_t: exs_neg_i32, int64_t: exs_neg_i64, float: exs_neg_f32, double: exs_neg_f64, default: exs_neg_lit)(_ea); })\n\n", .len = 236ULL })); (void)exs_u__r5;
 return 0ULL;
 }
 
@@ -2153,7 +2393,7 @@ return ExsF_set_err(exs_u_c, 29ULL, ExsF_cur_line(exs_u_c));
 uint64_t exs_u_sidx = ((*exs_u_c)).exs_u_cur; (void)exs_u_sidx;
 uint32_t exs_u_sst = ((*exs_u_c)).exs_u_tok_start[exs_u_sidx]; (void)exs_u_sst;
 uint32_t exs_u_sln = ((*exs_u_c)).exs_u_tok_len[exs_u_sidx]; (void)exs_u_sln;
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 if (ExsF_expect_kind(exs_u_c, 12ULL) != 0ULL) {
 return 1ULL;
 }
@@ -2165,7 +2405,7 @@ return ExsF_set_err(exs_u_c, 29ULL, ExsF_cur_line(exs_u_c));
 uint64_t exs_u_fidx = ((*exs_u_c)).exs_u_cur; (void)exs_u_fidx;
 uint32_t exs_u_fst = ((*exs_u_c)).exs_u_tok_start[exs_u_fidx]; (void)exs_u_fst;
 uint32_t exs_u_fln = ((*exs_u_c)).exs_u_tok_len[exs_u_fidx]; (void)exs_u_fln;
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 if (ExsF_expect_kind(exs_u_c, 18ULL) != 0ULL) {
 return 1ULL;
 }
@@ -2173,7 +2413,7 @@ uint64_t exs_u__sp = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsig
 uint64_t exs_u__pk = ExsF_parse_and_emit_decl(exs_u_c, exs_u_s, exs_u_fst, exs_u_fln); (void)exs_u__pk;
 uint64_t exs_u__sc = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)";\n", .len = 2ULL })); (void)exs_u__sc;
 if (ExsF_cur_kind(exs_u_c) == 16ULL || ExsF_cur_kind(exs_u_c) == 17ULL) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 }
 }
 if (ExsF_expect_kind(exs_u_c, 13ULL) != 0ULL) {
@@ -2196,7 +2436,7 @@ return ExsF_set_err(exs_u_c, 29ULL, ExsF_cur_line(exs_u_c));
 uint64_t exs_u_fidx = ((*exs_u_c)).exs_u_cur; (void)exs_u_fidx;
 uint32_t exs_u_fst = ((*exs_u_c)).exs_u_tok_start[exs_u_fidx]; (void)exs_u_fst;
 uint32_t exs_u_fln = ((*exs_u_c)).exs_u_tok_len[exs_u_fidx]; (void)exs_u_fln;
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint8_t exs_u_is_init = ExsF_span_eq_str(exs_u_c, exs_u_fst, exs_u_fln, ((ExsTextus){ .ptr = (unsigned char *)"initium", .len = 7ULL })); (void)exs_u_is_init;
 if (exs_u_is_init) {
 ((*exs_u_c)).exs_u_in_initium = 1ULL;
@@ -2211,17 +2451,17 @@ return 1ULL;
 uint32_t exs_u_par_depth = 1ULL; (void)exs_u_par_depth;
 while (exs_u_par_depth > 0ULL && ExsF_cur_kind(exs_u_c) != 0ULL) {
 if (ExsF_cur_kind(exs_u_c) == 10ULL) {
-exs_u_par_depth = exs_u_par_depth + 1ULL;
+exs_u_par_depth = EXS_ADD(exs_u_par_depth, 1ULL);
 }
 else if (ExsF_cur_kind(exs_u_c) == 11ULL) {
-exs_u_par_depth = exs_u_par_depth - 1ULL;
+exs_u_par_depth = EXS_SUB(exs_u_par_depth, 1ULL);
 }
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 }
 if (exs_u_is_init) {
 uint64_t exs_u__rt = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"uint64_t exs_initium(", .len = 21ULL })); (void)exs_u__rt;
 if (ExsF_cur_kind(exs_u_c) == 20ULL) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint8_t exs_u_save_e = ((*exs_u_c)).exs_u_emit_on; (void)exs_u_save_e;
 ((*exs_u_c)).exs_u_emit_on = 0ULL;
 uint64_t exs_u__rk = ExsF_parse_and_emit_type(exs_u_c, exs_u_s); (void)exs_u__rk;
@@ -2230,7 +2470,7 @@ uint64_t exs_u__rk = ExsF_parse_and_emit_type(exs_u_c, exs_u_s); (void)exs_u__rk
 }
 else {
 if (ExsF_cur_kind(exs_u_c) == 20ULL) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 uint64_t exs_u__rk = ExsF_parse_and_emit_type(exs_u_c, exs_u_s); (void)exs_u__rk;
 uint64_t exs_u__sp = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)" ", .len = 1ULL })); (void)exs_u__sp;
 }
@@ -2244,13 +2484,13 @@ uint64_t exs_u__fn3 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsi
 uint8_t exs_u_has_poscit = 0ULL; (void)exs_u_has_poscit;
 if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"poscit", .len = 6ULL }))) {
 exs_u_has_poscit = 1ULL;
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 while (ExsF_cur_kind(exs_u_c) != 12ULL && ExsF_cur_kind(exs_u_c) != 0ULL) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 }
 }
 uint64_t exs_u_body_start = ((*exs_u_c)).exs_u_cur; (void)exs_u_body_start;
-((*exs_u_c)).exs_u_cur = exs_u_param_start + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(exs_u_param_start, 1ULL);
 ((*exs_u_c)).exs_u_nloc = 0ULL;
 ((*exs_u_c)).exs_u_fn_has_ambitus = exs_u_has_poscit;
 uint32_t exs_u_pi = 0ULL; (void)exs_u_pi;
@@ -2267,7 +2507,7 @@ return ExsF_set_err(exs_u_c, 29ULL, ExsF_cur_line(exs_u_c));
 uint64_t exs_u_pidx = ((*exs_u_c)).exs_u_cur; (void)exs_u_pidx;
 uint32_t exs_u_pst = ((*exs_u_c)).exs_u_tok_start[exs_u_pidx]; (void)exs_u_pst;
 uint32_t exs_u_pln = ((*exs_u_c)).exs_u_tok_len[exs_u_pidx]; (void)exs_u_pln;
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 if (ExsF_expect_kind(exs_u_c, 18ULL) != 0ULL) {
 return 1ULL;
 }
@@ -2283,7 +2523,7 @@ if (exs_u_pkind == 5ULL) {
 if (ExsF_add_local(exs_u_c, exs_u_pst, exs_u_pln, exs_u_pkind, exs_u_pref) != 0ULL) {
 return 1ULL;
 }
-exs_u_pi = exs_u_pi + 1ULL;
+exs_u_pi = EXS_ADD(exs_u_pi, 1ULL);
 }
 if (exs_u_pi == 0ULL) {
 uint64_t exs_u__vd = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"void", .len = 4ULL })); (void)exs_u__vd;
@@ -2300,12 +2540,12 @@ return 1ULL;
 uint32_t exs_u_br = 1ULL; (void)exs_u_br;
 while (exs_u_br > 0ULL && ExsF_cur_kind(exs_u_c) != 0ULL) {
 if (ExsF_cur_kind(exs_u_c) == 12ULL) {
-exs_u_br = exs_u_br + 1ULL;
+exs_u_br = EXS_ADD(exs_u_br, 1ULL);
 }
 else if (ExsF_cur_kind(exs_u_c) == 13ULL) {
-exs_u_br = exs_u_br - 1ULL;
+exs_u_br = EXS_SUB(exs_u_br, 1ULL);
 }
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 }
 return 0ULL;
 }
@@ -2319,7 +2559,7 @@ while (exs_u_vi < ((*exs_u_c)).exs_u_nloc) {
 uint64_t exs_u__v1 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)"(void)exs_u_", .len = 12ULL })); (void)exs_u__v1;
 uint64_t exs_u__v2 = ExsF_emit_span(exs_u_c, exs_u_s, ((*exs_u_c)).exs_u_loc_name_start[exs_u_vi], ((*exs_u_c)).exs_u_loc_name_len[exs_u_vi]); (void)exs_u__v2;
 uint64_t exs_u__v3 = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsigned char *)";\n", .len = 2ULL })); (void)exs_u__v3;
-exs_u_vi = exs_u_vi + 1ULL;
+exs_u_vi = EXS_ADD(exs_u_vi, 1ULL);
 }
 while (ExsF_cur_kind(exs_u_c) != 13ULL && ExsF_cur_kind(exs_u_c) != 0ULL) {
 if (ExsF_parse_stmt(exs_u_c, exs_u_s) != 0ULL) {
@@ -2343,18 +2583,18 @@ uint64_t exs_u__p = ExsF_emit_c_prologue(exs_u_c, exs_u_s); (void)exs_u__p;
 ((*exs_u_c)).exs_u_cur = 0ULL;
 while (ExsF_cur_kind(exs_u_c) != 0ULL) {
 if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"publica", .len = 7ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 }
 if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"structura", .len = 9ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 if (ExsF_compile_struct(exs_u_c, exs_u_s) != 0ULL) {
 return 1ULL;
 }
 }
 else if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"functio", .len = 7ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 while (ExsF_cur_kind(exs_u_c) != 12ULL && ExsF_cur_kind(exs_u_c) != 0ULL) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 }
 if (ExsF_expect_kind(exs_u_c, 12ULL) != 0ULL) {
 return 1ULL;
@@ -2362,12 +2602,12 @@ return 1ULL;
 uint32_t exs_u_br = 1ULL; (void)exs_u_br;
 while (exs_u_br > 0ULL && ExsF_cur_kind(exs_u_c) != 0ULL) {
 if (ExsF_cur_kind(exs_u_c) == 12ULL) {
-exs_u_br = exs_u_br + 1ULL;
+exs_u_br = EXS_ADD(exs_u_br, 1ULL);
 }
 else if (ExsF_cur_kind(exs_u_c) == 13ULL) {
-exs_u_br = exs_u_br - 1ULL;
+exs_u_br = EXS_SUB(exs_u_br, 1ULL);
 }
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 }
 }
 else {
@@ -2377,12 +2617,12 @@ return ExsF_set_err(exs_u_c, 29ULL, ExsF_cur_line(exs_u_c));
 ((*exs_u_c)).exs_u_cur = 0ULL;
 while (ExsF_cur_kind(exs_u_c) != 0ULL) {
 if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"publica", .len = 7ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 }
 if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"structura", .len = 9ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 while (ExsF_cur_kind(exs_u_c) != 12ULL && ExsF_cur_kind(exs_u_c) != 0ULL) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 }
 if (ExsF_expect_kind(exs_u_c, 12ULL) != 0ULL) {
 return 1ULL;
@@ -2390,16 +2630,16 @@ return 1ULL;
 uint32_t exs_u_br = 1ULL; (void)exs_u_br;
 while (exs_u_br > 0ULL && ExsF_cur_kind(exs_u_c) != 0ULL) {
 if (ExsF_cur_kind(exs_u_c) == 12ULL) {
-exs_u_br = exs_u_br + 1ULL;
+exs_u_br = EXS_ADD(exs_u_br, 1ULL);
 }
 else if (ExsF_cur_kind(exs_u_c) == 13ULL) {
-exs_u_br = exs_u_br - 1ULL;
+exs_u_br = EXS_SUB(exs_u_br, 1ULL);
 }
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 }
 }
 else if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"functio", .len = 7ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 if (ExsF_compile_fn(exs_u_c, exs_u_s, 1ULL) != 0ULL) {
 return 1ULL;
 }
@@ -2412,12 +2652,12 @@ uint64_t exs_u__nl = ExsF_emit_str(exs_u_c, exs_u_s, ((ExsTextus){ .ptr = (unsig
 ((*exs_u_c)).exs_u_cur = 0ULL;
 while (ExsF_cur_kind(exs_u_c) != 0ULL) {
 if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"publica", .len = 7ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 }
 if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"structura", .len = 9ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 while (ExsF_cur_kind(exs_u_c) != 12ULL && ExsF_cur_kind(exs_u_c) != 0ULL) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 }
 if (ExsF_expect_kind(exs_u_c, 12ULL) != 0ULL) {
 return 1ULL;
@@ -2425,16 +2665,16 @@ return 1ULL;
 uint32_t exs_u_br = 1ULL; (void)exs_u_br;
 while (exs_u_br > 0ULL && ExsF_cur_kind(exs_u_c) != 0ULL) {
 if (ExsF_cur_kind(exs_u_c) == 12ULL) {
-exs_u_br = exs_u_br + 1ULL;
+exs_u_br = EXS_ADD(exs_u_br, 1ULL);
 }
 else if (ExsF_cur_kind(exs_u_c) == 13ULL) {
-exs_u_br = exs_u_br - 1ULL;
+exs_u_br = EXS_SUB(exs_u_br, 1ULL);
 }
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 }
 }
 else if (ExsF_cur_is_kw(exs_u_c, ((ExsTextus){ .ptr = (unsigned char *)"functio", .len = 7ULL }))) {
-((*exs_u_c)).exs_u_cur = ((*exs_u_c)).exs_u_cur + 1ULL;
+((*exs_u_c)).exs_u_cur = EXS_ADD(((*exs_u_c)).exs_u_cur, 1ULL);
 if (ExsF_compile_fn(exs_u_c, exs_u_s, 0ULL) != 0ULL) {
 return 1ULL;
 }
@@ -2460,7 +2700,7 @@ if (exs_u_c.exs_u_src_len >= 131072ULL) {
 return (uint64_t)(10ULL);
 }
 exs_u_c.exs_u_src[exs_u_c.exs_u_src_len] = ((uint8_t)(exs_u_ch));
-exs_u_c.exs_u_src_len = exs_u_c.exs_u_src_len + 1ULL;
+exs_u_c.exs_u_src_len = EXS_ADD(exs_u_c.exs_u_src_len, 1ULL);
 exs_u_ch = exs_h_lege_octeto(&exs_u_l);
 }
 if (ExsF_validate_source(&exs_u_c) != 0ULL) {
@@ -2477,7 +2717,7 @@ uint64_t exs_u__e = ExsF_set_err(&exs_u_c, 42ULL, exs_u_c.exs_u_tok_line[exs_u_t
 return (uint64_t)(exs_u_c.exs_u_err);
 }
 }
-exs_u_ti = exs_u_ti + 1ULL;
+exs_u_ti = EXS_ADD(exs_u_ti, 1ULL);
 }
 if (ExsF_prescan_top(&exs_u_c) != 0ULL) {
 return (uint64_t)(exs_u_c.exs_u_err);

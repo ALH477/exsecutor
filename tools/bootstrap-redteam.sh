@@ -21,13 +21,13 @@ echo "== bootstrap-redteam: ASan + UBSan + adversarial corpus =="
 "$EXSC_BIN" aedifica --hospes x86_64-linux --emitte c "$SRC" -o "$WORKDIR/stage1.c" >/dev/null 2>&1
 
 # Build Stage 1 with ASan + UBSan
-"$CC" -std=c11 -O1 -g -Wall -Wextra -Werror   -fsanitize=address,undefined -fno-omit-frame-pointer   "$WORKDIR/stage1.c" "$HOST" -o "$WORKDIR/exsc-stage1-san"
+"$CC" -std=c11 -O1 -g -Wall -Wextra -Werror -Wno-unused-function   -fsanitize=address,undefined -fno-omit-frame-pointer   "$WORKDIR/stage1.c" "$HOST" -o "$WORKDIR/exsc-stage1-san"
 
 # Self-compile Stage 2 under ASan + UBSan!
 "$WORKDIR/exsc-stage1-san" aedifica --hospes x86_64-linux --emitte c "$SRC" -o "$WORKDIR/stage2.c"
 
 # Build Stage 2 with ASan + UBSan
-"$CC" -std=c11 -O1 -g -Wall -Wextra -Werror   -fsanitize=address,undefined -fno-omit-frame-pointer   "$WORKDIR/stage2.c" "$HOST" -o "$WORKDIR/exsc-stage2-san"
+"$CC" -std=c11 -O1 -g -Wall -Wextra -Werror -Wno-unused-function   -fsanitize=address,undefined -fno-omit-frame-pointer   "$WORKDIR/stage2.c" "$HOST" -o "$WORKDIR/exsc-stage2-san"
 
 # Verify Stage 2 -> Stage 3 under ASan + UBSan
 "$WORKDIR/exsc-stage2-san" aedifica --hospes x86_64-linux --emitte c "$SRC" -o "$WORKDIR/stage3.c"
@@ -173,7 +173,7 @@ publica functio initium(m: Christus) -> u8 {
 }
 EOF
 "$WORKDIR/exsc-stage2-san" aedifica --hospes x86_64-linux --emitte c "$WORKDIR/t11_c_inject.exsc" -o "$WORKDIR/t11.c"
-"$CC" -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined "$WORKDIR/t11.c" "$SHIM" -o "$WORKDIR/t11_bin"
+"$CC" -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function -fsanitize=address,undefined "$WORKDIR/t11.c" "$SHIM" -o "$WORKDIR/t11_bin"
 set +e
 "$WORKDIR/t11_bin"
 rc=$?
@@ -195,7 +195,7 @@ publica functio initium(m: Christus) -> u8 {
 }
 EOF
 "$WORKDIR/exsc-stage2-san" aedifica --hospes x86_64-linux --emitte c "$WORKDIR/t12a_div0.exsc" -o "$WORKDIR/t12a.c"
-"$CC" -std=c11 -O1 -Wall -Wextra -Werror -fsanitize=undefined "$WORKDIR/t12a.c" "$SHIM" -o "$WORKDIR/t12a_bin"
+"$CC" -std=c11 -O1 -Wall -Wextra -Werror -Wno-unused-function -fsanitize=undefined "$WORKDIR/t12a.c" "$SHIM" -o "$WORKDIR/t12a_bin"
 set +e
 "$WORKDIR/t12a_bin" 2>"$WORKDIR/t12a.err"
 rc=$?
@@ -216,7 +216,7 @@ publica functio initium(m: Christus) -> u8 {
 }
 EOF
 "$WORKDIR/exsc-stage2-san" aedifica --hospes x86_64-linux --emitte c "$WORKDIR/t12b_oob.exsc" -o "$WORKDIR/t12b.c"
-"$CC" -std=c11 -O1 -Wall -Wextra -Werror -fsanitize=address,undefined "$WORKDIR/t12b.c" "$SHIM" -o "$WORKDIR/t12b_bin"
+"$CC" -std=c11 -O1 -Wall -Wextra -Werror -Wno-unused-function -fsanitize=address,undefined "$WORKDIR/t12b.c" "$SHIM" -o "$WORKDIR/t12b_bin"
 set +e
 "$WORKDIR/t12b_bin" 2>"$WORKDIR/t12b.err"
 rc=$?
@@ -228,6 +228,56 @@ else
   echo "  [FAIL] T12b: oob rc=$rc err=$(cat "$WORKDIR/t12b.err")" >&2
   FAIL=$((FAIL + 1))
 fi
+
+# T12c/T12d: Overflow, underflow, INT64_MIN / -1, overshift under UBSan (no UB, clean abortus 1)
+check_rt_trap() {
+  local label="$1"
+  local file="$2"
+  local tag="$3"
+  "$WORKDIR/exsc-stage2-san" aedifica --hospes x86_64-linux --emitte c "$file" -o "$WORKDIR/${tag}.c"
+  "$CC" -std=c11 -O1 -Wall -Wextra -Werror -Wno-unused-function -fsanitize=undefined -fno-sanitize-recover=all "$WORKDIR/${tag}.c" "$SHIM" -o "$WORKDIR/${tag}_bin"
+  set +e
+  "$WORKDIR/${tag}_bin" 2>"$WORKDIR/${tag}.err"
+  local rc=$?
+  set -e
+  if [ "$rc" -eq 132 ] && grep -q "exsecutor: abortus 1" "$WORKDIR/${tag}.err"; then
+    echo "  [PASS] $label (exit 132, exsrt_abortus(1), zero UBSan)"
+    PASS=$((PASS + 1))
+  else
+    echo "  [FAIL] $label rc=$rc err=$(cat "$WORKDIR/${tag}.err")" >&2
+    FAIL=$((FAIL + 1))
+  fi
+}
+
+cat > "$WORKDIR/t12c_add_ovf.exsc" <<'EOF'
+publica functio initium(m: Christus) -> u8 {
+    mutabilis a: u64 = 18446744073709551615;
+    mutabilis b: u64 = 1;
+    firma c: u64 = a + b;
+    redde (c + 7) sicut u8;
+}
+EOF
+check_rt_trap "T12c: u64::MAX + 1 traps cleanly under UBSan" "$WORKDIR/t12c_add_ovf.exsc" "t12c"
+
+cat > "$WORKDIR/t12d_div_min.exsc" <<'EOF'
+publica functio initium(m: Christus) -> u8 {
+    mutabilis a: i64 = -9223372036854775807 - 1;
+    mutabilis b: i64 = -1;
+    firma c: i64 = a / b;
+    redde c sicut u8;
+}
+EOF
+check_rt_trap "T12d: i64 INT64_MIN / -1 traps cleanly under UBSan" "$WORKDIR/t12d_div_min.exsc" "t12d"
+
+cat > "$WORKDIR/t12e_shl_ovf.exsc" <<'EOF'
+publica functio initium(m: Christus) -> u8 {
+    mutabilis a: u64 = 1;
+    mutabilis s: u64 = 64;
+    firma c: u64 = a << s;
+    redde c sicut u8;
+}
+EOF
+check_rt_trap "T12e: u64 overshift traps cleanly under UBSan" "$WORKDIR/t12e_shl_ovf.exsc" "t12e"
 
 # T13: CLI hardening (bad hospes, duplicate source, missing -o)
 set +e
