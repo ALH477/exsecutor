@@ -43,6 +43,7 @@
 ;                  grammar, below); same span discipline, text still undecoded
 ;   TOK_ANNOT    aux = intern id of the name AFTER the `@`
 ;   TOK_PUNCT    aux = PUN_*
+;   TOK_HASH     aux = rt/intern.inc id of the hash token's bytes (`sha256-…`)
 ;
 ; INTERNING, AND WHY THE RAW SOURCE BYTES ARE THE RIGHT KEY. §8.2:
 ; "Comparison is byte equality after NFC." §8.1 requires the whole source to
@@ -122,6 +123,7 @@ TOK_STRING  = 3
 TOK_NUMBER  = 4
 TOK_ANNOT   = 5
 TOK_PUNCT   = 6
+TOK_HASH    = 7
 
 ; ---- punctuation, operators and sigils -------------------------------------
 ; Each entry records WHERE THE SPEC ATTESTS IT, in two tiers, because the two

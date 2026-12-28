@@ -195,6 +195,7 @@ assert CST_TK_STRING  = TOK_STRING  + 1
 assert CST_TK_NUMBER  = TOK_NUMBER  + 1
 assert CST_TK_ANNOT   = TOK_ANNOT   + 1
 assert CST_TK_PUNCT   = TOK_PUNCT   + 1
+assert CST_TK_HASH    = TOK_HASH    + 1
 
 ; ---- synchronisation sets (§8.6, "Recovery") -------------------------------
 ; "Synchronisation sets are small and fixed." These are those sets, and there
@@ -466,6 +467,26 @@ cst_w_atque:	db	'atque'
 CST_WL_ATQUE = $ - cst_w_atque
 cst_w_sive:	db	'sive'
 CST_WL_SIVE = $ - cst_w_sive
+
+; Contextual `ego`-file structure words (§8.4 tier 2, §8.6, §10.1).
+cst_w_ego:	db	'ego'
+CST_WL_EGO = $ - cst_w_ego
+cst_w_versio:	db	'versio'
+CST_WL_VERSIO = $ - cst_w_versio
+cst_w_licentia:	db	'licentia'
+CST_WL_LICENTIA = $ - cst_w_licentia
+cst_w_fontes:	db	'fontes'
+CST_WL_FONTES = $ - cst_w_fontes
+cst_w_hospites:	db	'hospites'
+CST_WL_HOSPITES = $ - cst_w_hospites
+cst_w_acceleratores:	db	'acceleratores'
+CST_WL_ACCELERATORES = $ - cst_w_acceleratores
+cst_w_potestates:	db	'potestates'
+CST_WL_POTESTATES = $ - cst_w_potestates
+cst_w_numeri:	db	'numeri'
+CST_WL_NUMERI = $ - cst_w_numeri
+cst_w_exitus:	db	'exitus'
+CST_WL_EXITUS = $ - cst_w_exitus
 
 ; __cst_word(p, n, cwptr, cwlen) -> eax = 1 if the token `n` ahead is an
 ; IDENTIFIER whose bytes are exactly `cwptr[0..cwlen)`.
@@ -5795,6 +5816,595 @@ proc cst_parse, p, lx, t
 	; `fail` with a REGISTER, not a literal: the code is only known at
 	; runtime. Still the sanctioned exit -- it routes through `endp`'s
 	; single epilogue so the `uses` pop happens.
+	mov	edx, [rbx + CstParser.firstcode]
+	fail	edx
+endp
+
+
+; ---- ego.exsc entry point (§8.6, §10.1) ------------------------------------
+
+; __cst_ego_target(p) -- `Target ::= IDENT ('-' IDENT)*`.
+proc __cst_ego_target, p
+	uses	rbx, r12
+	locals
+	endl
+	mov	rbx, [p]
+	mov	rdi, [rbx + CstParser.tree]
+	call	cst_open
+	mov	r12, rax
+	mov	rdi, rbx
+	call	__cst_xident
+  .more:
+	mov	rdi, rbx
+	mov	esi, PUN_MINUS
+	call	__cst_pun
+	test	eax, eax
+	jz	.done
+	mov	rdi, rbx
+	call	__cst_bump
+	mov	rdi, rbx
+	call	__cst_xident
+	jmp	.more
+  .done:
+	mov	rdi, [rbx + CstParser.tree]
+	mov	esi, CST_EGO_TARGET
+	mov	rdx, r12
+	call	cst_close
+	return
+endp
+
+; __cst_ego_entry_kind(p) -> eax = 1..9 if the current token starts an
+; EgoEntry (§8.6), or 0 otherwise:
+;   1 = versio, 2 = licentia, 3 = fontes, 4 = hospites, 5 = acceleratores,
+;   6 = exitus, 7 = potestates, 8 = numeri, 9 = publica (KW_PUBLICA).
+proc __cst_ego_entry_kind, p
+	uses	rbx
+	locals
+	endl
+	mov	rbx, [p]
+	mov	rdi, rbx
+	mov	esi, KW_PUBLICA
+	call	__cst_kw
+	test	eax, eax
+	jnz	.k9
+	mov	rdi, rbx
+	xor	esi, esi
+	lea	rdx, [cst_w_versio]
+	mov	ecx, CST_WL_VERSIO
+	call	__cst_word
+	test	eax, eax
+	jnz	.k1
+	mov	rdi, rbx
+	xor	esi, esi
+	lea	rdx, [cst_w_licentia]
+	mov	ecx, CST_WL_LICENTIA
+	call	__cst_word
+	test	eax, eax
+	jnz	.k2
+	mov	rdi, rbx
+	xor	esi, esi
+	lea	rdx, [cst_w_fontes]
+	mov	ecx, CST_WL_FONTES
+	call	__cst_word
+	test	eax, eax
+	jnz	.k3
+	mov	rdi, rbx
+	xor	esi, esi
+	lea	rdx, [cst_w_hospites]
+	mov	ecx, CST_WL_HOSPITES
+	call	__cst_word
+	test	eax, eax
+	jnz	.k4
+	mov	rdi, rbx
+	xor	esi, esi
+	lea	rdx, [cst_w_acceleratores]
+	mov	ecx, CST_WL_ACCELERATORES
+	call	__cst_word
+	test	eax, eax
+	jnz	.k5
+	mov	rdi, rbx
+	xor	esi, esi
+	lea	rdx, [cst_w_exitus]
+	mov	ecx, CST_WL_EXITUS
+	call	__cst_word
+	test	eax, eax
+	jnz	.k6
+	mov	rdi, rbx
+	xor	esi, esi
+	lea	rdx, [cst_w_potestates]
+	mov	ecx, CST_WL_POTESTATES
+	call	__cst_word
+	test	eax, eax
+	jnz	.k7
+	mov	rdi, rbx
+	xor	esi, esi
+	lea	rdx, [cst_w_numeri]
+	mov	ecx, CST_WL_NUMERI
+	call	__cst_word
+	test	eax, eax
+	jnz	.k8
+	xor	eax, eax
+	return
+  .k1:	mov eax, 1
+	return
+  .k2:	mov eax, 2
+	return
+  .k3:	mov eax, 3
+	return
+  .k4:	mov eax, 4
+	return
+  .k5:	mov eax, 5
+	return
+  .k6:	mov eax, 6
+	return
+  .k7:	mov eax, 7
+	return
+  .k8:	mov eax, 8
+	return
+  .k9:	mov eax, 9
+	return
+endp
+
+; __cst_ego_err_tok(p) -- diagnose unexpected current token and consume it
+; inside a CST_ERROR node. Callers guarantee current token is not EOF or `}`.
+proc __cst_ego_err_tok, p
+	uses	rbx, r12
+	locals
+	endl
+	mov	rbx, [p]
+	mov	rdi, rbx
+	xor	esi, esi
+	call	__cst_err
+	mov	rdi, [rbx + CstParser.tree]
+	call	cst_open
+	mov	r12, rax
+	mov	rdi, rbx
+	call	__cst_bump
+	mov	rdi, [rbx + CstParser.tree]
+	mov	esi, CST_ERROR
+	mov	rdx, r12
+	call	cst_close
+	return
+endp
+
+; __cst_ego_entry(p, kind) -- parse one EgoEntry (§8.6).
+proc __cst_ego_entry, p, kind
+	uses	rbx, r12, r13
+	locals
+	endl
+	mov	rbx, [p]
+	mov	r13d, [kind]
+	mov	rdi, [rbx + CstParser.tree]
+	call	cst_open
+	mov	r12, rax
+
+	; Consume the entry-leading word or `publica`.
+	mov	rdi, rbx
+	call	__cst_bump
+
+	cmp	r13d, 1
+	je	.str_entry
+	cmp	r13d, 2
+	je	.str_entry
+	cmp	r13d, 3
+	je	.fontes
+	cmp	r13d, 4
+	je	.targets
+	cmp	r13d, 5
+	je	.targets
+	cmp	r13d, 6
+	je	.targets
+	cmp	r13d, 7
+	je	.potestates
+	cmp	r13d, 8
+	je	.numeri
+	jmp	.publica
+
+  .str_entry:
+	mov	rdi, rbx
+	mov	esi, TOK_STRING
+	call	__cst_xtok
+	jmp	.done
+
+  .fontes:
+	mov	rdi, rbx
+	mov	esi, PUN_LBRACE
+	call	__cst_xpun
+  .fontes_loop:
+	mov	rdi, rbx
+	xor	esi, esi
+	call	__cst_kindn
+	cmp	eax, TOK_EOF
+	je	.fontes_end
+	mov	rdi, rbx
+	mov	esi, PUN_RBRACE
+	call	__cst_pun
+	test	eax, eax
+	jnz	.fontes_end
+	mov	rdi, rbx
+	xor	esi, esi
+	call	__cst_kindn
+	cmp	eax, TOK_IDENT
+	jne	.fontes_bad
+	mov	rdi, rbx
+	call	__cst_path
+	mov	rdi, rbx
+	mov	esi, TOK_HASH
+	call	__cst_xtok
+	jmp	.fontes_loop
+  .fontes_bad:
+	mov	rdi, rbx
+	call	__cst_ego_err_tok
+	jmp	.fontes_loop
+  .fontes_end:
+	mov	rdi, rbx
+	mov	esi, PUN_RBRACE
+	call	__cst_xpun
+	jmp	.done
+
+  .targets:
+	mov	rdi, rbx
+	mov	esi, PUN_LBRACKET
+	call	__cst_xpun
+	mov	rdi, rbx
+	xor	esi, esi
+	call	__cst_kindn
+	cmp	eax, TOK_EOF
+	je	.targets_end
+	mov	rdi, rbx
+	mov	esi, PUN_RBRACKET
+	call	__cst_pun
+	test	eax, eax
+	jnz	.targets_end
+	mov	rdi, rbx
+	mov	esi, PUN_RBRACE
+	call	__cst_pun
+	test	eax, eax
+	jnz	.targets_end
+  .targets_loop:
+	mov	rdi, rbx
+	xor	esi, esi
+	call	__cst_kindn
+	cmp	eax, TOK_IDENT
+	jne	.targets_bad
+	mov	rdi, rbx
+	call	__cst_ego_target
+	jmp	.targets_sep
+  .targets_bad:
+	mov	rdi, rbx
+	call	__cst_ego_err_tok
+  .targets_sep:
+	mov	rdi, rbx
+	mov	esi, PUN_COMMA
+	call	__cst_pun
+	test	eax, eax
+	jz	.targets_chk_end
+	mov	rdi, rbx
+	call	__cst_bump
+	; Guard against trailing comma before `]`, `}`, or EOF.
+	mov	rdi, rbx
+	xor	esi, esi
+	call	__cst_kindn
+	cmp	eax, TOK_EOF
+	je	.targets_trail
+	mov	rdi, rbx
+	mov	esi, PUN_RBRACKET
+	call	__cst_pun
+	test	eax, eax
+	jnz	.targets_trail
+	mov	rdi, rbx
+	mov	esi, PUN_RBRACE
+	call	__cst_pun
+	test	eax, eax
+	jnz	.targets_trail
+	jmp	.targets_loop
+  .targets_trail:
+	mov	rdi, rbx
+	xor	esi, esi
+	call	__cst_err
+	mov	rdi, rbx
+	call	__cst_missing
+	jmp	.targets_end
+  .targets_chk_end:
+	mov	rdi, rbx
+	xor	esi, esi
+	call	__cst_kindn
+	cmp	eax, TOK_EOF
+	je	.targets_end
+	mov	rdi, rbx
+	mov	esi, PUN_RBRACKET
+	call	__cst_pun
+	test	eax, eax
+	jnz	.targets_end
+	mov	rdi, rbx
+	mov	esi, PUN_RBRACE
+	call	__cst_pun
+	test	eax, eax
+	jnz	.targets_end
+	; Missing comma between targets.
+	mov	rdi, rbx
+	call	__cst_ego_err_tok
+	jmp	.targets_sep
+  .targets_end:
+	mov	rdi, rbx
+	mov	esi, PUN_RBRACKET
+	call	__cst_xpun
+	jmp	.done
+
+  .potestates:
+	mov	rdi, rbx
+	mov	esi, PUN_LBRACE
+	call	__cst_xpun
+	mov	rdi, rbx
+	xor	esi, esi
+	call	__cst_kindn
+	cmp	eax, TOK_EOF
+	je	.pot_end
+	mov	rdi, rbx
+	mov	esi, PUN_RBRACE
+	call	__cst_pun
+	test	eax, eax
+	jnz	.pot_end
+  .pot_loop:
+	mov	rdi, rbx
+	xor	esi, esi
+	call	__cst_kindn
+	cmp	eax, TOK_IDENT
+	jne	.pot_bad
+	mov	rdi, rbx
+	call	__cst_path
+	jmp	.pot_sep
+  .pot_bad:
+	mov	rdi, rbx
+	call	__cst_ego_err_tok
+  .pot_sep:
+	mov	rdi, rbx
+	mov	esi, PUN_COMMA
+	call	__cst_pun
+	test	eax, eax
+	jz	.pot_chk_end
+	mov	rdi, rbx
+	call	__cst_bump
+	mov	rdi, rbx
+	xor	esi, esi
+	call	__cst_kindn
+	cmp	eax, TOK_EOF
+	je	.pot_trail
+	mov	rdi, rbx
+	mov	esi, PUN_RBRACE
+	call	__cst_pun
+	test	eax, eax
+	jnz	.pot_trail
+	jmp	.pot_loop
+  .pot_trail:
+	mov	rdi, rbx
+	xor	esi, esi
+	call	__cst_err
+	mov	rdi, rbx
+	call	__cst_missing
+	jmp	.pot_end
+  .pot_chk_end:
+	mov	rdi, rbx
+	xor	esi, esi
+	call	__cst_kindn
+	cmp	eax, TOK_EOF
+	je	.pot_end
+	mov	rdi, rbx
+	mov	esi, PUN_RBRACE
+	call	__cst_pun
+	test	eax, eax
+	jnz	.pot_end
+	mov	rdi, rbx
+	call	__cst_ego_err_tok
+	jmp	.pot_sep
+  .pot_end:
+	mov	rdi, rbx
+	mov	esi, PUN_RBRACE
+	call	__cst_xpun
+	jmp	.done
+
+  .numeri:
+	mov	rdi, rbx
+	mov	esi, PUN_LBRACE
+	call	__cst_xpun
+  .numeri_loop:
+	mov	rdi, rbx
+	xor	esi, esi
+	call	__cst_kindn
+	cmp	eax, TOK_EOF
+	je	.numeri_end
+	mov	rdi, rbx
+	mov	esi, PUN_RBRACE
+	call	__cst_pun
+	test	eax, eax
+	jnz	.numeri_end
+	mov	rdi, rbx
+	xor	esi, esi
+	call	__cst_kindn
+	cmp	eax, TOK_IDENT
+	jne	.numeri_bad
+	mov	rdi, rbx
+	call	__cst_bump
+	mov	rdi, rbx
+	call	__cst_xident
+	jmp	.numeri_loop
+  .numeri_bad:
+	mov	rdi, rbx
+	call	__cst_ego_err_tok
+	jmp	.numeri_loop
+  .numeri_end:
+	mov	rdi, rbx
+	mov	esi, PUN_RBRACE
+	call	__cst_xpun
+	jmp	.done
+
+  .publica:
+	mov	rdi, rbx
+	mov	esi, KW_FUNCTIO
+	call	__cst_kw
+	test	eax, eax
+	jnz	.pub_fn
+	mov	rdi, rbx
+	mov	esi, KW_TYPUS
+	call	__cst_kw
+	test	eax, eax
+	jnz	.pub_named
+	mov	rdi, rbx
+	mov	esi, KW_STRUCTURA
+	call	__cst_kw
+	test	eax, eax
+	jnz	.pub_named
+	mov	rdi, rbx
+	mov	esi, KW_INTERFACIES
+	call	__cst_kw
+	test	eax, eax
+	jnz	.pub_iface
+	mov	rdi, rbx
+	xor	esi, esi
+	call	__cst_err
+	mov	rdi, rbx
+	call	__cst_missing
+	jmp	.done
+  .pub_fn:
+	mov	rdi, rbx
+	call	__cst_signature
+	jmp	.done
+  .pub_named:
+	mov	rdi, rbx
+	call	__cst_bump
+	mov	rdi, rbx
+	call	__cst_xident
+	jmp	.done
+  .pub_iface:
+	mov	rdi, rbx
+	call	__cst_bump
+	mov	rdi, rbx
+	call	__cst_path
+	mov	rdi, rbx
+	mov	esi, KW_IN
+	call	__cst_kw
+	test	eax, eax
+	jz	.done
+	mov	rdi, rbx
+	call	__cst_bump
+	mov	rdi, rbx
+	call	__cst_type
+  .done:
+	mov	rdi, [rbx + CstParser.tree]
+	mov	esi, CST_EGO_ENTRY
+	mov	rdx, r12
+	call	cst_close
+	return
+endp
+
+; __cst_ego_file(p) -- `EgoFile ::= 'ego' Path '{' EgoEntry* '}' EOF`.
+proc __cst_ego_file, p
+	uses	rbx, r12
+	locals
+	endl
+	mov	rbx, [p]
+	mov	rdi, [rbx + CstParser.tree]
+	call	cst_open
+	mov	r12, rax
+
+	mov	rdi, rbx
+	xor	esi, esi
+	lea	rdx, [cst_w_ego]
+	mov	ecx, CST_WL_EGO
+	call	__cst_word
+	test	eax, eax
+	jz	.no_ego
+	mov	rdi, rbx
+	call	__cst_bump
+	jmp	.after_ego
+  .no_ego:
+	mov	rdi, rbx
+	xor	esi, esi
+	call	__cst_err
+	mov	rdi, rbx
+	call	__cst_missing
+  .after_ego:
+	mov	rdi, rbx
+	call	__cst_path
+	mov	rdi, rbx
+	mov	esi, PUN_LBRACE
+	call	__cst_xpun
+  .entry:
+	mov	rdi, rbx
+	xor	esi, esi
+	call	__cst_kindn
+	cmp	eax, TOK_EOF
+	je	.close
+	mov	rdi, rbx
+	mov	esi, PUN_RBRACE
+	call	__cst_pun
+	test	eax, eax
+	jnz	.close
+	mov	rdi, rbx
+	call	__cst_ego_entry_kind
+	test	eax, eax
+	jz	.bad_entry
+	mov	rdi, rbx
+	mov	esi, eax
+	call	__cst_ego_entry
+	jmp	.entry
+  .bad_entry:
+	mov	rdi, rbx
+	call	__cst_ego_err_tok
+	jmp	.entry
+  .close:
+	mov	rdi, rbx
+	mov	esi, PUN_RBRACE
+	call	__cst_xpun
+  .trail:
+	mov	rdi, rbx
+	xor	esi, esi
+	call	__cst_kindn
+	cmp	eax, TOK_EOF
+	je	.eof
+	mov	rdi, rbx
+	call	__cst_ego_err_tok
+	jmp	.trail
+  .eof:
+	mov	rdi, rbx
+	call	__cst_eat_eof
+	mov	rdi, [rbx + CstParser.tree]
+	mov	esi, CST_EGO_FILE
+	mov	rdx, r12
+	call	cst_close
+	return
+endp
+
+; cst_parse_ego(p, lx, t) -> CF clear and eax = 0 if the ego.exsc token stream
+; parsed with no diagnostic; CF set and eax = first diagnostic code otherwise.
+; Exact same contract as `cst_parse`, using the §8.6 `EgoFile` entry point.
+proc cst_parse_ego, p, lx, t
+	uses	rbx
+	locals
+	endl
+	mov	rbx, [p]
+	mov	rax, [lx]
+	mov	[rbx + CstParser.lx], rax
+	mov	rax, [t]
+	mov	[rbx + CstParser.tree], rax
+	mov	qword [rbx + CstParser.ti], 0
+	mov	qword [rbx + CstParser.pos], 0
+	mov	dword [rbx + CstParser.depth], 0
+	mov	dword [rbx + CstParser.lasterr], -1
+	mov	dword [rbx + CstParser.ndiag], 0
+	mov	dword [rbx + CstParser.firstcode], 0
+	mov	dword [rbx + CstParser.nolit], 0
+
+	mov	rdi, rbx
+	call	__cst_ego_file
+	mov	rdi, [rbx + CstParser.tree]
+	call	cst_finish
+
+	cmp	dword [rbx + CstParser.ndiag], 0
+	jne	.diagnosed
+	xor	eax, eax
+	return
+  .diagnosed:
 	mov	edx, [rbx + CstParser.firstcode]
 	fail	edx
 endp
