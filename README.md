@@ -716,7 +716,7 @@ types, `nativus` order only, the value as its raw IEEE bit pattern
   a **differential phase**: 236 IR builds [236] and 308 program builds over 77
   eligible directories [236 and 59], in which
   the C backend's output must agree with the reference's on stdout bytes, exit
-  status and trap-or-not, across gcc and clang at `-O0` and `-O2`, every one
+  status and trap-or-not, across gcc and clang at `-O0`, `-O2` and `-O3`, every one
   under `-fsanitize=undefined -fno-sanitize-recover=all`. They agree
   everywhere; zero sanitizer reports. And a **cross phase**: fifteen of those
   directories [13] are also emitted for `--hospes mips64-none-o64`,
@@ -746,7 +746,7 @@ types, `nativus` order only, the value as its raw IEEE bit pattern
   so that any floor moving fails this bullet with it:
 
 ```bash truth:id=suite-floors truth:kind=command truth:expect_exit=0 truth:expect_stdout=9
-grep -cE "FLOOR:-(227|78|197|236|120|480|84|18|6)\}" tests/run.sh
+grep -cE "FLOOR:-(227|78|197|354|120|720|84|18|6)\}" tests/run.sh
 ```
 
 - `tests/run.sh --device=amdgcn` (measured 2026-09-21, not part of the

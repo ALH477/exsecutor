@@ -382,18 +382,39 @@ static inline uint64_t exsi_shr_i(uint64_t a, uint64_t c, unsigned n)
 { if (c >= n) { exsrt_abortus(1); return 0; }
   return c == 0 ? a : (a >> c) | ((0 - (a >> 63)) << (64 - c)); }
 
-/* Byte-at-a-time, with explicit shifts: the emitted text depends on no
- * assumption about the C host's byte order and asserts none (c-backend.md
- * D2). p[i] is an unsigned char promoted to int and converted straight to
- * uint64_t by the | -- a value in 0..255, never operated on as an int. */
+/* Portable byte-at-a-time fallback for cross-endian and non-power-of-two
+ * widths, with a __builtin_memcpy fast path for fixed-width (1/2/4/8-byte)
+ * little-endian accesses on little-endian hosts. __builtin_memcpy into/from
+ * a fixed-width integer local is strict-aliasing safe, unaligned-access
+ * safe, free of UB under UBSan, and already on the prologue's freestanding
+ * extension set (exsi_f64_from_bits, exsi_ld_vf*); GCC and Clang lower it
+ * to a single native load/store instruction at -O2/-O3. Big-endian accesses
+ * and non-little-endian hosts keep the exact byte-at-a-time loop so
+ * cross-endian semantics remain bit-exact (c-backend.md D2). */
 static inline uint64_t exsi_ld_be(const unsigned char *p, unsigned k)
 { uint64_t v = 0; unsigned i; for (i = 0; i < k; i++) v = (v << 8) | p[i]; return v; }
 static inline uint64_t exsi_ld_le(const unsigned char *p, unsigned k)
-{ uint64_t v = 0; unsigned i; for (i = 0; i < k; i++) v |= (uint64_t)p[i] << (8 * i); return v; }
+{
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+  if (k == 1) { return p[0]; }
+  if (k == 2) { uint16_t v; __builtin_memcpy(&v, p, 2); return v; }
+  if (k == 4) { uint32_t v; __builtin_memcpy(&v, p, 4); return v; }
+  if (k == 8) { uint64_t v; __builtin_memcpy(&v, p, 8); return v; }
+#endif
+  uint64_t v = 0; unsigned i; for (i = 0; i < k; i++) v |= (uint64_t)p[i] << (8 * i); return v;
+}
 static inline void exsi_st_be(unsigned char *p, unsigned k, uint64_t v)
 { unsigned i; for (i = 0; i < k; i++) p[i] = (unsigned char)(v >> (8 * (k - 1 - i))); }
 static inline void exsi_st_le(unsigned char *p, unsigned k, uint64_t v)
-{ unsigned i; for (i = 0; i < k; i++) p[i] = (unsigned char)(v >> (8 * i)); }
+{
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+  if (k == 1) { p[0] = (unsigned char)v; return; }
+  if (k == 2) { uint16_t x = (uint16_t)v; __builtin_memcpy(p, &x, 2); return; }
+  if (k == 4) { uint32_t x = (uint32_t)v; __builtin_memcpy(p, &x, 4); return; }
+  if (k == 8) { __builtin_memcpy(p, &v, 8); return; }
+#endif
+  unsigned i; for (i = 0; i < k; i++) p[i] = (unsigned char)(v >> (8 * i));
+}
 #if __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
 # define exsi_ld_n exsi_ld_le
 # define exsi_st_n exsi_st_le
