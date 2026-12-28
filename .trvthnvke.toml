@@ -78,3 +78,9 @@ require_bound_fences = false
 [[docs]]
 path = "docs/decisions/0014-hydramodem-receiver.md"
 require_bound_fences = false
+
+# The theca design RFC shows the official TrvthNvke graphics and binds its
+# grounding and those graphics as claims. Its fences are not claim-gated.
+[[docs]]
+path = "docs/design/theca-sandbox-package-manager.md"
+require_bound_fences = false
