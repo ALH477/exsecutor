@@ -192,4 +192,18 @@ if [ "${#diverged_list[@]}" -gt 0 ]; then
   exit 1
 fi
 
-echo "PASS: bootstrap-corpus-check ($matched / $ref_accepted reference-accepted programs matched, 0 divergences)"
+# Locked baseline after the false-accept fixes, the 1 MiB source cap, and
+# module-level `firma` constants: no corpus program the reference rejects may
+# be accepted by exsc-bootstrap, and accepted-program parity must not fall
+# below the measured 41 / 213.
+MIN_MATCHED=41
+if [ "$false_accept" -ne 0 ]; then
+  echo "FAIL: exsc-bootstrap falsely accepted $false_accept program(s) the reference rejected" >&2
+  exit 1
+fi
+if [ "$matched" -lt "$MIN_MATCHED" ]; then
+  echo "FAIL: bootstrap parity $matched / $ref_accepted is below the locked baseline $MIN_MATCHED" >&2
+  exit 1
+fi
+
+echo "PASS: bootstrap-corpus-check ($matched / $ref_accepted reference-accepted programs matched, 0 divergences, 0 false accepts)"
