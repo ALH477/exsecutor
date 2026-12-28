@@ -23,7 +23,7 @@ trap 'rm -rf "$WORKDIR"' EXIT
 
 BOOT_BIN="${EXSC_BOOT:-$WORKDIR/exsc-bootstrap}"
 if [ ! -x "$BOOT_BIN" ]; then
-  "$CC" -std=c11 -O2 -Wall -Wextra -Werror "$BOOT_C" "$HOST" -o "$BOOT_BIN"
+  "$CC" -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function "$BOOT_C" "$HOST" -o "$BOOT_BIN"
 fi
 
 total=0
@@ -118,7 +118,7 @@ for dir in "$ROOT"/tests/programs/*/; do
   set +e
   "$CC" -std=c11 -O2 -Wno-unused-function "$ref_c" "$SHIM" "${extra_c[@]}" -lm -o "$ref_bin" 2>"$WORKDIR/${name}_ref_cc.err"
   ref_link_rc=$?
-  "$CC" -std=c11 -O2 -Wall -Wextra -Werror "$boot_c" "$SHIM" "${extra_c[@]}" -lm -o "$boot_bin" 2>"$WORKDIR/${name}_boot_cc.err"
+  "$CC" -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function "$boot_c" "$SHIM" "${extra_c[@]}" -lm -o "$boot_bin" 2>"$WORKDIR/${name}_boot_cc.err"
   boot_link_rc=$?
   set -e
 

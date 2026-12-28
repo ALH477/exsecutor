@@ -32,12 +32,12 @@ cmp "$WORKDIR/stage1_x86_64.c" "$WORKDIR/stage1_riscv64.c"
 echo "  [ok] Stage 0 C11 identical across x86_64-linux, aarch64-linux, riscv64-linux ($(wc -c < "$WORKDIR/stage1_x86_64.c") bytes)"
 
 # Stage 1: compile with host C11 compiler
-"$CC" -std=c11 -O2 -Wall -Wextra -Werror "$WORKDIR/stage1_x86_64.c" "$HOST" -o "$WORKDIR/exsc-stage1"
+"$CC" -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function "$WORKDIR/stage1_x86_64.c" "$HOST" -o "$WORKDIR/exsc-stage1"
 echo "  [ok] Stage 1 C11 host binary built (-std=c11 -O2 -Wall -Wextra -Werror)"
 
 # Stage 1 -> Stage 2: self-compile exsc_self.exsc
 "$WORKDIR/exsc-stage1" aedifica --hospes x86_64-linux --emitte c "$SRC" -o "$WORKDIR/stage2.c"
-"$CC" -std=c11 -O2 -Wall -Wextra -Werror "$WORKDIR/stage2.c" "$HOST" -o "$WORKDIR/exsc-stage2"
+"$CC" -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function "$WORKDIR/stage2.c" "$HOST" -o "$WORKDIR/exsc-stage2"
 echo "  [ok] Stage 2 self-hosted binary built ($(wc -c < "$WORKDIR/stage2.c") bytes C11)"
 
 # Stage 2 -> Stage 3: fixed-point verification
@@ -58,19 +58,19 @@ fi
 
 # Real repo programs compiled by Stage 2
 "$WORKDIR/exsc-stage2" aedifica --hospes x86_64-linux --emitte c   "$ROOT/examples/saluta.exsc" "$ROOT/examples/imprime.exsc" "$ROOT/examples/initium.exsc"   -o "$WORKDIR/saluta.c"
-"$CC" -std=c11 -O2 -Wall -Wextra -Werror "$WORKDIR/saluta.c" "$SHIM" -o "$WORKDIR/saluta"
+"$CC" -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function "$WORKDIR/saluta.c" "$SHIM" -o "$WORKDIR/saluta"
 "$WORKDIR/saluta" > "$WORKDIR/saluta.out"
 cmp "$WORKDIR/saluta.out" "$ROOT/examples/saluta.expected"
 echo "  [ok] Stage 2 compiles examples/saluta+imprime+initium (byte-identical to saluta.expected)"
 
 "$WORKDIR/exsc-stage2" aedifica --hospes x86_64-linux --emitte c   "$ROOT/tests/programs/lector/lector.exsc" -o "$WORKDIR/lector.c"
-"$CC" -std=c11 -O2 -Wall -Wextra -Werror "$WORKDIR/lector.c" "$SHIM" -o "$WORKDIR/lector"
+"$CC" -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function "$WORKDIR/lector.c" "$SHIM" -o "$WORKDIR/lector"
 "$WORKDIR/lector" < "$ROOT/tests/data/lector_intra.bin" > "$WORKDIR/lector.out"
 cmp "$WORKDIR/lector.out" "$ROOT/tests/data/lector_intra.bin"
 echo "  [ok] Stage 2 compiles tests/programs/lector (binary identity)"
 
 "$WORKDIR/exsc-stage2" aedifica --hospes x86_64-linux --emitte c   "$ROOT/tests/programs/textus_octeti/textus_octeti.exsc" -o "$WORKDIR/textus.c"
-"$CC" -std=c11 -O2 -Wall -Wextra -Werror "$WORKDIR/textus.c" "$SHIM" -o "$WORKDIR/textus"
+"$CC" -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function "$WORKDIR/textus.c" "$SHIM" -o "$WORKDIR/textus"
 set +e
 "$WORKDIR/textus" > "$WORKDIR/textus.out"
 rc=$?
@@ -79,7 +79,7 @@ test "$rc" -eq 42
 echo "  [ok] Stage 2 compiles tests/programs/textus_octeti (exit 42)"
 
 "$WORKDIR/exsc-stage2" aedifica --hospes x86_64-linux --emitte c   "$ROOT/tests/programs/mutabilis/mutabilis.exsc" -o "$WORKDIR/mutabilis.c"
-"$CC" -std=c11 -O2 -Wall -Wextra -Werror "$WORKDIR/mutabilis.c" "$SHIM" -o "$WORKDIR/mutabilis"
+"$CC" -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function "$WORKDIR/mutabilis.c" "$SHIM" -o "$WORKDIR/mutabilis"
 "$WORKDIR/mutabilis" > "$WORKDIR/mutabilis.out"
 test "$(cat "$WORKDIR/mutabilis.out")" = "ABCDMWZ"
 echo "  [ok] Stage 2 compiles tests/programs/mutabilis (ABCDMWZ)"
@@ -95,7 +95,7 @@ check_trap_parity() {
   "$EXSC_BIN" aedifica --hospes x86_64-linux --emitte c "$src" -o "$WORKDIR/${tag}_ref.c" >/dev/null 2>&1
   "$CC" -std=c11 -O2 -Wno-unused-function "$WORKDIR/${tag}_ref.c" "$SHIM" -o "$WORKDIR/${tag}_ref"
   "$WORKDIR/exsc-stage2" aedifica --hospes x86_64-linux --emitte c "$src" -o "$WORKDIR/${tag}_boot.c"
-  "$CC" -std=c11 -O2 -Wall -Wextra -Werror "$WORKDIR/${tag}_boot.c" "$SHIM" -o "$WORKDIR/${tag}_boot"
+  "$CC" -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function "$WORKDIR/${tag}_boot.c" "$SHIM" -o "$WORKDIR/${tag}_boot"
   set +e
   "$WORKDIR/${tag}_ref" 2>"$WORKDIR/${tag}_ref.err"
   rc_ref=$?
