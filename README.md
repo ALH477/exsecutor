@@ -1,5 +1,10 @@
 # Exsecutor
 
+<p align="center">
+  <a href="https://github.com/ALH477/exsecutor/raw/main/docs/media/exsecutor-explainer.mp4"><img src="docs/media/exsecutor-explainer-poster.png" alt="Poster for the 72-second Exsecutor v0.4.0 explainer video" width="720"></a><br>
+  <em>72-second Exsecutor v0.4.0 explainer — click to watch (MP4)</em>
+</p>
+
 <img src="logo/exsecutor-logo.gif" alt="The Exsecutor mark: two crossed arrows forming an X, one ascending in dark navy, one descending in crimson" width="180" align="right">
 
 A systems language whose thesis is one line:
