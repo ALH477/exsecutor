@@ -1,0 +1,4 @@
+# The Exsecutor Council's Pixel-Chibi Neural NPC Pet Arena.
+# Zero-capability 180-tick 3-pet 8->8->2 f64 MLP inference + 1-step
+# gradient update + 128x128 RGBA8 software framebuffer renderer.
+TEST: expect-exit=0 sources=examples/chibi_arena/chibi_arena.exsc
