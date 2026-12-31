@@ -18,7 +18,7 @@ compile.
 
 Exsecutor is a systems language where locale and target must be granted, never assumed. It's built for multilingual, multiplatform code you can audit byte for byte.
 
-<!-- exsecutor:age:start -->Project age: 3 months, 19 days (110 days, created 2026-09-11 UTC)<!-- exsecutor:age:end -->
+<!-- exsecutor:age:start -->Project age: 3 months, 20 days (111 days, created 2026-09-11 UTC)<!-- exsecutor:age:end -->
 
 <!-- truth:claim
 id: spec-file
