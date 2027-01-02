@@ -30,11 +30,6 @@ code; it is the source of truth, and code that contradicts it is a bug in one of
 the two.
 <!-- truth:end -->
 
-<p align="center">
-  <img src="docs/images/livia-exsecutrix.png" alt="Livia Exsecutrix, the Exsecutor mascot: a magistrate-scribe in an obsidian coat and Tyrian-purple stole, holding a tablet" width="280"><br>
-  <em>Livia Exsecutrix, mascot of Exsecutor.</em>
-</p>
-
 ## Get it
 
 The first release is `v0.4.0`; what it contains is listed in
